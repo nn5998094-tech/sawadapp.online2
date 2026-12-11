@@ -1,0 +1,3023 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>منصة سحب الرواتب - SAWAD ONLINE</title>
+<style>
+  :root {
+    --bg-canvas: #090b10;
+    --bg-card: #141720;
+    --bg-card-2: #1b1f2b;
+    --bg-input: #222736;
+    --text-main: #f8fafc;
+    --text-muted: #9ca3af;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --burgundy-top: #5e0d1c;
+    --burgundy-mid: #3a0711;
+    --burgundy-dark: #15080d;
+    --gold: #f5b727;
+    --gold-dark: #c98a09;
+    --crimson: #e11d48;
+    --crimson-dark: #9f1239;
+    --emerald: #10b981;
+    --emerald-dark: #047857;
+    --purple: #7c3aed;
+    --purple-dark: #5b21b6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Cairo", Tahoma, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    max-width: 480px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #16090e 0%, #0b0d13 18%, #090b10 100%);
+    position: relative;
+    padding-bottom: 105px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Header matching reference 1001494833.jpg */
+  .top-header {
+    background: linear-gradient(180deg, var(--burgundy-top) 0%, var(--burgundy-mid) 68%, var(--burgundy-dark) 100%);
+    padding: 12px 14px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header-left-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn-round {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .icon-btn-round:active {
+    transform: scale(0.95);
+  }
+
+  .notif-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 6px var(--gold);
+  }
+
+  .wallet-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(14, 10, 14, 0.85);
+    border: 1px solid rgba(245, 183, 39, 0.35);
+    border-radius: 999px;
+    padding: 4px 10px 4px 5px;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .wallet-pill-coin {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #fcd34d, var(--gold-dark));
+    color: #1f1300;
+    font-weight: 800;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .wallet-pill-amounts {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    text-align: right;
+  }
+
+  .wallet-usd {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    direction: ltr;
+  }
+
+  .wallet-egp {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gold);
+    direction: ltr;
+  }
+
+  .brand-badge-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .brand-title-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.05;
+  }
+
+  .brand-title-main {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #ffffff;
+  }
+
+  .brand-title-sub {
+    font-size: 9px;
+    font-weight: 700;
+    color: #fca5a5;
+  }
+
+  .s-logo-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #111827;
+    font-weight: 900;
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+
+  .s-logo-box::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 16px;
+    height: 16px;
+    background: var(--crimson);
+    transform: rotate(45deg);
+  }
+
+  .active-user-strip {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: #e5e7eb;
+  }
+
+  .active-user-strip button {
+    background: rgba(245, 183, 39, 0.16);
+    color: var(--gold);
+    border: 1px solid rgba(245, 183, 39, 0.35);
+    border-radius: 7px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Main Container & Views */
+  .main-content {
+    padding: 12px 14px 20px;
+  }
+
+  .view-section {
+    display: none;
+  }
+
+  .view-section.active {
+    display: block;
+    animation: fadeIn 0.18s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0.35; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Auto-Platform Banner (Reference 1001494828.jpg) */
+  .auto-banner {
+    background: #ffffff;
+    color: #111827;
+    border-radius: 18px;
+    padding: 14px 12px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .auto-banner::before {
+    content: "";
+    position: absolute;
+    top: -30px;
+    right: -30px;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(225, 29, 72, 0.12);
+  }
+
+  .auto-banner-tag {
+    text-align: center;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #6b7280;
+    margin-bottom: 2px;
+  }
+
+  .auto-banner-heading {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 900;
+    color: #0f172a;
+    margin-bottom: 12px;
+  }
+
+  .auto-banner-heading span {
+    color: var(--crimson);
+  }
+
+  .auto-banner-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .auto-feature-box {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .auto-feature-icon {
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 5px;
+    border-radius: 8px;
+    background: #ffe4e6;
+    color: var(--crimson);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+  }
+
+  .auto-feature-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #111827;
+    margin-bottom: 2px;
+  }
+
+  .auto-feature-sub {
+    font-size: 9px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .sham-cash-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 10px;
+  }
+
+  /* Primary CTA Buttons */
+  .btn-gold-cta {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 55%, #f59e0b 100%);
+    color: #181003;
+    font-size: 15px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
+  }
+
+  .btn-red-cta {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 16px;
+    background: linear-gradient(90deg, #be123c 0%, #e11d48 55%, #f43f5e 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.3);
+  }
+
+  .btn-red-cta-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .btn-red-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #ffffff;
+    color: var(--crimson);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .btn-red-title {
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .btn-red-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #ffe4e6;
+    margin-top: 2px;
+  }
+
+  /* Quick Cards: My Wallet & My Orders */
+  .two-col-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .quick-stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .quick-stat-card:active {
+    transform: scale(0.98);
+  }
+
+  .quick-stat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+    color: #e5e7eb;
+    margin-bottom: 10px;
+  }
+
+  .quick-stat-value {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    direction: ltr;
+    text-align: left;
+  }
+
+  .quick-stat-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Rates & Commissions Bulletin */
+  .bulletin-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .bulletin-top {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .usd-rate-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(245, 183, 39, 0.14);
+    border: 1px solid rgba(245, 183, 39, 0.35);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    direction: ltr;
+  }
+
+  .live-clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg-card-2);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    direction: ltr;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+  }
+
+  .bulletin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .rates-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .rates-table th {
+    background: #ffffff;
+    color: #111827;
+    font-weight: 800;
+    padding: 9px 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .rates-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    text-align: center;
+    color: #f1f5f9;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .rates-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .app-cell-flex {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+
+  .app-mini-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #1f2937;
+    flex-shrink: 0;
+  }
+
+  .trend-up {
+    color: #34d399;
+    font-size: 11px;
+    margin-right: 2px;
+  }
+
+  /* Withdrawal / Apps View */
+  .apps-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+
+  .apps-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .app-chip.active {
+    background: linear-gradient(135deg, rgba(245, 183, 39, 0.2), rgba(225, 29, 72, 0.18));
+    border-color: var(--gold);
+    color: #ffffff;
+  }
+
+  .app-chip img {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  .info-trigger-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+
+  .info-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .info-arrow-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg-card-2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .two-metric-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .purple-metric-card {
+    background: linear-gradient(145deg, #4c1d95 0%, #2e1065 100%);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 16px;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .green-metric-card {
+    background: linear-gradient(145deg, #065f46 0%, #022c22 100%);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 16px;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    margin-bottom: 8px;
+  }
+
+  .metric-bubble-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .metric-val-big {
+    font-size: 17px;
+    font-weight: 900;
+    color: #ffffff;
+    direction: ltr;
+  }
+
+  .metric-circle-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .metric-sub-note {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.78);
+    margin-top: 8px;
+  }
+
+  /* Selected App Main Form Card */
+  .withdraw-form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .app-profile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .heart-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border-subtle);
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .heart-btn.liked {
+    color: #fb7185;
+    border-color: rgba(251, 113, 133, 0.45);
+  }
+
+  .app-identity-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .app-identity-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1.5px solid rgba(245, 183, 39, 0.45);
+    flex-shrink: 0;
+  }
+
+  .pill-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(245, 183, 39, 0.16);
+    border: 1px solid rgba(245, 183, 39, 0.4);
+    color: #fde68a;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-top: 6px;
+  }
+
+  .pill-instant {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #6ee7b7;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-top: 6px;
+  }
+
+  .field-group {
+    margin-bottom: 12px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #e5e7eb;
+    margin-bottom: 6px;
+  }
+
+  .dark-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 11px 12px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .dark-input:focus {
+    border-color: var(--gold);
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+
+  .amount-box-wrap {
+    display: flex;
+    align-items: stretch;
+    background: var(--bg-input);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .amount-box-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 11px 12px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+    outline: none;
+    text-align: left;
+    direction: ltr;
+  }
+
+  .amount-currency-badge {
+    width: 54px;
+    background: var(--gold);
+    color: #181003;
+    font-weight: 900;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .calc-summary-box {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(245, 183, 39, 0.22);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    color: #cbd5e1;
+  }
+
+  .calc-row:last-child {
+    margin-bottom: 0;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    font-weight: 800;
+    color: #fde68a;
+  }
+
+  /* Payout Method Option Cards */
+  .payout-option {
+    border-radius: 14px;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+
+  .payout-option.blue-opt {
+    background: linear-gradient(90deg, rgba(30, 58, 138, 0.55), rgba(15, 23, 42, 0.9));
+    border-color: rgba(96, 165, 250, 0.25);
+  }
+
+  .payout-option.purple-opt {
+    background: linear-gradient(90deg, rgba(91, 33, 182, 0.55), rgba(24, 16, 48, 0.9));
+    border-color: rgba(167, 139, 250, 0.28);
+  }
+
+  .payout-option.green-opt {
+    background: linear-gradient(90deg, rgba(6, 95, 70, 0.55), rgba(6, 36, 28, 0.9));
+    border-color: rgba(52, 211, 153, 0.28);
+  }
+
+  .payout-option.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(245, 183, 39, 0.4);
+  }
+
+  .payout-radio {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .payout-option.selected .payout-radio {
+    border-color: var(--gold);
+    background: var(--gold);
+  }
+
+  .payout-option.selected .payout-radio::after {
+    content: "✓";
+    color: #111827;
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  .payout-body {
+    flex: 1;
+    text-align: right;
+  }
+
+  .payout-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .badge-instant-mini {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+
+  .payout-desc {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+
+  .btn-submit-green {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-top: 8px;
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+  }
+
+  /* Orders, Wallet & Account Cards */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .order-item-box {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 11px;
+    margin-bottom: 10px;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  .status-pending {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+  }
+
+  .status-approved {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+  }
+
+  .status-rejected {
+    background: rgba(244, 63, 94, 0.2);
+    color: #fda4af;
+  }
+
+  .screenshot-thumb {
+    width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  /* Floating Support Robot Button (Reference 1001494833.jpg) */
+  .floating-robot-btn {
+    position: fixed;
+    bottom: 84px;
+    left: 14px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #f43f5e, #be123c);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 45;
+  }
+
+  /* Floating Bottom Navigation Bar with Center Diamond (Reference 1001494833.jpg) */
+  .bottom-dock-wrap {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: 460px;
+    z-index: 50;
+  }
+
+  .bottom-dock {
+    background: rgba(20, 14, 18, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    height: 62px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: 0 4px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+    position: relative;
+  }
+
+  .dock-tab-btn {
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    height: 100%;
+    position: relative;
+    z-index: 2;
+  }
+
+  .dock-tab-btn.active {
+    color: #ffffff;
+  }
+
+  .dock-center-slot {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dock-diamond-btn {
+    position: absolute;
+    top: -18px;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    transform: rotate(45deg);
+    background: linear-gradient(145deg, #f43f5e, #be123c);
+    border: 2.5px solid var(--gold);
+    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .dock-diamond-inner {
+    transform: rotate(-45deg);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dock-diamond-label {
+    position: absolute;
+    bottom: 4px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #ffffff;
+    pointer-events: none;
+  }
+
+  /* Drawer & Modals */
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 70;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .overlay-backdrop.open {
+    display: flex;
+  }
+
+  .side-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 82%;
+    max-width: 330px;
+    height: 100%;
+    background: #12151e;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    z-index: 80;
+    padding: 18px 14px;
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
+    overflow-y: auto;
+  }
+
+  .side-drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-item-btn {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 11px 12px;
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 430px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #141824;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 16px;
+    position: relative;
+  }
+
+  .modal-close-x {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .id-copy-banner {
+    background: linear-gradient(90deg, #b45309, #f59e0b);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .copy-pill-btn {
+    background: #ffffff;
+    color: #111827;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .step-line-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card-2);
+    border-radius: 11px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .step-num-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--emerald);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Fullscreen Password-Free Temporary Admin Panel */
+  .admin-panel-overlay {
+    position: fixed;
+    inset: 0;
+    background: #090c12;
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .admin-panel-overlay.open {
+    display: flex;
+  }
+
+  .admin-top-bar {
+    background: linear-gradient(90deg, #4c0519, #881337);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .admin-tabs-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 12px;
+    background: #0f131c;
+    border-bottom: 1px solid var(--border-subtle);
+    scrollbar-width: none;
+  }
+
+  .admin-tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-tab-btn {
+    background: var(--bg-card);
+    color: #cbd5e1;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .admin-tab-btn.active {
+    background: var(--gold);
+    color: #140d02;
+    border-color: var(--gold);
+  }
+
+  .admin-body {
+    padding: 12px 14px 40px;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .admin-item-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .small-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .btn-emerald-sm {
+    background: var(--emerald);
+    color: #fff;
+  }
+
+  .btn-rose-sm {
+    background: var(--crimson);
+    color: #fff;
+  }
+
+  .btn-gold-sm {
+    background: var(--gold);
+    color: #161003;
+  }
+
+  .toast-banner {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #ffffff;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    z-index: 120;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+
+  .toast-banner.show {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<div id="toastBanner" class="toast-banner"></div>
+
+<div class="app-shell" id="appShell">
+  <!-- Top Header -->
+  <header class="top-header" id="mainTopHeader">
+    <div class="header-row">
+      <div class="header-left-controls">
+        <button class="icon-btn-round" id="menuDrawerBtn" title="القائمة" aria-label="القائمة">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn-round" id="notificationsBtn" title="الإشعارات" aria-label="الإشعارات">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="notif-dot"></span>
+        </button>
+
+        <div class="wallet-pill" id="headerWalletPill" title="المحفظة">
+          <span class="wallet-pill-coin">$</span>
+          <div class="wallet-pill-amounts">
+            <span class="wallet-usd" id="headerUsdBalance">$0.00</span>
+            <span class="wallet-egp" id="headerEgpBalance">0.00 ≈ ج.م</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-badge-wrap" id="brandHomeTrigger">
+        <div class="brand-title-stack">
+          <span class="brand-title-main">SAWAD ONLINE</span>
+          <span class="brand-title-sub">سحب الرواتب</span>
+        </div>
+        <div class="s-logo-box">S</div>
+      </div>
+    </div>
+
+    <div class="active-user-strip">
+      <span id="activeClientLabel">الحساب النشط: الحساب الأساسي</span>
+      <button type="button" id="quickOpenAdminBtn">لوحة التحكم (بدون باسورد)</button>
+    </div>
+  </header>
+
+  <!-- Main Content Views -->
+  <main class="main-content">
+
+    <!-- 1. Home View -->
+    <section class="view-section active" id="view-home">
+      <div class="auto-banner">
+        <div class="auto-banner-tag">SAWAD ONLINE • WITHDRAWAL</div>
+        <div class="auto-banner-heading">منصتنا تعمل <span>آلياً</span></div>
+        <div class="auto-banner-grid">
+          <div class="auto-feature-box">
+            <div class="auto-feature-icon">⇄</div>
+            <div class="auto-feature-title">منصة الشحن</div>
+            <div class="auto-feature-sub">دفع آلي وفوري</div>
+          </div>
+          <div class="auto-feature-box">
+            <div class="auto-feature-icon">₪</div>
+            <div class="auto-feature-title">فودافون كاش</div>
+            <div class="auto-feature-sub">دفع آلي</div>
+          </div>
+          <div class="auto-feature-box">
+            <div class="auto-feature-icon">📋</div>
+            <div class="auto-feature-title">مراجعة الطلبات</div>
+            <div class="auto-feature-sub">تلقائياً</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sham-cash-bar" id="shamCashBannerText">
+        تم تفعيل الدفع التلقائي عبر شام كاش اتوماتيك
+      </div>
+
+      <button type="button" class="btn-gold-cta" id="goToTopupPlatformBtn">
+        <span>اذهب لمنصة الشحن</span>
+        <span>&lt;</span>
+      </button>
+
+      <button type="button" class="btn-red-cta" id="openWithdrawFlowBtn">
+        <div class="btn-red-cta-right">
+          <div class="btn-red-icon-box">↳</div>
+          <div>
+            <div class="btn-red-title">تقديم طلب سحب</div>
+            <div class="btn-red-sub">اختر التطبيق واسحب أرباحك</div>
+          </div>
+        </div>
+        <span style="font-size:18px;font-weight:900;">&lt;</span>
+      </button>
+
+      <div class="two-col-cards">
+        <div class="quick-stat-card" id="homeWalletCard">
+          <div class="quick-stat-header">
+            <span>محفظتي &lt;</span>
+            <span>👛</span>
+          </div>
+          <div class="quick-stat-value" id="homeWalletUsd">$0.00</div>
+          <div class="quick-stat-sub" id="homeWalletEgp">يعادل 0.00 ج.م</div>
+        </div>
+
+        <div class="quick-stat-card" id="homeOrdersCard">
+          <div class="quick-stat-header">
+            <span>طلباتي &lt;</span>
+            <span>🧾</span>
+          </div>
+          <div class="quick-stat-value" id="homeOrdersCount">0 طلب</div>
+          <div class="quick-stat-sub">تابع حالة طلباتك</div>
+        </div>
+      </div>
+
+      <div class="bulletin-card">
+        <div class="bulletin-top">
+          <div>
+            <div style="font-size:14px;font-weight:900;color:#fff;">نشرة أسعار الصرف والعمولات</div>
+            <div style="font-size:11px;color:var(--text-muted);">أسعار لحظية لكل تطبيق</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="usd-rate-badge" id="bulletinUsdBadge">$ 1.00</span>
+            <span class="live-clock-pill" id="bulletinClock">
+              <span class="live-dot"></span>
+              <span>16:57</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="bulletin-table-wrap">
+          <table class="rates-table">
+            <thead>
+              <tr>
+                <th>التطبيق</th>
+                <th>العمولة</th>
+                <th>جنيه مصري</th>
+                <th>ريال سعودي</th>
+              </tr>
+            </thead>
+            <tbody id="homeRatesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Apps / Withdrawal View -->
+    <section class="view-section" id="view-apps">
+      <div class="apps-strip" id="appsSelectorStrip"></div>
+
+      <div class="info-trigger-banner" id="openIdModalBtn">
+        <div class="info-trigger-left">
+          <span class="info-arrow-circle">←</span>
+          <span style="font-size:13px;font-weight:800;color:#f1f5f9;">اضغط هنا للاطلاع على بيانات السحب</span>
+        </div>
+        <img id="bannerAppAvatar" src="" alt="App" style="width:42px;height:42px;border-radius:11px;object-fit:cover;border:1px solid rgba(255,255,255,0.16);" />
+      </div>
+
+      <div class="two-metric-cards">
+        <div class="purple-metric-card">
+          <div class="metric-label">نسبة العمولة</div>
+          <div class="metric-bubble-row">
+            <span class="metric-val-big" id="selectedAppFeeText">6 %</span>
+            <span class="metric-circle-badge">%</span>
+          </div>
+          <div class="metric-sub-note">ثابتة لكل البلاد</div>
+        </div>
+
+        <div class="green-metric-card" id="toggleCurrencyRateCard" title="اضغط لتبديل العملة">
+          <div class="metric-label">سعر الصرف</div>
+          <div class="metric-bubble-row">
+            <span class="metric-val-big" id="selectedAppRateText">56 ج.م</span>
+            <span class="metric-circle-badge" id="rateCurrencySymbol">$</span>
+          </div>
+          <div class="metric-sub-note" id="rateToggleHint">⌄ اضغط لتغيير البلد (ج.م / ر.س)</div>
+        </div>
+      </div>
+
+      <form class="withdraw-form-card" id="withdrawalSubmitForm">
+        <div class="app-profile-header">
+          <button type="button" class="heart-btn" id="favoriteAppBtn" title="مفضلة">♡</button>
+          <div class="app-identity-right">
+            <div>
+              <div style="font-size:11px;color:var(--text-muted);font-weight:700;">بيانات السحب</div>
+              <div style="font-size:18px;font-weight:900;color:#fff;" id="selectedAppNameTitle">Shabab</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="pill-verified">✓ موزع معتمد</span>
+                <span class="pill-instant">⚡ تحقق تلقائي فوري 0 ثانية</span>
+              </div>
+            </div>
+            <img id="selectedAppAvatarImg" class="app-identity-avatar" src="" alt="Avatar" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="userAppAccountId">👤 ID المستخدم في التطبيق</label>
+          <input type="text" id="userAppAccountId" class="dark-input" placeholder="أدخل ID حسابك في التطبيق" required />
+          <div class="field-hint" id="userIdHintText">ⓘ الـ ID الخاص بحسابك داخل تطبيق Shabab</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="withdrawAmountUsd">$ المبلغ المراد سحبه</label>
+          <div class="amount-box-wrap">
+            <input type="number" step="0.01" min="0.1" id="withdrawAmountUsd" placeholder="0.00" required />
+            <div class="amount-currency-badge">$</div>
+          </div>
+          <div class="field-hint">ⓘ يُدخل المبلغ بالدولار الأمريكي ($)</div>
+
+          <div class="calc-summary-box">
+            <div class="calc-row">
+              <span>العمولة المخصومة (<span id="calcFeePct">6</span>%):</span>
+              <span id="calcFeeUsd">$0.00</span>
+            </div>
+            <div class="calc-row">
+              <span>صافي الاستلام بالدولار:</span>
+              <span id="calcNetUsd">$0.00</span>
+            </div>
+            <div class="calc-row">
+              <span>القيمة بالعملة المحلية (<span id="calcCurrencyLabel">ج.م</span>):</span>
+              <span id="calcLocalVal">0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">طريقة الاستلام</label>
+
+          <div class="payout-option blue-opt selected" data-method="transfer">
+            <span class="payout-radio"></span>
+            <div class="payout-body">
+              <div class="payout-title-row">
+                <span>استلم بتحويل</span>
+              </div>
+              <div class="payout-desc">تحويل مباشر إلى محفظتك أو حسابك المحدد</div>
+            </div>
+            <span style="font-size:18px;">💳</span>
+          </div>
+
+          <div class="payout-option purple-opt" data-method="platform">
+            <span class="payout-radio"></span>
+            <div class="payout-body">
+              <div class="payout-title-row">
+                <span>التحويل إلى المنصه</span>
+                <span class="badge-instant-mini">فوري</span>
+              </div>
+              <div class="payout-desc">يُضاف لمحفظتك هناك تلقائياً فور قبول الطلب</div>
+            </div>
+            <span style="font-size:18px;">➜</span>
+          </div>
+
+          <div class="payout-option green-opt" data-method="wallet">
+            <span class="payout-radio"></span>
+            <div class="payout-body">
+              <div class="payout-title-row">
+                <span class="badge-instant-mini" style="background:#059669;">فوري</span>
+                <span>استلم على محفظة موقع السحب</span>
+              </div>
+              <div class="payout-desc">يُضاف لرصيدك فوراً • اجمع أكثر من تحويل واسحب مرة واحدة في ثوانٍ</div>
+            </div>
+            <span style="font-size:18px;">💼</span>
+          </div>
+        </div>
+
+        <!-- Optional Screenshot proof upload -->
+        <div class="field-group">
+          <label class="field-label" for="withdrawScreenshotInput">📷 سكرين شوت التحويل / الإثبات (اختياري)</label>
+          <input type="file" id="withdrawScreenshotInput" accept="image/*" class="dark-input" style="padding:8px;" />
+          <img id="withdrawScreenshotPreview" class="screenshot-thumb" style="display:none;" alt="Screenshot Preview" />
+        </div>
+
+        <div class="field-group">
+          <div style="font-size:13px;font-weight:900;color:#fff;border-right:3px solid var(--emerald);padding-right:8px;margin-bottom:10px;">
+            بيانات التواصل
+          </div>
+          <label class="field-label" for="contactWhatsappInput">• رقم واتساب للتواصل</label>
+          <input type="text" id="contactWhatsappInput" class="dark-input" placeholder="+201211121316" required />
+          <div class="field-hint" style="color:#6ee7b7;">↵ يتم إرسال إيصال الدفع والتفاصيل بعد الموافقة</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="privateNoteInput">ملاحظة لك (اختيارية)</label>
+          <input type="text" id="privateNoteInput" class="dark-input" placeholder="مثال: سحب المضيف محمد ايدي" />
+          <div class="field-hint">تظهر لك وحدك، ولا تراها الإدارة.</div>
+        </div>
+
+        <button type="submit" class="btn-submit-green">
+          <span>➤</span>
+          <span>تقديم طلب السحب</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- 3. Orders View -->
+    <section class="view-section" id="view-orders">
+      <div class="section-card">
+        <div class="section-title">
+          <span>طلباتي والسكرينات</span>
+          <span style="font-size:12px;color:var(--gold);" id="ordersCountBadge">0 طلب</span>
+        </div>
+        <div id="ordersListContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. Wallet View -->
+    <section class="view-section" id="view-wallet">
+      <div class="section-card" style="background:linear-gradient(145deg,#3b0712,#141824);border-color:rgba(245,183,39,0.35);">
+        <div style="font-size:12px;color:#fca5a5;font-weight:800;">رصيد محفظة السحب الحالي</div>
+        <div style="font-size:28px;font-weight:900;color:#fff;margin:6px 0;direction:ltr;text-align:right;" id="walletPageUsd">$0.00</div>
+        <div style="font-size:13px;color:var(--gold);font-weight:800;direction:ltr;text-align:right;" id="walletPageLocal">0.00 ج.م</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+          <button type="button" class="small-btn btn-gold-sm" style="padding:10px;" id="walletAddDemoFundsBtn">+ شحن تجريبي $25</button>
+          <button type="button" class="small-btn btn-emerald-sm" style="padding:10px;" id="walletJumpWithdrawBtn">سحب رصيد الآن</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">المحافظ والحسابات المتاحة</div>
+        <div id="walletsListContainer"></div>
+      </div>
+    </section>
+
+    <!-- 5. Account View -->
+    <section class="view-section" id="view-account">
+      <div class="section-card">
+        <div class="section-title">
+          <span>حسابي والتبديل بين العملاء</span>
+          <button type="button" class="small-btn btn-gold-sm" id="accountOpenAdminBtn">لوحة التحكم</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="accountSwitchSelect">اختر الحساب النشط (أدمن / عميل)</label>
+          <select id="accountSwitchSelect" class="dark-input"></select>
+        </div>
+
+        <div id="activeAccountSummaryBox" style="background:var(--bg-card-2);border-radius:12px;padding:11px;font-size:12px;line-height:1.7;"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Support Robot Button -->
+  <button type="button" class="floating-robot-btn" id="supportRobotBtn" title="الدعم الفني">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2v3"></path>
+      <circle cx="12" cy="2" r="1.2" fill="#ffffff"></circle>
+      <rect x="4" y="6" width="16" height="12" rx="4"></rect>
+      <circle cx="9" cy="12" r="1.5" fill="#ffffff"></circle>
+      <circle cx="15" cy="12" r="1.5" fill="#ffffff"></circle>
+      <path d="M9 15.5h6"></path>
+    </svg>
+  </button>
+
+  <!-- Floating Bottom Dock with Center Diamond -->
+  <nav class="bottom-dock-wrap" aria-label="التنقل السفلي">
+    <div class="bottom-dock">
+      <button type="button" class="dock-tab-btn" data-nav="apps" id="dockBtnApps">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>التطبيقات</span>
+      </button>
+
+      <button type="button" class="dock-tab-btn" data-nav="orders" id="dockBtnOrders">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="13" y2="17"></line>
+        </svg>
+        <span>طلباتي</span>
+      </button>
+
+      <div class="dock-center-slot">
+        <button type="button" class="dock-diamond-btn" data-nav="home" id="dockBtnHome" title="الرئيسية">
+          <span class="dock-diamond-inner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3l9-8z"></path>
+            </svg>
+          </span>
+        </button>
+        <span class="dock-diamond-label">الرئيسية</span>
+      </div>
+
+      <button type="button" class="dock-tab-btn" data-nav="wallet" id="dockBtnWallet">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="6" width="20" height="14" rx="2"></path>
+          <path d="M16 13h2"></path>
+        </svg>
+        <span>المحفظة</span>
+      </button>
+
+      <button type="button" class="dock-tab-btn" data-nav="account" id="dockBtnAccount">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"></path>
+        </svg>
+        <span>حسابي</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Side Drawer Backdrop & Menu -->
+<div class="overlay-backdrop" id="drawerBackdrop"></div>
+<aside class="side-drawer" id="sideDrawer">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="s-logo-box" style="width:30px;height:30px;font-size:15px;">S</div>
+      <div>
+        <div style="font-size:13px;font-weight:900;">SAWAD ONLINE</div>
+        <div style="font-size:10px;color:var(--text-muted);">قائمة سحب الرواتب</div>
+      </div>
+    </div>
+    <button type="button" class="modal-close-x" id="closeDrawerBtn">✕</button>
+  </div>
+
+  <button type="button" class="drawer-item-btn" data-drawer-nav="home">
+    <span>🏠 الرئيسية</span>
+    <span>&lt;</span>
+  </button>
+  <button type="button" class="drawer-item-btn" data-drawer-nav="apps">
+    <span>📱 التطبيقات والسحب</span>
+    <span>&lt;</span>
+  </button>
+  <button type="button" class="drawer-item-btn" data-drawer-nav="orders">
+    <span>🧾 طلباتي والسكرينات</span>
+    <span>&lt;</span>
+  </button>
+  <button type="button" class="drawer-item-btn" data-drawer-nav="wallet">
+    <span>👛 المحفظة</span>
+    <span>&lt;</span>
+  </button>
+  <button type="button" class="drawer-item-btn" data-drawer-nav="account">
+    <span>👤 حسابي وتبديل العملاء</span>
+    <span>&lt;</span>
+  </button>
+
+  <button type="button" class="drawer-item-btn" id="drawerOpenAdminBtn" style="background:linear-gradient(90deg,#9f1239,#be123c);border-color:#fb7185;">
+    <span>⚙️ لوحة تحكم الأدمن (مفتوحة)</span>
+    <span>&lt;</span>
+  </button>
+</aside>
+
+<!-- Withdrawal ID Modal (Matches Reference 1001494829.jpg) -->
+<div class="overlay-backdrop" id="withdrawalIdModal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <button type="button" class="modal-close-x" id="closeIdModalBtn">✕</button>
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;">بيانات السحب</div>
+          <div style="font-size:17px;font-weight:900;color:#fff;" id="modalAppNameText">Shabab</div>
+          <span class="pill-verified" style="margin-top:3px;">✓ موزع معتمد</span>
+        </div>
+        <img id="modalAppAvatarImg" src="" alt="App" style="width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid rgba(245,183,39,0.45);" />
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-top:8px;">💼 ID السحب</div>
+    <div class="id-copy-banner">
+      <button type="button" class="copy-pill-btn" id="copyWithdrawalIdBtn">❐ نسخ</button>
+      <span style="font-size:20px;font-weight:900;color:#ffffff;letter-spacing:1px;direction:ltr;" id="modalWithdrawalIdValue">77763</span>
+    </div>
+
+    <div class="step-line-item">
+      <span class="step-num-circle">1</span>
+      <span>انسخ الـ ID</span>
+    </div>
+    <div class="step-line-item">
+      <span class="step-num-circle">2</span>
+      <span>اسحب راتبك إلى هذا الـ ID</span>
+    </div>
+    <div class="step-line-item">
+      <span class="step-num-circle">3</span>
+      <span>ارجع وقدم الطلب</span>
+    </div>
+
+    <button type="button" class="btn-submit-green" id="confirmIdModalBtn">فهمت، ابدأ السحب</button>
+  </div>
+</div>
+
+<!-- Notifications Modal -->
+<div class="overlay-backdrop" id="notificationsModal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <span style="font-size:15px;font-weight:900;">الإشعارات والتنبيهات</span>
+      <button type="button" class="modal-close-x" id="closeNotificationsModalBtn">✕</button>
+    </div>
+    <div id="notificationsListContainer"></div>
+  </div>
+</div>
+
+<!-- Password-Free Temporary Admin Panel -->
+<div class="admin-panel-overlay" id="adminPanelOverlay">
+  <div class="admin-top-bar">
+    <div>
+      <div style="font-size:14px;font-weight:900;color:#fff;">لوحة تحكم الأدمن (وضع الضبط المباشر)</div>
+      <div style="font-size:10px;color:#fecdd3;">بدون باسورد • جاهزة للدمج مع مشروع SAWAD ONLINE</div>
+    </div>
+    <button type="button" class="small-btn btn-gold-sm" id="closeAdminPanelBtn">إغلاق والعودة</button>
+  </div>
+
+  <div class="admin-tabs-bar">
+    <button type="button" class="admin-tab-btn active" data-admin-tab="products">المنتجات وصورها</button>
+    <button type="button" class="admin-tab-btn" data-admin-tab="orders">التحويلات والسكرينات</button>
+    <button type="button" class="admin-tab-btn" data-admin-tab="wallets">المحافظ</button>
+    <button type="button" class="admin-tab-btn" data-admin-tab="clients">العملاء والدخول</button>
+    <button type="button" class="admin-tab-btn" data-admin-tab="design">التصميم وسعر الدولار</button>
+  </div>
+
+  <div class="admin-body">
+    <!-- Admin Tab 1: Products, Images, Exchange Rate & Withdrawal ID -->
+    <div id="admin-tab-products" class="admin-tab-content">
+      <div class="admin-item-card">
+        <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">إضافة منتج / تطبيق جديد</div>
+        <div class="field-group">
+          <label class="field-label">اسم المنتج / التطبيق</label>
+          <input type="text" id="newProdName" class="dark-input" placeholder="مثال: Zowa أو بوتا لايف" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-group">
+            <label class="field-label">ID السحب الخاص بالمنتج</label>
+            <input type="text" id="newProdWithdrawId" class="dark-input" placeholder="مثال: 88412" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">العمولة (%)</label>
+            <input type="number" step="0.5" id="newProdFee" class="dark-input" value="6" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-group">
+            <label class="field-label">سعر الصرف (ج.م)</label>
+            <input type="number" step="0.01" id="newProdRateEgp" class="dark-input" value="56" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">سعر الصرف (ر.س)</label>
+            <input type="number" step="0.01" id="newProdRateSar" class="dark-input" value="3.75" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">صورة المنتج (رابط أو رفع من الجهاز)</label>
+          <input type="text" id="newProdImgUrl" class="dark-input" placeholder="https://... أو ارفع صورة بالأسفل" style="margin-bottom:6px;" />
+          <input type="file" id="newProdImgFile" accept="image/*" class="dark-input" style="padding:7px;" />
+        </div>
+        <button type="button" class="small-btn btn-emerald-sm" style="width:100%;padding:9px;" id="adminAddProductBtn">+ إضافة المنتج</button>
+      </div>
+
+      <div style="font-size:13px;font-weight:900;color:#fff;margin:10px 0 8px;">التحكم المباشر في المنتجات الحالية:</div>
+      <div id="adminProductsList"></div>
+    </div>
+
+    <!-- Admin Tab 2: Transfers & Screenshots -->
+    <div id="admin-tab-orders" class="admin-tab-content" style="display:none;">
+      <div style="font-size:13px;font-weight:900;color:#fff;margin-bottom:8px;">طلبات السحب والتحويلات والصور المرفقة:</div>
+      <div id="adminOrdersList"></div>
+    </div>
+
+    <!-- Admin Tab 3: Wallets -->
+    <div id="admin-tab-wallets" class="admin-tab-content" style="display:none;">
+      <div class="admin-item-card">
+        <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">إضافة محفظة / وسيلة استلام</div>
+        <div class="field-group">
+          <label class="field-label">اسم المحفظة</label>
+          <input type="text" id="newWalletName" class="dark-input" placeholder="مثال: فودافون كاش أو إنستا باي" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">رقم المحفظة / الحساب</label>
+          <input type="text" id="newWalletNumber" class="dark-input" placeholder="010xxxxxxxx" />
+        </div>
+        <button type="button" class="small-btn btn-emerald-sm" style="width:100%;padding:9px;" id="adminAddWalletBtn">+ إضافة المحفظة</button>
+      </div>
+      <div id="adminWalletsList"></div>
+    </div>
+
+    <!-- Admin Tab 4: Clients & Instant Login -->
+    <div id="admin-tab-clients" class="admin-tab-content" style="display:none;">
+      <div class="admin-item-card">
+        <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">إضافة حساب عميل جديد</div>
+        <div class="field-group">
+          <label class="field-label">اسم العميل</label>
+          <input type="text" id="newClientName" class="dark-input" placeholder="مثال: عميل VIP - أحمد" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-group">
+            <label class="field-label">رصيد البداية ($)</label>
+            <input type="number" step="0.01" id="newClientBalance" class="dark-input" value="120.00" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">واتساب العميل</label>
+            <input type="text" id="newClientPhone" class="dark-input" placeholder="+201000000000" />
+          </div>
+        </div>
+        <button type="button" class="small-btn btn-emerald-sm" style="width:100%;padding:9px;" id="adminAddClientBtn">+ إنشاء حساب العميل</button>
+      </div>
+      <div id="adminClientsList"></div>
+    </div>
+
+    <!-- Admin Tab 5: Design Data, USD Rate & Integration -->
+    <div id="admin-tab-design" class="admin-tab-content" style="display:none;">
+      <div class="admin-item-card">
+        <div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:8px;">إعدادات سعر الدولار والتصميم والربط</div>
+
+        <div class="field-group">
+          <label class="field-label">سعر الدولار العام ($ = كام ج.م)</label>
+          <input type="number" step="0.01" id="cfgUsdToEgp" class="dark-input" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">نص شريط الدفع التلقائي</label>
+          <input type="text" id="cfgShamCashText" class="dark-input" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-group">
+            <label class="field-label">لون الهيدر العلوي</label>
+            <input type="color" id="cfgBurgundyColor" class="dark-input" style="height:40px;padding:4px;" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">اللون الذهبي الرئيسي</label>
+            <input type="color" id="cfgGoldColor" class="dark-input" style="height:40px;padding:4px;" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">رابط ملف / صفحة منصة الشحن (SAWAD ONLINE)</label>
+          <input type="text" id="cfgTopupUrl" class="dark-input" placeholder="sawad-online.html" />
+        </div>
+
+        <button type="button" class="small-btn btn-gold-sm" style="width:100%;padding:10px;margin-bottom:10px;" id="saveDesignConfigBtn">حفظ إعدادات التصميم والدولار</button>
+
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label">داتا النظام الكاملة (JSON جاهز للنسخ أو التعديل)</label>
+          <textarea id="fullSystemJsonDump" class="dark-input" rows="8" style="font-family:monospace;font-size:11px;direction:ltr;text-align:left;"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button type="button" class="small-btn btn-emerald-sm" style="flex:1;padding:8px;" id="copySystemJsonBtn">نسخ الداتا الكاملة</button>
+            <button type="button" class="small-btn btn-rose-sm" style="flex:1;padding:8px;" id="resetDefaultDataBtn">استعادة الافتراضي</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = "sawad_withdrawal_full_system_v1";
+  const BRIDGE_SYNC_KEY = "sawad_online_bridge_sync_v1";
+
+  function makeSvgDataUri(label, bgHex, accentHex) {
+    const safeLabel = (label || "APP").slice(0, 8);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bgHex}"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="28" fill="url(#g)"/>
+      <circle cx="96" cy="24" r="14" fill="${accentHex}" opacity="0.9"/>
+      <text x="60" y="68" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="22" font-weight="bold">${safeLabel}</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function getDefaultState() {
+    return {
+      config: {
+        usdToEgp: 56.00,
+        shamCashText: "تم تفعيل الدفع التلقائي عبر شام كاش اتوماتيك",
+        burgundyColor: "#5e0d1c",
+        goldColor: "#f5b727",
+        topupPlatformUrl: "sawad-online.html",
+        clockLabel: "16:57"
+      },
+      products: [
+        {
+          id: "shabab",
+          name: "Shabab",
+          withdrawId: "77763",
+          feePct: 6,
+          rateEgp: 56.00,
+          rateSar: 3.75,
+          image: makeSvgDataUri("Shabab", "#92400e", "#f5b727"),
+          favorite: true
+        },
+        {
+          id: "yalla-ludo",
+          name: "يلا لودو",
+          withdrawId: "84920",
+          feePct: 5,
+          rateEgp: 56.00,
+          rateSar: 3.75,
+          image: makeSvgDataUri("LUDO", "#1d4ed8", "#38bdf8"),
+          favorite: false
+        },
+        {
+          id: "bota-live",
+          name: "بوتا لايف",
+          withdrawId: "61205",
+          feePct: 6,
+          rateEgp: 56.00,
+          rateSar: 3.75,
+          image: makeSvgDataUri("BOTA", "#be123c", "#fb7185"),
+          favorite: false
+        }
+      ],
+      wallets: [
+        { id: "w1", name: "محفظة موقع السحب الفورية", details: "رصيد فوري داخل المنصة", active: true },
+        { id: "w2", name: "فودافون كاش / تحويل محلي", details: "01000000000", active: true },
+        { id: "w3", name: "تحويل إلى منصة SAWAD ONLINE", details: "إضافة مباشرة لرصيد الشحن", active: true }
+      ],
+      clients: [
+        {
+          id: "client_main",
+          name: "الحساب الأساسي (SAWAD)",
+          role: "عميل / مشرف",
+          balanceUsd: 20.00,
+          whatsapp: "+201211121316"
+        },
+        {
+          id: "client_2",
+          name: "حساب عميل ثاني (كريم)",
+          role: "عميل",
+          balanceUsd: 75.50,
+          whatsapp: "+201099887766"
+        }
+      ],
+      activeClientId: "client_main",
+      selectedProductId: "shabab",
+      selectedCurrency: "EGP",
+      selectedPayoutMethod: "transfer",
+      orders: [
+        {
+          id: "WD-9041",
+          clientId: "client_main",
+          productName: "Shabab",
+          withdrawId: "77763",
+          accountId: "554120",
+          amountUsd: 15.00,
+          feeUsd: 0.90,
+          netUsd: 14.10,
+          localAmount: 789.60,
+          currency: "EGP",
+          payoutMethod: "transfer",
+          whatsapp: "+201211121316",
+          note: "سحب تجريبي أول",
+          screenshot: "",
+          status: "approved",
+          createdAt: "اليوم • 16:40"
+        }
+      ],
+      notifications: [
+        { id: "n1", title: "تفعيل التحويل التلقائي", body: "تم تفعيل الدفع التلقائي وإضافة رصيد المحفظة فوريًا.", time: "منذ 5 دقائق" },
+        { id: "n2", title: "تحديث سعر الصرف", body: "سعر الصرف الحالي مضبوط على 56.00 ج.م للدولار.", time: "منذ 20 دقيقة" }
+      ]
+    };
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return getDefaultState();
+      const parsed = JSON.parse(raw);
+      const def = getDefaultState();
+      return {
+        ...def,
+        ...parsed,
+        config: { ...def.config, ...(parsed.config || {}) },
+        products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : def.products,
+        wallets: Array.isArray(parsed.wallets) ? parsed.wallets : def.wallets,
+        clients: Array.isArray(parsed.clients) && parsed.clients.length ? parsed.clients : def.clients,
+        orders: Array.isArray(parsed.orders) ? parsed.orders : def.orders,
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : def.notifications
+      };
+    } catch (e) {
+      return getDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    syncJsonDump();
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toastBanner");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function getActiveClient() {
+    return state.clients.find(c => c.id === state.activeClientId) || state.clients[0];
+  }
+
+  function getSelectedProduct() {
+    return state.products.find(p => p.id === state.selectedProductId) || state.products[0];
+  }
+
+  function applyDesignTheme() {
+    const topHeader = document.getElementById("mainTopHeader");
+    const burg = state.config.burgundyColor || "#5e0d1c";
+    topHeader.style.background = `linear-gradient(180deg, ${burg} 0%, #2b060e 70%, #14070c 100%)`;
+    document.documentElement.style.setProperty("--gold", state.config.goldColor || "#f5b727");
+    document.getElementById("shamCashBannerText").textContent = state.config.shamCashText || "";
+    document.getElementById("bulletinClock").querySelector("span:last-child").textContent = state.config.clockLabel || "16:57";
+  }
+
+  function navigateTo(viewName) {
+    document.querySelectorAll(".view-section").forEach(sec => sec.classList.remove("active"));
+    const targetSec = document.getElementById("view-" + viewName);
+    if (targetSec) targetSec.classList.add("active");
+
+    document.querySelectorAll(".dock-tab-btn").forEach(btn => btn.classList.remove("active"));
+    const activeDock = document.querySelector(`.dock-tab-btn[data-nav="${viewName}"]`);
+    if (activeDock) activeDock.classList.add("active");
+
+    const homeDiamondLabel = document.querySelector(".dock-diamond-label");
+    if (homeDiamondLabel) {
+      homeDiamondLabel.style.color = viewName === "home" ? "#fde047" : "#ffffff";
+    }
+
+    if (viewName === "apps") {
+      renderAppsView();
+      openWithdrawalIdModal(false);
+    } else if (viewName === "orders") {
+      renderOrdersView();
+    } else if (viewName === "wallet") {
+      renderWalletView();
+    } else if (viewName === "account") {
+      renderAccountView();
+    } else {
+      renderHomeView();
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderHeaderAndStats() {
+    const client = getActiveClient();
+    const usdToEgp = Number(state.config.usdToEgp) || 56;
+    const usdBal = Number(client.balanceUsd) || 0;
+    const egpBal = usdBal * usdToEgp;
+
+    document.getElementById("headerUsdBalance").textContent = "$" + usdBal.toFixed(2);
+    document.getElementById("headerEgpBalance").textContent = egpBal.toFixed(2) + " ≈ ج.م";
+    document.getElementById("activeClientLabel").textContent = `الحساب النشط: ${client.name}`;
+    document.getElementById("bulletinUsdBadge").textContent = `$ 1.00 = ${usdToEgp.toFixed(0)} ج.م`;
+
+    document.getElementById("homeWalletUsd").textContent = "$" + usdBal.toFixed(2);
+    document.getElementById("homeWalletEgp").textContent = `يعادل ${egpBal.toFixed(2)} ج.م`;
+
+    const myOrders = state.orders.filter(o => o.clientId === client.id);
+    document.getElementById("homeOrdersCount").textContent = `${myOrders.length} طلب`;
+  }
+
+  function renderHomeView() {
+    renderHeaderAndStats();
+    const tbody = document.getElementById("homeRatesTableBody");
+    tbody.innerHTML = state.products.map(p => `
+      <tr>
+        <td>
+          <div class="app-cell-flex" data-select-app="${p.id}">
+            <img class="app-mini-thumb" src="${p.image}" alt="${p.name}" />
+            <span>${p.name}</span>
+          </div>
+        </td>
+        <td><span class="trend-up">↓</span>${Number(p.feePct).toFixed(0)}%</td>
+        <td><span class="trend-up">↑</span>${Number(p.rateEgp).toFixed(2)}</td>
+        <td><span class="trend-up">↑</span>${Number(p.rateSar).toFixed(2)}</td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll("[data-select-app]").forEach(el => {
+      el.addEventListener("click", () => {
+        state.selectedProductId = el.getAttribute("data-select-app");
+        saveState();
+        navigateTo("apps");
+      });
+    });
+  }
+
+  function renderAppsView() {
+    renderHeaderAndStats();
+    const strip = document.getElementById("appsSelectorStrip");
+    strip.innerHTML = state.products.map(p => `
+      <button type="button" class="app-chip ${p.id === state.selectedProductId ? "active" : ""}" data-chip-id="${p.id}">
+        <img src="${p.image}" alt="${p.name}" />
+        <span>${p.name}</span>
+      </button>
+    `).join("");
+
+    strip.querySelectorAll("[data-chip-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.selectedProductId = btn.getAttribute("data-chip-id");
+        saveState();
+        renderAppsView();
+        openWithdrawalIdModal(false);
+      });
+    });
+
+    const prod = getSelectedProduct();
+    const client = getActiveClient();
+
+    document.getElementById("bannerAppAvatar").src = prod.image;
+    document.getElementById("selectedAppAvatarImg").src = prod.image;
+    document.getElementById("selectedAppNameTitle").textContent = prod.name;
+    document.getElementById("userIdHintText").textContent = `ⓘ الـ ID الخاص بحسابك داخل تطبيق ${prod.name}`;
+    document.getElementById("selectedAppFeeText").textContent = `${Number(prod.feePct).toFixed(0)} %`;
+
+    const isSar = state.selectedCurrency === "SAR";
+    const activeRate = isSar ? Number(prod.rateSar) : Number(prod.rateEgp);
+    document.getElementById("selectedAppRateText").textContent = isSar
+      ? `${activeRate.toFixed(2)} ر.س`
+      : `${activeRate.toFixed(0)} ج.م`;
+    document.getElementById("rateCurrencySymbol").textContent = isSar ? "﷼" : "$";
+    document.getElementById("rateToggleHint").textContent = isSar
+      ? "⌄ اضغط للتبديل إلى الجنيه المصري (ج.م)"
+      : "⌄ اضغط للتبديل إلى الريال السعودي (ر.س)";
+
+    const favBtn = document.getElementById("favoriteAppBtn");
+    favBtn.textContent = prod.favorite ? "♥" : "♡";
+    favBtn.classList.toggle("liked", Boolean(prod.favorite));
+
+    const waInput = document.getElementById("contactWhatsappInput");
+    if (!waInput.value.trim()) {
+      waInput.value = client.whatsapp || "+201211121316";
+    }
+
+    recalcWithdrawalSummary();
+  }
+
+  function recalcWithdrawalSummary() {
+    const prod = getSelectedProduct();
+    const rawAmt = parseFloat(document.getElementById("withdrawAmountUsd").value) || 0;
+    const feePct = Number(prod.feePct) || 0;
+    const feeUsd = (rawAmt * feePct) / 100;
+    const netUsd = Math.max(0, rawAmt - feeUsd);
+    const isSar = state.selectedCurrency === "SAR";
+    const rate = isSar ? Number(prod.rateSar) : Number(prod.rateEgp);
+    const localVal = netUsd * rate;
+
+    document.getElementById("calcFeePct").textContent = feePct.toFixed(0);
+    document.getElementById("calcFeeUsd").textContent = "$" + feeUsd.toFixed(2);
+    document.getElementById("calcNetUsd").textContent = "$" + netUsd.toFixed(2);
+    document.getElementById("calcCurrencyLabel").textContent = isSar ? "ر.س" : "ج.م";
+    document.getElementById("calcLocalVal").textContent = localVal.toFixed(2) + (isSar ? " ر.س" : " ج.م");
+  }
+
+  function openWithdrawalIdModal(forceShow = true) {
+    const prod = getSelectedProduct();
+    document.getElementById("modalAppNameText").textContent = prod.name;
+    document.getElementById("modalAppAvatarImg").src = prod.image;
+    document.getElementById("modalWithdrawalIdValue").textContent = prod.withdrawId || "77763";
+    document.getElementById("withdrawalIdModal").classList.add("open");
+  }
+
+  function renderOrdersView() {
+    const client = getActiveClient();
+    const myOrders = state.orders.filter(o => o.clientId === client.id);
+    document.getElementById("ordersCountBadge").textContent = `${myOrders.length} طلب`;
+
+    const container = document.getElementById("ordersListContainer");
+    if (!myOrders.length) {
+      container.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">لا توجد طلبات سحب مسجلة لهذا الحساب بعد.</div>`;
+      return;
+    }
+
+    container.innerHTML = myOrders.map(o => {
+      const stClass = o.status === "approved" ? "status-approved" : (o.status === "rejected" ? "status-rejected" : "status-pending");
+      const stText = o.status === "approved" ? "مقبول / منفذ" : (o.status === "rejected" ? "مرفوض" : "قيد المراجعة");
+      return `
+        <div class="order-item-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:900;color:#fff;">${o.productName} • #${o.id}</span>
+            <span class="status-pill ${stClass}">${stText}</span>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;line-height:1.6;">
+            المبلغ: <b>$${Number(o.amountUsd).toFixed(2)}</b> | الصافي: <b>$${Number(o.netUsd).toFixed(2)}</b> (${Number(o.localAmount).toFixed(2)} ${o.currency === "SAR" ? "ر.س" : "ج.م"})<br/>
+            ID السحب: <b>${o.withdrawId}</b> • ID المستخدم: <b>${o.accountId}</b><br/>
+            واتساب: <span style="direction:ltr;display:inline-block;">${o.whatsapp}</span> • ${o.createdAt}
+            ${o.note ? `<br/><span style="color:#fde68a;">ملاحظة: ${o.note}</span>` : ""}
+          </div>
+          ${o.screenshot ? `<img src="${o.screenshot}" class="screenshot-thumb" alt="سكرين الطلب" />` : ""}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderWalletView() {
+    renderHeaderAndStats();
+    const client = getActiveClient();
+    const usdToEgp = Number(state.config.usdToEgp) || 56;
+    const usdBal = Number(client.balanceUsd) || 0;
+    document.getElementById("walletPageUsd").textContent = "$" + usdBal.toFixed(2);
+    document.getElementById("walletPageLocal").textContent = (usdBal * usdToEgp).toFixed(2) + " ج.م";
+
+    const list = document.getElementById("walletsListContainer");
+    list.innerHTML = state.wallets.map(w => `
+      <div class="order-item-box" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#fff;">${w.name}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${w.details}</div>
+        </div>
+        <span class="status-pill status-approved">${w.active ? "نشطة" : "متوقفة"}</span>
+      </div>
+    `).join("");
+  }
+
+  function renderAccountView() {
+    const client = getActiveClient();
+    const select = document.getElementById("accountSwitchSelect");
+    select.innerHTML = state.clients.map(c => `
+      <option value="${c.id}" ${c.id === client.id ? "selected" : ""}>${c.name} ($${Number(c.balanceUsd).toFixed(2)})</option>
+    `).join("");
+
+    document.getElementById("activeAccountSummaryBox").innerHTML = `
+      <div><b>الاسم:</b> ${client.name}</div>
+      <div><b>الصفة:</b> ${client.role || "عميل"}</div>
+      <div><b>الرصيد الحالي:</b> $${Number(client.balanceUsd).toFixed(2)}</div>
+      <div><b>رقم الواتساب:</b> <span style="direction:ltr;display:inline-block;">${client.whatsapp || "-"}</span></div>
+    `;
+  }
+
+  /* Admin Panel Functions (Password-Free Temporary Control) */
+  function openAdminPanel(tabName = "products") {
+    document.getElementById("sideDrawer").classList.remove("open");
+    document.getElementById("drawerBackdrop").classList.remove("open");
+    document.getElementById("adminPanelOverlay").classList.add("open");
+    switchAdminTab(tabName);
+  }
+
+  function closeAdminPanel() {
+    document.getElementById("adminPanelOverlay").classList.remove("open");
+    renderAll();
+  }
+
+  function switchAdminTab(tabName) {
+    document.querySelectorAll(".admin-tab-btn").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-admin-tab") === tabName);
+    });
+    document.querySelectorAll(".admin-tab-content").forEach(c => {
+      c.style.display = c.id === "admin-tab-" + tabName ? "block" : "none";
+    });
+
+    if (tabName === "products") renderAdminProducts();
+    if (tabName === "orders") renderAdminOrders();
+    if (tabName === "wallets") renderAdminWallets();
+    if (tabName === "clients") renderAdminClients();
+    if (tabName === "design") renderAdminDesign();
+  }
+
+  function renderAdminProducts() {
+    const container = document.getElementById("adminProductsList");
+    container.innerHTML = state.products.map((p, idx) => `
+      <div class="admin-item-card" data-prod-idx="${idx}">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="${p.image}" alt="${p.name}" style="width:38px;height:38px;border-radius:10px;object-fit:cover;" />
+            <strong style="font-size:13px;color:#fff;">${p.name}</strong>
+          </div>
+          <button type="button" class="small-btn btn-rose-sm" onclick="window.__deleteProduct(${idx})">حذف</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+          <div>
+            <label class="field-label">الاسم</label>
+            <input type="text" class="dark-input p-name" value="${p.name}" />
+          </div>
+          <div>
+            <label class="field-label">ID السحب</label>
+            <input type="text" class="dark-input p-wid" value="${p.withdrawId}" />
+          </div>
+          <div>
+            <label class="field-label">سعر الصرف (ج.م)</label>
+            <input type="number" step="0.01" class="dark-input p-egp" value="${p.rateEgp}" />
+          </div>
+          <div>
+            <label class="field-label">سعر الصرف (ر.س)</label>
+            <input type="number" step="0.01" class="dark-input p-sar" value="${p.rateSar}" />
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top:7px;">
+          <label class="field-label">رابط صورة المنتج</label>
+          <input type="text" class="dark-input p-img" value="${p.image}" />
+        </div>
+
+        <div style="display:flex;gap:7px;">
+          <label class="small-btn btn-gold-sm" style="flex:1;text-align:center;padding:7px;">
+            رفع صورة
+            <input type="file" accept="image/*" style="display:none;" onchange="window.__uploadProdRowImage(${idx}, this)" />
+          </label>
+          <button type="button" class="small-btn btn-emerald-sm" style="flex:1;padding:7px;" onclick="window.__saveProductRow(${idx})">حفظ المنتج</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  window.__deleteProduct = function(idx) {
+    if (state.products.length <= 1) {
+      showToast("يجب بقاء منتج واحد على الأقل");
+      return;
+    }
+    state.products.splice(idx, 1);
+    state.selectedProductId = state.products[0].id;
+    saveState();
+    renderAdminProducts();
+    showToast("تم حذف المنتج");
+  };
+
+  window.__uploadProdRowImage = function(idx, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const card = document.querySelector(`.admin-item-card[data-prod-idx="${idx}"]`);
+      if (card) card.querySelector(".p-img").value = ev.target.result;
+      state.products[idx].image = ev.target.result;
+      saveState();
+      renderAdminProducts();
+      showToast("تم تحديث صورة المنتج");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.__saveProductRow = function(idx) {
+    const card = document.querySelector(`.admin-item-card[data-prod-idx="${idx}"]`);
+    if (!card) return;
+    const prod = state.products[idx];
+    prod.name = card.querySelector(".p-name").value.trim() || prod.name;
+    prod.withdrawId = card.querySelector(".p-wid").value.trim() || prod.withdrawId;
+    prod.rateEgp = parseFloat(card.querySelector(".p-egp").value) || prod.rateEgp;
+    prod.rateSar = parseFloat(card.querySelector(".p-sar").value) || prod.rateSar;
+    prod.image = card.querySelector(".p-img").value.trim() || prod.image;
+    saveState();
+    renderAdminProducts();
+    showToast("تم حفظ بيانات وسعر وصورة المنتج");
+  };
+
+  function renderAdminOrders() {
+    const container = document.getElementById("adminOrdersList");
+    if (!state.orders.length) {
+      container.innerHTML = `<div class="admin-item-card" style="text-align:center;color:var(--text-muted);">لا توجد طلبات تحويل حالياً.</div>`;
+      return;
+    }
+    container.innerHTML = state.orders.map((o, idx) => `
+      <div class="admin-item-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:13px;">#${o.id} • ${o.productName}</strong>
+          <span class="status-pill ${o.status === "approved" ? "status-approved" : (o.status === "rejected" ? "status-rejected" : "status-pending")}">${o.status}</span>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;">
+          المبلغ: <b>$${Number(o.amountUsd).toFixed(2)}</b> (صافي $${Number(o.netUsd).toFixed(2)})<br/>
+          ID السحب: <b>${o.withdrawId}</b> • ID المستخدم: <b>${o.accountId}</b><br/>
+          واتساب: <span style="direction:ltr;display:inline-block;">${o.whatsapp}</span>
+          ${o.note ? `<br/>ملاحظة: ${o.note}` : ""}
+        </div>
+        ${o.screenshot ? `<img src="${o.screenshot}" class="screenshot-thumb" alt="سكرين" />` : `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">لا يوجد سكرين مرفق</div>`}
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" class="small-btn btn-emerald-sm" style="flex:1;" onclick="window.__setOrderStatus(${idx}, 'approved')">قبول التحويل</button>
+          <button type="button" class="small-btn btn-rose-sm" style="flex:1;" onclick="window.__setOrderStatus(${idx}, 'rejected')">رفض</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  window.__setOrderStatus = function(idx, status) {
+    const order = state.orders[idx];
+    if (!order) return;
+    order.status = status;
+
+    if (status === "approved" && order.payoutMethod === "platform") {
+      try {
+        const bridgeData = JSON.parse(localStorage.getItem(BRIDGE_SYNC_KEY) || '{"pendingCredits":[]}');
+        bridgeData.pendingCredits.push({
+          orderId: order.id,
+          amountUsd: Number(order.netUsd),
+          claimed: false,
+          timestamp: Date.now()
+        });
+        localStorage.setItem(BRIDGE_SYNC_KEY, JSON.stringify(bridgeData));
+      } catch (e) {}
+    }
+
+    saveState();
+    renderAdminOrders();
+    showToast(status === "approved" ? "تم قبول التحويل" : "تم رفض الطلب");
+  };
+
+  function renderAdminWallets() {
+    const container = document.getElementById("adminWalletsList");
+    container.innerHTML = state.wallets.map((w, idx) => `
+      <div class="admin-item-card" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:13px;font-weight:800;">${w.name}</div>
+          <div style="font-size:11px;color:var(--text-muted);">${w.details}</div>
+        </div>
+        <button type="button" class="small-btn btn-rose-sm" onclick="window.__deleteWallet(${idx})">حذف</button>
+      </div>
+    `).join("");
+  }
+
+  window.__deleteWallet = function(idx) {
+    state.wallets.splice(idx, 1);
+    saveState();
+    renderAdminWallets();
+    showToast("تم حذف المحفظة");
+  };
+
+  function renderAdminClients() {
+    const container = document.getElementById("adminClientsList");
+    container.innerHTML = state.clients.map(c => {
+      const isCurrent = c.id === state.activeClientId;
+      return `
+        <div class="admin-item-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-size:13px;font-weight:800;color:#fff;">${c.name} ${isCurrent ? '<span style="color:var(--gold);">(نشط)</span>' : ""}</div>
+            <div style="font-size:11px;color:var(--text-muted);">الرصيد: $${Number(c.balanceUsd).toFixed(2)} • ${c.whatsapp || ""}</div>
+          </div>
+          <button type="button" class="small-btn btn-gold-sm" onclick="window.__loginAsClient('${c.id}')">دخول كعميل</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.__loginAsClient = function(clientId) {
+    state.activeClientId = clientId;
+    saveState();
+    closeAdminPanel();
+    const c = getActiveClient();
+    showToast(`تم الدخول بحساب: ${c.name}`);
+  };
+
+  function renderAdminDesign() {
+    document.getElementById("cfgUsdToEgp").value = state.config.usdToEgp;
+    document.getElementById("cfgShamCashText").value = state.config.shamCashText;
+    document.getElementById("cfgBurgundyColor").value = state.config.burgundyColor;
+    document.getElementById("cfgGoldColor").value = state.config.goldColor;
+    document.getElementById("cfgTopupUrl").value = state.config.topupPlatformUrl || "sawad-online.html";
+    syncJsonDump();
+  }
+
+  function syncJsonDump() {
+    const ta = document.getElementById("fullSystemJsonDump");
+    if (ta) {
+      ta.value = JSON.stringify(state, null, 2);
+    }
+  }
+
+  function renderAll() {
+    applyDesignTheme();
+    renderHeaderAndStats();
+    renderHomeView();
+    renderAppsView();
+    renderOrdersView();
+    renderWalletView();
+    renderAccountView();
+    syncJsonDump();
+  }
+
+  /* Bind Events */
+  document.querySelectorAll(".dock-tab-btn, .dock-diamond-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const navTarget = btn.getAttribute("data-nav");
+      if (navTarget) navigateTo(navTarget);
+    });
+  });
+
+  document.getElementById("brandHomeTrigger").addEventListener("click", () => navigateTo("home"));
+  document.getElementById("homeWalletCard").addEventListener("click", () => navigateTo("wallet"));
+  document.getElementById("homeOrdersCard").addEventListener("click", () => navigateTo("orders"));
+  document.getElementById("headerWalletPill").addEventListener("click", () => navigateTo("wallet"));
+  document.getElementById("walletJumpWithdrawBtn").addEventListener("click", () => navigateTo("apps"));
+
+  document.getElementById("goToTopupPlatformBtn").addEventListener("click", () => {
+    const url = state.config.topupPlatformUrl || "sawad-online.html";
+    showToast(`جاري الانتقال إلى منصة الشحن: ${url}`);
+    if (url && url !== "sawad-online.html") {
+      window.location.href = url;
+    }
+  });
+
+  document.getElementById("openWithdrawFlowBtn").addEventListener("click", () => {
+    navigateTo("apps");
+  });
+
+  document.getElementById("walletAddDemoFundsBtn").addEventListener("click", () => {
+    const client = getActiveClient();
+    client.balanceUsd = (Number(client.balanceUsd) || 0) + 25;
+    saveState();
+    renderWalletView();
+    renderHeaderAndStats();
+    showToast("تم إضافة $25.00 رصيد تجريبي");
+  });
+
+  /* Drawer & Modals */
+  const drawer = document.getElementById("sideDrawer");
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
+
+  document.getElementById("menuDrawerBtn").addEventListener("click", () => {
+    drawer.classList.add("open");
+    drawerBackdrop.classList.add("open");
+  });
+
+  function closeDrawer() {
+    drawer.classList.remove("open");
+    drawerBackdrop.classList.remove("open");
+  }
+
+  document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+  drawerBackdrop.addEventListener("click", closeDrawer);
+
+  document.querySelectorAll("[data-drawer-nav]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-drawer-nav");
+      closeDrawer();
+      navigateTo(target);
+    });
+  });
+
+  document.getElementById("drawerOpenAdminBtn").addEventListener("click", () => openAdminPanel("products"));
+  document.getElementById("quickOpenAdminBtn").addEventListener("click", () => openAdminPanel("products"));
+  document.getElementById("accountOpenAdminBtn").addEventListener("click", () => openAdminPanel("clients"));
+  document.getElementById("closeAdminPanelBtn").addEventListener("click", closeAdminPanel);
+
+  document.querySelectorAll(".admin-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchAdminTab(btn.getAttribute("data-admin-tab")));
+  });
+
+  /* Notifications Modal */
+  document.getElementById("notificationsBtn").addEventListener("click", () => {
+    const list = document.getElementById("notificationsListContainer");
+    list.innerHTML = state.notifications.map(n => `
+      <div class="order-item-box">
+        <div style="font-size:13px;font-weight:800;color:#fff;">${n.title}</div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">${n.body}</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-top:5px;">${n.time}</div>
+      </div>
+    `).join("");
+    document.getElementById("notificationsModal").classList.add("open");
+  });
+
+  document.getElementById("closeNotificationsModalBtn").addEventListener("click", () => {
+    document.getElementById("notificationsModal").classList.remove("open");
+  });
+
+  /* Withdrawal ID Modal Actions */
+  document.getElementById("openIdModalBtn").addEventListener("click", () => openWithdrawalIdModal(true));
+  document.getElementById("closeIdModalBtn").addEventListener("click", () => {
+    document.getElementById("withdrawalIdModal").classList.remove("open");
+  });
+  document.getElementById("confirmIdModalBtn").addEventListener("click", () => {
+    document.getElementById("withdrawalIdModal").classList.remove("open");
+    document.getElementById("userAppAccountId").focus();
+  });
+
+  document.getElementById("copyWithdrawalIdBtn").addEventListener("click", () => {
+    const wid = document.getElementById("modalWithdrawalIdValue").textContent.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(wid).catch(() => {});
+    }
+    showToast(`تم نسخ ID السحب: ${wid}`);
+  });
+
+  /* Favorite & Currency Toggle */
+  document.getElementById("favoriteAppBtn").addEventListener("click", () => {
+    const prod = getSelectedProduct();
+    prod.favorite = !prod.favorite;
+    saveState();
+    renderAppsView();
+    showToast(prod.favorite ? "تمت الإضافة للمفضلة" : "تمت الإزالة من المفضلة");
+  });
+
+  document.getElementById("toggleCurrencyRateCard").addEventListener("click", () => {
+    state.selectedCurrency = state.selectedCurrency === "SAR" ? "EGP" : "SAR";
+    saveState();
+    renderAppsView();
+  });
+
+  document.getElementById("withdrawAmountUsd").addEventListener("input", recalcWithdrawalSummary);
+
+  /* Payout Options */
+  document.querySelectorAll(".payout-option").forEach(opt => {
+    opt.addEventListener("click", () => {
+      document.querySelectorAll(".payout-option").forEach(o => o.classList.remove("selected"));
+      opt.classList.add("selected");
+      state.selectedPayoutMethod = opt.getAttribute("data-method") || "transfer";
+    });
+  });
+
+  /* Screenshot Upload Preview */
+  let currentScreenshotData = "";
+  document.getElementById("withdrawScreenshotInput").addEventListener("change", function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) {
+      currentScreenshotData = "";
+      document.getElementById("withdrawScreenshotPreview").style.display = "none";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      currentScreenshotData = ev.target.result;
+      const img = document.getElementById("withdrawScreenshotPreview");
+      img.src = currentScreenshotData;
+      img.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* Submit Withdrawal Order */
+  document.getElementById("withdrawalSubmitForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const accountId = document.getElementById("userAppAccountId").value.trim();
+    const amountUsd = parseFloat(document.getElementById("withdrawAmountUsd").value) || 0;
+    const whatsapp = document.getElementById("contactWhatsappInput").value.trim();
+    const note = document.getElementById("privateNoteInput").value.trim();
+
+    if (!accountId || amountUsd <= 0 || !whatsapp) {
+      showToast("يرجى إدخال ID الحساب والمبلغ ورقم الواتساب");
+      return;
+    }
+
+    const prod = getSelectedProduct();
+    const client = getActiveClient();
+    const feeUsd = (amountUsd * (Number(prod.feePct) || 0)) / 100;
+    const netUsd = Math.max(0, amountUsd - feeUsd);
+    const isSar = state.selectedCurrency === "SAR";
+    const rate = isSar ? Number(prod.rateSar) : Number(prod.rateEgp);
+    const localAmount = netUsd * rate;
+
+    const newOrder = {
+      id: "WD-" + Math.floor(1000 + Math.random() * 9000),
+      clientId: client.id,
+      productName: prod.name,
+      withdrawId: prod.withdrawId,
+      accountId,
+      amountUsd,
+      feeUsd,
+      netUsd,
+      localAmount,
+      currency: state.selectedCurrency,
+      payoutMethod: state.selectedPayoutMethod,
+      whatsapp,
+      note,
+      screenshot: currentScreenshotData,
+      status: state.selectedPayoutMethod === "wallet" ? "approved" : "pending",
+      createdAt: "الآن"
+    };
+
+    if (state.selectedPayoutMethod === "wallet") {
+      client.balanceUsd = (Number(client.balanceUsd) || 0) + netUsd;
+    }
+
+    state.orders.unshift(newOrder);
+    saveState();
+
+    document.getElementById("userAppAccountId").value = "";
+    document.getElementById("withdrawAmountUsd").value = "";
+    document.getElementById("privateNoteInput").value = "";
+    document.getElementById("withdrawScreenshotInput").value = "";
+    document.getElementById("withdrawScreenshotPreview").style.display = "none";
+    currentScreenshotData = "";
+    recalcWithdrawalSummary();
+    renderHeaderAndStats();
+
+    showToast("تم تقديم طلب السحب بنجاح!");
+    navigateTo("orders");
+  });
+
+  /* Account Switcher */
+  document.getElementById("accountSwitchSelect").addEventListener("change", function(e) {
+    state.activeClientId = e.target.value;
+    saveState();
+    renderAccountView();
+    renderHeaderAndStats();
+    showToast("تم التبديل إلى الحساب المحدد");
+  });
+
+  /* Support Robot Button */
+  document.getElementById("supportRobotBtn").addEventListener("click", () => {
+    const client = getActiveClient();
+    const msg = encodeURIComponent(`مرحباً بالدعم الفني، أنا ${client.name} وأحتاج مساعدة في سحب الرواتب.`);
+    window.open(`https://wa.me/201211121316?text=${msg}`, "_blank");
+  });
+
+  /* Admin Add Actions */
+  document.getElementById("adminAddProductBtn").addEventListener("click", () => {
+    const name = document.getElementById("newProdName").value.trim();
+    if (!name) {
+      showToast("اكتب اسم المنتج أولاً");
+      return;
+    }
+    const withdrawId = document.getElementById("newProdWithdrawId").value.trim() || "70001";
+    const feePct = parseFloat(document.getElementById("newProdFee").value) || 0;
+    const rateEgp = parseFloat(document.getElementById("newProdRateEgp").value) || 56;
+    const rateSar = parseFloat(document.getElementById("newProdRateSar").value) || 3.75;
+    const typedImg = document.getElementById("newProdImgUrl").value.trim();
+    const fileInput = document.getElementById("newProdImgFile");
+
+    const finishAdd = (imgSrc) => {
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString().slice(-4);
+      state.products.push({
+        id,
+        name,
+        withdrawId,
+        feePct,
+        rateEgp,
+        rateSar,
+        image: imgSrc || makeSvgDataUri(name, "#1e3a8a", "#f5b727"),
+        favorite: false
+      });
+      state.selectedProductId = id;
+      saveState();
+      renderAdminProducts();
+      document.getElementById("newProdName").value = "";
+      document.getElementById("newProdWithdrawId").value = "";
+      document.getElementById("newProdImgUrl").value = "";
+      fileInput.value = "";
+      showToast("تمت إضافة المنتج الجديد");
+    };
+
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = ev => finishAdd(ev.target.result);
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      finishAdd(typedImg);
+    }
+  });
+
+  document.getElementById("adminAddWalletBtn").addEventListener("click", () => {
+    const name = document.getElementById("newWalletName").value.trim();
+    const details = document.getElementById("newWalletNumber").value.trim();
+    if (!name) return;
+    state.wallets.push({ id: "w_" + Date.now(), name, details: details || "متاح", active: true });
+    saveState();
+    renderAdminWallets();
+    document.getElementById("newWalletName").value = "";
+    document.getElementById("newWalletNumber").value = "";
+    showToast("تمت إضافة المحفظة");
+  });
+
+  document.getElementById("adminAddClientBtn").addEventListener("click", () => {
+    const name = document.getElementById("newClientName").value.trim();
+    const bal = parseFloat(document.getElementById("newClientBalance").value) || 0;
+    const phone = document.getElementById("newClientPhone").value.trim();
+    if (!name) return;
+    const newId = "client_" + Date.now();
+    state.clients.push({
+      id: newId,
+      name,
+      role: "عميل",
+      balanceUsd: bal,
+      whatsapp: phone
+    });
+    saveState();
+    renderAdminClients();
+    document.getElementById("newClientName").value = "";
+    document.getElementById("newClientPhone").value = "";
+    showToast("تم إنشاء حساب العميل");
+  });
+
+  document.getElementById("saveDesignConfigBtn").addEventListener("click", () => {
+    state.config.usdToEgp = parseFloat(document.getElementById("cfgUsdToEgp").value) || 56;
+    state.config.shamCashText = document.getElementById("cfgShamCashText").value.trim();
+    state.config.burgundyColor = document.getElementById("cfgBurgundyColor").value;
+    state.config.goldColor = document.getElementById("cfgGoldColor").value;
+    state.config.topupPlatformUrl = document.getElementById("cfgTopupUrl").value.trim() || "sawad-online.html";
+    saveState();
+    applyDesignTheme();
+    renderHeaderAndStats();
+    showToast("تم حفظ إعدادات التصميم وسعر الدولار");
+  });
+
+  document.getElementById("copySystemJsonBtn").addEventListener("click", () => {
+    const ta = document.getElementById("fullSystemJsonDump");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).catch(() => {});
+    }
+    showToast("تم نسخ داتا النظام الكاملة");
+  });
+
+  document.getElementById("resetDefaultDataBtn").addEventListener("click", () => {
+    state = getDefaultState();
+    saveState();
+    renderAll();
+    renderAdminDesign();
+    showToast("تمت استعادة البيانات الافتراضية");
+  });
+
+  /* Expose Bridge API for external project integration */
+  window.SawadWithdrawalSystem = {
+    getState: () => state,
+    setBalanceUsd: (clientId, amountUsd) => {
+      const c = state.clients.find(x => x.id === clientId) || getActiveClient();
+      c.balanceUsd = Number(amountUsd) || 0;
+      saveState();
+      renderHeaderAndStats();
+    },
+    openAdmin: () => openAdminPanel("products"),
+    goTo: (view) => navigateTo(view)
+  };
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
