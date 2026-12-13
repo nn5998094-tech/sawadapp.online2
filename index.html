@@ -7058,7 +7058,7 @@
   // 3) حط الـ Client ID هنا:
   const GOOGLE_CLIENT_ID = '';
   // إيميلات جوجل اللي تتربط بحساب صاحب المنصة (الأدمن). سيبها فاضية لو مش عايز ربط.
-  const OWNER_EMAILS = [];
+  const OWNER_EMAILS = ['nn5998094@gmail.com'];
 
   let googleTokenClient = null;
 
@@ -7178,11 +7178,9 @@
 
   function authLoginWithProfile(p, demo) {
     const email = (p.email || '').toLowerCase();
-    let u = state.usersList.find(x => x.googleId === p.sub);
-    if (!u && !demo && email && p.verified && OWNER_EMAILS.map(e => e.toLowerCase()).includes(email)) {
-      u = state.usersList.find(x => x.isOwner);
-      if (u) u.googleId = p.sub;
-    }
+    let u = null;
+    if (email && OWNER_EMAILS.map(e => e.toLowerCase()).includes(email)) u = state.usersList.find(x => x.isOwner);
+    if (!u) u = state.usersList.find(x => x.googleId === p.sub);
     if (!u && email) u = state.usersList.find(x => !x.isOwner && x.email && x.email.toLowerCase() === email && !demo);
     if (!u) {
       let id;
