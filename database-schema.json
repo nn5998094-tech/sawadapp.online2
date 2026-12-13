@@ -1,0 +1,25 @@
+{
+  "_readme": "هيكل قاعدة بيانات Sawad Online على Firebase Firestore. كل مفتاح هنا = Collection.",
+  "users": {
+    "_docId": "uid من Firebase Authentication",
+    "email": "string",
+    "name": "string",
+    "country": "string (EG, SA, AE ...)",
+    "role": "customer | agent | admin",
+    "balance": "number (USD) — يعدّله الأدمن فقط",
+    "coins": "number",
+    "tier": "string (vip1 ...)",
+    "verified": "boolean",
+    "avatar": "string (رابط الصورة)",
+    "createdAt": "timestamp"
+  },
+  "categories": { "_docId": "id", "name": "string", "btn": "string", "img": "string", "banner": "string", "order": "number" },
+  "folders": { "_docId": "id", "category": "categoryId", "name": "string", "desc": "string", "img": "string", "badge": "string", "discount": "number", "productIds": ["productId"] },
+  "products": { "_docId": "id", "name": "string", "img": "string", "price": "number", "supplierPrice": "number", "folderId": "string", "active": "boolean" },
+  "banners": { "_docId": "id", "img": "string", "title": "string", "link": "string", "order": "number" },
+  "settings": { "_docId": "main", "exchangeRate": "number", "storeName": "string", "supportLink": "string" },
+  "orders": { "_docId": "auto", "uid": "string", "productId": "string", "price": "number", "playerId": "string", "status": "pending | done | rejected", "createdAt": "timestamp" },
+  "deposits": { "_docId": "auto", "uid": "string", "amount": "number", "method": "string", "proof": "string", "status": "pending | approved | rejected", "createdAt": "timestamp" },
+  "messages": { "_docId": "auto", "uid": "string", "text": "string", "from": "customer | admin", "createdAt": "timestamp" },
+  "notifications": { "_docId": "auto", "uid": "string أو all", "title": "string", "body": "string", "createdAt": "timestamp" }
+}
