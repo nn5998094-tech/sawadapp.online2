@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="description" content="Sawad Online — متجر شحن الألعاب والتطبيقات وبطاقات الدفع بأسعار مميزة وطرق دفع محلية.">
 <meta name="theme-color" content="#5c000d">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-src https://accounts.google.com https://www.facebook.com https://web.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -889,6 +887,7 @@
   .cat-banner { margin:0 15px 12px; border-radius:18px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; color:#fff; background:linear-gradient(135deg,#5c000d 0%,#e3001b 100%); position:relative; overflow:hidden; box-shadow:0 8px 20px rgba(92,0,13,.3); min-height:112px; }
   .cat-banner::after { content:""; position:absolute; inset:0; background:radial-gradient(circle at 100% 0, rgba(255,255,255,.16), transparent 55%); pointer-events:none; }
   .cat-banner > * { position:relative; z-index:1; }
+  body.admin-edit-mode .cat-banner > .admin-edit-btn { position:absolute; top:8px; left:8px; width:30px; height:30px; z-index:3; }
   .cb-text { min-width:0; }
   .cb-text h2 { margin:0 0 4px; font-size:17px; font-weight:900; }
   .cb-text p { margin:0 0 8px; font-size:11px; opacity:.9; font-weight:700; line-height:1.6; }
@@ -995,9 +994,7 @@
   .oc2-it div { flex:1; display:flex; flex-direction:column; } .oc2-it b { font-size:11px; } .oc2-it small { color:var(--muted); font-size:10px; font-weight:700; }
   .oc2-it span { font-weight:900; font-size:11px; direction:ltr; }
   .oc2-meta { font-size:9.5px; color:var(--muted); margin-top:4px; }
-  .edit-fab { position:fixed; left:12px; bottom:168px; z-index:140; display:none; align-items:center; gap:6px; padding:7px 12px 7px 10px; border-radius:99px; background:rgba(17,17,17,.88); color:#fff; border:1px solid rgba(255,215,0,.55); font-size:10px; font-weight:900; box-shadow:0 6px 16px rgba(0,0,0,.35); backdrop-filter:blur(6px); }
-  .edit-fab svg { width:12px; height:12px; fill:none; stroke:var(--gold); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-  body.admin-edit-mode .edit-fab { background:var(--primary); border-color:#fff; }
+  /* زر «تعديل»: تبويب صغير متدلّي من حافة الهيدر العلوية — ما بيغطي أي حاجة في الهيدر */
   .dep-pay-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:8px; display:flex; flex-direction:column; gap:8px; }
   .dep-pay-sel { display:flex; align-items:center; gap:12px; padding:8px; border-radius:12px; background:var(--soft); width:100%; text-align:right; color:var(--text); }
   .dep-pay-sel .dep-m-txt { flex:1; display:flex; flex-direction:column; } .dep-pay-sel small { color:var(--muted); font-size:9.5px; font-weight:700; }
@@ -1005,97 +1002,57 @@
   .dep-pay-num { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-radius:12px; border:1px dashed var(--primary); font-weight:900; font-size:13.5px; }
   .xm-row { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-bottom:6px; align-items:center; } .xm-row .edit-input { margin:0; }
   .offers-wrap { border-color:rgba(239,68,68,.35); background:linear-gradient(180deg, rgba(239,68,68,.06), transparent 60%), var(--card); }
+  body.admin-edit-mode .offer-tile .admin-edit-btn { top:0; left:0; width:26px; height:26px; background:var(--primary); border-color:#fff; }
   .offer-tile { flex:0 0 96px; text-align:center; cursor:pointer; }
   .offer-tile .pt-img { position:relative; width:84px; height:84px; margin:0 auto; }
   .offer-tile img { width:100%; height:100%; border-radius:50%; object-fit:cover; border:2px solid var(--primary); }
   .offer-tile h4 { margin:6px 0 2px; font-size:10px; font-weight:800; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .offer-tile .price { font-size:10.5px; color:var(--primary); font-weight:900; }
-  body.auth-locked { overflow:hidden; }
-  body.auth-locked > :not(#auth-gate):not(.toast):not(script):not(.csel-ov) { visibility:hidden; }
-  .auth-gate { position:fixed; inset:0; z-index:5000; align-items:center; justify-content:center; padding:16px; overflow-y:auto; background:radial-gradient(circle at 100% 0, rgba(227,0,27,.35), transparent 50%), radial-gradient(circle at 0 100%, rgba(184,134,11,.3), transparent 50%), #0b0b0d; visibility:visible !important; }
-  .auth-card { width:100%; max-width:400px; background:var(--card); color:var(--text); border-radius:24px; padding:22px 18px 16px; box-shadow:0 20px 50px rgba(0,0,0,.5); border:1px solid rgba(255,215,0,.25); margin:auto; }
-  .auth-logo { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:14px; }
-  .auth-logo span { width:38px; height:38px; border-radius:11px; background:var(--primary); color:#fff; display:grid; place-items:center; font-weight:900; font-size:20px; }
-  .auth-logo b { font-size:17px; letter-spacing:.5px; }
-  .auth-tabs { display:flex; gap:6px; background:var(--soft); padding:4px; border-radius:14px; margin-bottom:14px; }
-  .auth-tabs button { flex:1; padding:9px; border-radius:11px; font-size:12.5px; font-weight:900; color:var(--muted); }
-  .auth-tabs button.on { background:var(--primary); color:#fff; }
-  #auth-body label { display:block; font-size:11.5px; font-weight:800; margin:10px 2px 5px; color:var(--muted); }
-  #auth-body input, #auth-body select { width:100%; padding:12px 13px; border-radius:12px; border:1px solid var(--border); background:var(--soft); color:var(--text); font-size:13px; font-family:inherit; }
-  .auth-btn { width:100%; margin-top:14px; padding:13px; border-radius:13px; background:var(--primary); color:#fff; font-weight:900; font-size:14px; box-shadow:0 6px 16px rgba(227,0,27,.35); }
-  .auth-btn.g-off { background:var(--soft); color:var(--muted); box-shadow:none; }
-  .auth-err { color:#dc2626; font-size:12px; font-weight:800; min-height:16px; margin-top:8px; }
-  .auth-note { font-size:12px; color:var(--muted); line-height:1.7; margin:0 0 6px; }
-  .auth-or { text-align:center; margin:14px 0 8px; color:var(--muted); font-size:11px; position:relative; }
-  .auth-or span { background:var(--card); padding:0 10px; position:relative; z-index:1; }
-  .auth-or::before { content:""; position:absolute; top:50%; left:0; right:0; height:1px; background:var(--border); }
-  .g-btn-wrap { display:flex; justify-content:center; min-height:44px; margin-top:6px; }
-  .auth-phone { display:flex; gap:8px; direction:ltr; } .auth-phone span { padding:12px; border-radius:12px; background:var(--soft); border:1px solid var(--border); font-weight:900; font-size:13px; }
-  .auth-g-ok { display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.35); }
-  .auth-g-ok img { width:38px; height:38px; border-radius:50%; } .auth-g-ok div { flex:1; display:flex; flex-direction:column; } .auth-g-ok small { color:var(--muted); font-size:11px; } .auth-g-ok span { color:#16a34a; font-weight:900; font-size:11px; }
-  .auth-foot { text-align:center; font-size:10px; color:var(--muted); margin:14px 0 0; }
-  .auth-gbox { background:linear-gradient(180deg, rgba(66,133,244,.07), transparent); border:1px solid var(--border); border-radius:16px; padding:12px; }
-  .auth-gtitle { display:flex; align-items:center; justify-content:center; gap:8px; font-size:12.5px; font-weight:900; margin-bottom:8px; }
-  .auth-warn { font-size:10.5px; color:#b45309; margin:6px 0 0; text-align:center; line-height:1.6; font-weight:800; }
-  .auth-gbox .auth-or { margin:10px 0 0; } .auth-gbox .auth-or span { background:transparent; backdrop-filter:none; }
-  .auth-at { display:flex; direction:ltr; border:1px solid var(--border); background:var(--soft); border-radius:12px; overflow:hidden; }
-  .auth-at span { padding:12px 0 12px 13px; font-weight:900; color:var(--muted); }
-  #auth-body .auth-at input { border:none; background:transparent; padding-left:4px; }
-  .auth-country { width:100%; display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:12px; border:1px solid var(--border); background:var(--soft); color:var(--text); font-size:13.5px; font-weight:800; }
-  .auth-country .ac-flag { font-size:24px; line-height:1; } .auth-country .ac-name { flex:1; text-align:right; } .auth-country .ac-dial { color:var(--muted); font-size:12px; } .auth-country .ac-chev { color:var(--muted); font-size:16px; }
-  .auth-csearch { width:100%; padding:11px 13px; border-radius:12px; border:1px solid var(--border); background:var(--soft); color:var(--text); margin-bottom:8px; font-family:inherit; font-size:13px; }
-  .auth-phone span { display:flex; align-items:center; gap:6px; white-space:nowrap; }
-  .auth-gate { --card:#141416; --text:#f4f4f5; --muted:#9a9aa3; --soft:#1c1c1f; --border:#2c2c31; background:radial-gradient(circle at 50% -10%, rgba(227,0,27,.35), transparent 55%), radial-gradient(circle at 100% 100%, rgba(184,134,11,.22), transparent 45%), #0b0b0d; }
-  .auth-card { background:transparent; border:none; box-shadow:none; max-width:380px; padding:8px 4px; }
-  .auth-logo { margin:6px 0 16px; } .auth-logo span { width:64px; height:64px; border-radius:20px; font-size:34px; box-shadow:0 12px 30px rgba(227,0,27,.45); }
-  .auth-h { text-align:center; font-size:21px; font-weight:900; margin:0 0 6px; color:#fff; }
-  .auth-sub { text-align:center; font-size:12.5px; color:var(--muted); line-height:1.7; margin:0 6px 18px; }
-  #auth-body input { background:#1a1a1d; border:1px solid #2c2c31; color:#fff; margin-bottom:10px; padding:14px; border-radius:14px; }
-  #auth-body input::placeholder { color:#6f6f78; }
-  #auth-body label { margin:6px 4px 6px; color:var(--muted); }
-  .g-pill { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:14px; border-radius:999px; background:#fff; color:#111; font-size:14.5px; font-weight:900; box-shadow:0 6px 18px rgba(0,0,0,.35); }
-  .g-pill:active { transform:scale(.98); }
-  .auth-or { margin:16px 0 14px; } .auth-or span { background:transparent; color:#7a7a84; } .auth-or::before { background:#2c2c31; }
-  .auth-or span { background:#0e0e10; }
-  .auth-btn { border-radius:999px; margin-top:6px; }
-  .auth-switch { text-align:center; font-size:12.5px; color:var(--muted); margin:14px 0 0; } .auth-switch a { color:#ff4d5e; font-weight:900; cursor:pointer; }
-  .auth-foot { color:#6f6f78; } .auth-note { color:var(--muted); }
-  .auth-at { background:#1a1a1d; border-color:#2c2c31; margin-bottom:10px; } .auth-at span { color:#7a7a84; }
-  #auth-body .auth-at input { margin:0; border:none; }
-  .auth-phone { margin-bottom:2px; }
-  .auth-phone .ap-code { display:flex; align-items:center; gap:7px; padding:0 13px; border-radius:14px; background:#1a1a1d; border:1px solid #2c2c31; color:#fff; font-weight:900; font-size:14px; white-space:nowrap; flex-shrink:0; }
-  .auth-phone .ap-flag { font-size:22px; line-height:1; } .auth-phone .ap-chev { color:#ff4d5e; font-size:14px; }
-  .auth-phone input { flex:1; margin-bottom:0 !important; }
-  .auth-country-name { display:block; font-size:11px; color:var(--muted); margin:0 6px 10px; font-weight:800; }
-  .auth-g-ok { margin-bottom:14px; } .auth-g-ok small { color:#9a9aa3; }
-  .auth-warn { color:#f59e0b; }
-  .auth-card .csel { background:#141416; color:#fff; }
-  .auth-card > .auth-logo, #auth-tabs { display:none; }
-  .auth-phone .ap-code span { padding:0; background:none; border:none; font-weight:900; }
-  .auth-phone .ap-code { direction:ltr; }
-  .auth-country { width:100%; display:flex; align-items:center; gap:10px; padding:14px; border-radius:14px; background:#1a1a1d; border:1px solid #2c2c31; color:#fff; font-size:14px; font-weight:800; margin-bottom:10px; direction:rtl; }
-  .auth-country .ac-name { flex:1; text-align:right; direction:ltr; } .auth-country .ac-flag { font-size:20px; line-height:1; } .auth-country .ac-chev { color:#ff4d5e; }
-  .auth-phone { display:flex; gap:8px; direction:rtl; margin-bottom:10px; }
-  .auth-phone .ap-code { padding:0 14px; border-radius:14px; background:#2a2a2f; border:1px solid #38383e; gap:6px; }
-  .auth-phone .ap-code span { color:#fff; font-size:13px; }
-  .auth-phone .ap-flag { font-size:17px; }
-  .auth-country-name { display:none; }
-  .co-sheet { max-height:78vh; } .co-list { gap:0; }
-  .co-opt { display:flex; align-items:center; gap:12px; padding:12px 8px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; direction:ltr; color:#fff; background:none; width:100%; }
-  .co-opt.on { background:rgba(227,0,27,.12); border-radius:12px; }
-  .co-flag { font-size:19px; line-height:1; width:26px; text-align:center; }
-  .co-name { flex:1; font-size:14px; font-weight:700; }
-  .co-dial { color:#9a9aa3; font-size:12.5px; font-weight:800; }
-  .reg-row { display:flex; justify-content:space-between; gap:10px; padding:10px 4px; border-bottom:1px solid var(--border); cursor:pointer; }
-  .reg-main, .reg-side { display:flex; flex-direction:column; gap:2px; min-width:0; } .reg-side { align-items:flex-end; }
-  .reg-main b { font-size:12.5px; } .reg-main small, .reg-side small { color:var(--muted); font-size:10.5px; font-weight:700; } .reg-side span { font-size:11.5px; font-weight:800; }
-  .reg-g { color:#16a34a; font-size:10px; font-weight:900; }
-  .co-sheet { background:#141416 !important; color:#fff !important; }
-  .co-sheet .auth-csearch { background:#1f1f23; border-color:#2c2c31; color:#fff; }
-  .co-sheet .csel-grip { background:#3a3a40; }
-  .auth-owner-link { text-align:center; margin:18px 0 0; } .auth-owner-link a { color:#6f6f78; font-size:11px; text-decoration:underline; cursor:pointer; }
-  .fb-pill { background:#1877f2; color:#fff; margin-top:10px; box-shadow:0 6px 18px rgba(24,119,242,.35); }
-  .g-pill + .g-pill { margin-top:10px; }
+  /* ===== تسجيل الدخول بجوجل ===== */
+  #auth-gate{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:80px 20px 28px;color:#fff;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+    background:radial-gradient(120% 80% at 80% 0%,#e3001b 0%,#5c000d 45%,#12000a 100%);}
+  #auth-gate.show{display:flex;animation:ag-in .35s ease both;}
+  @keyframes ag-in{from{opacity:0}to{opacity:1}}
+  #auth-gate::before,#auth-gate::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none;}
+  #auth-gate::before{width:320px;height:320px;top:-110px;left:-100px;}
+  #auth-gate::after{width:240px;height:240px;bottom:-80px;right:-70px;}
+  .ag-card{margin:auto 0;position:relative;z-index:1;width:100%;max-width:380px;background:rgba(255,255,255,.96);color:#222;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:ag-up .5s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes ag-up{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+  .ag-logo{width:68px;height:68px;margin:-60px auto 12px;border-radius:20px;background:linear-gradient(135deg,#5c000d,#e3001b);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#fff;box-shadow:0 10px 24px rgba(227,0,27,.45);border:3px solid #fff;}
+  .ag-card h2{margin:0 0 6px;font-size:20px;font-weight:900;}
+  .ag-card p{margin:0 0 20px;font-size:12.5px;color:#777;line-height:1.7;font-weight:600;}
+  .ag-google{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:13px 16px;border-radius:16px;background:#fff;color:#3c4043;font:800 14.5px 'Cairo',sans-serif;border:1.5px solid #dadce0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08);transition:transform .15s,box-shadow .15s;}
+  .ag-google:active{transform:scale(.97);}
+  .ag-google:hover{box-shadow:0 6px 16px rgba(0,0,0,.14);}
+  .ag-google[disabled]{opacity:.6;pointer-events:none;}
+  .ag-google svg{width:22px;height:22px;flex:none;}
+
+  .ag-card h2{margin-bottom:14px;}
+  .ag-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:#aaa;font-size:11px;font-weight:700;}
+  .ag-or::before,.ag-or::after{content:"";flex:1;height:1px;background:#e5e5ea;}
+  .ag-sub{margin:14px 0 0 !important;padding-top:12px;border-top:1px solid #eee;}
+  .ag-card h2{margin-bottom:14px;}
+  .ag-guest{display:block;margin:10px auto 0;background:none;border:0;color:var(--primary,#e3001b);font:800 13px 'Cairo',sans-serif;cursor:pointer;padding:6px 10px;}
+  .ag-note{margin-top:14px;font-size:10.5px;color:#999;line-height:1.7;font-weight:600;}
+  .ag-note b{color:#b45309;}
+  .ag-err{display:none;margin-top:10px;padding:9px 12px;border-radius:12px;background:#fee2e2;font-size:12px;color:#b91c1c;font-weight:800;}
+  .toast{z-index:100000 !important;}
+  #ag-gdemo{display:none;margin-top:10px;text-align:right;}
+  #ag-gdemo.show{display:block;}
+  #ag-gdemo input{width:100%;padding:10px 14px;border:1.5px solid #dadce0;border-radius:14px;font:700 13px 'Cairo',sans-serif;direction:ltr;text-align:right;outline:none;}
+  #ag-gdemo button{width:100%;margin-top:8px;padding:11px;border:0;border-radius:14px;background:#4285f4;color:#fff;font:800 13px 'Cairo',sans-serif;cursor:pointer;}
+  .ag-perks{display:flex;justify-content:center;gap:14px;margin:0 0 18px;font-size:11px;color:#555;font-weight:700;flex-wrap:wrap;}
+  .ag-perks span::before{content:"✓ ";color:#16a34a;font-weight:900;}
+  /* نافذة اختيار الحساب التجريبي */
+  .ag-mail-link{display:block;margin:12px auto 0;background:none;border:0;color:#666;font:700 12px 'Cairo',sans-serif;cursor:pointer;text-decoration:underline;}
+  .ag-demo select{width:100%;padding:10px 14px;border:1.5px solid #e5e5ea;border-radius:14px;font:700 13px 'Cairo',sans-serif;outline:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e3001b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat 14px center;-webkit-appearance:none;appearance:none;padding-left:38px;color:#222;}
+  .ag-demo select:focus{border-color:var(--primary,#e3001b);}
+  .ag-demo{display:none;text-align:right;margin-top:6px;}
+  .ag-demo.show{display:block;}
+  .ag-demo label{display:block;font-size:11.5px;font-weight:800;margin:8px 4px 3px;color:#555;}
+  .ag-demo input{width:100%;padding:10px 14px;border:1.5px solid #e5e5ea;border-radius:14px;font:700 13px 'Cairo',sans-serif;outline:none;direction:ltr;text-align:right;}
+  .ag-demo input:focus{border-color:var(--primary,#e3001b);}
+  .ag-demo .ag-go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#e3001b,#a00014);color:#fff;font:900 14px 'Cairo',sans-serif;cursor:pointer;}
 </style>
 </head>
 <body class="">
@@ -1113,8 +1070,8 @@
 
 <!-- ================= المتجر ================== -->
 <div class="page active" id="page-home">
-  <div class="hero-carousel" id="main-banner" onclick="openStoreEdit('slide')">
-    <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+  <div class="hero-carousel" id="main-banner">
+    <div class="admin-edit-btn" onclick="event.stopPropagation();openStoreEdit('slide')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
     <div class="carousel-track" id="banner-track"></div>
     <div class="carousel-indicators" id="banner-dots"></div>
   </div>
@@ -1127,7 +1084,7 @@
 
   <!-- شريط اذهب لمنصة السحب الغامق أسفل الشريط المتحرك -->
   <div class="withdraw-banner" onclick="handleWithdrawBannerClick()">
-    <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+    <div class="admin-edit-btn" onclick="event.stopPropagation();openStoreEdit('banner2')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
     <div class="icons"><svg viewBox="0 0 24 24" style="transform:rotate(180deg);"><polyline points="15 18 9 12 15 6"></polyline></svg></div>
     <h3 id="withdraw-title">اذهب لمنصة السحب</h3>
     <div class="icons"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg></div>
@@ -1152,7 +1109,7 @@
 
   <!-- نظام التجار والوكلاء -->
   <div class="merchant-banner luxe" onclick="handleMerchantClick()">
-    <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+    <div class="admin-edit-btn" onclick="event.stopPropagation();openStoreEdit('merchant')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
     <div class="merchant-ico" id="merchant-icon">🏢</div>
     <div class="merchant-text">
       <h3 id="merchant-title">نظام خاص للتجار والوكلاء</h3>
@@ -1237,6 +1194,7 @@
       <button type="button" class="store-search-clear" id="home-search-clear" onclick="clearHomeSearch()">✕</button>
     </div>
   </div>
+  <div id="edit-add-bar"></div>
   <div id="sheet-folders-block"></div>
   <div class="cat-grid" id="store-products-grid"></div>
 </div>
@@ -1364,7 +1322,7 @@
       </div>
       <button class="admin-btn-edit" onclick="toggleAdminEditMode()">
         <svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-        <span id="edit-mode-text">تفعيل وضع التعديل في المتجر</span>
+        <span class="edit-mode-text" id="edit-mode-text">تفعيل وضع التعديل في المتجر</span>
       </button>
     </div>
   </div>
@@ -1574,12 +1532,6 @@
       <input type="text" class="edit-input" id="set-vodafone" value="01000000000" dir="ltr" inputmode="tel" style="text-align:left;">
       <label class="edit-label">عنوان إنستاباي</label>
       <input type="text" class="edit-input" id="set-instapay" value="user@instapay" dir="ltr" style="text-align:left;">
-      <label class="edit-label">Google Client ID (لتسجيل الدخول بجوجل)</label>
-      <input type="text" class="edit-input" id="set-gclient" dir="ltr" placeholder="xxxxxxxx.apps.googleusercontent.com" style="text-align:left;">
-      <p class="pct-hint">من console.cloud.google.com ← APIs & Services ← Credentials ← OAuth client ID (Web)، وضيف دومينك في Authorized JavaScript origins.</p>
-      <label class="edit-label">Facebook App ID (لتسجيل الدخول بفيسبوك)</label>
-      <input type="text" class="edit-input" id="set-fbid" dir="ltr" placeholder="1234567890123456" style="text-align:left;">
-      <p class="pct-hint">من developers.facebook.com ← Create App ← Facebook Login ← ضيف دومينك في Valid OAuth Redirect/Allowed Domains.</p>
       <label class="edit-label">طرق دفع إضافية (تظهر للعميل في قائمة الإيداع)</label>
       <div id="extra-methods-box"></div>
       <button type="button" class="admin-btn" style="justify-content:center;margin-top:8px;" onclick="addPayMethod()">+ إضافة طريقة دفع</button>
@@ -1928,24 +1880,36 @@
   </div>
 </div>
 
-<button type="button" class="edit-fab" id="edit-fab" onclick="toggleAdminEditMode()" aria-label="تعديل المتجر"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg><span>تعديل</span></button>
 <div class="edit-bar" id="edit-bar">
-  <span>✏️ وضع التعديل — اضغط على أي حاجة في المتجر لتعديلها</span>
+  <span>✏️ وضع التعديل — اضغط على علامة القلم فوق أي عنصر لتعديله</span>
   <button type="button" onclick="toggleAdminEditMode()">خروج</button>
-</div>
-
-
-<div id="auth-gate" class="auth-gate" style="display:none;">
-  <div class="auth-card">
-    <div class="auth-logo"><span>S</span><b>SAWAD ONLINE</b></div>
-    <div class="auth-tabs" id="auth-tabs"></div>
-    <div id="auth-body"></div>
-    <p class="auth-foot">بالتسجيل أنت بتوافق على شروط الاستخدام وسياسة الخصوصية.</p>
-  </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
+<div id="auth-gate" role="dialog" aria-modal="true" aria-label="تسجيل الدخول">
+  <div class="ag-card">
+    <div class="ag-logo">S</div>
+    <h2>أهلاً بيك في Sawad Online</h2>
+    <div class="ag-demo show" id="ag-demo">
+      <label>الإيميل</label><input id="ag-email" type="email" autocomplete="email" placeholder="name@gmail.com">
+      <label>كلمة السر</label><input id="ag-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+      <label>الدولة</label>
+      <select id="ag-country"></select>
+      <button class="ag-go" onclick="emailSignIn()">دخول / إنشاء حساب</button>
+    </div>
+    <div class="ag-err" id="ag-err"></div>
+    <div class="ag-or">أو</div>
+    <button class="ag-google" id="ag-google-btn" onclick="googleSignIn()">
+      <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span id="ag-google-label">إنشاء حساب بجوجل</span>
+    </button>
+    <div id="ag-gdemo"><input id="ag-gmail" type="email" placeholder="اكتب إيميل جوجل بتاعك @gmail.com"><button onclick="demoGoogle()">متابعة</button></div>
+    <button class="ag-guest" onclick="guestSignIn()">تصفّح كزائر</button>
+    <p class="ag-sub">سجّل دخولك بحساب جوجل عشان تحفظ طلباتك ورصيدك وتشحن بضغطة واحدة.</p>
+    <div class="ag-note" id="ag-note"></div>
+  </div>
+</div>
 <script>
   const ADMIN_PERMS = [
     { key: 'wallet', label: 'شحن الأرصدة والمحافظ', desc: 'إضافة وخصم وتعيين أرصدة العملاء ومتابعة السجل' },
@@ -2126,7 +2090,7 @@
     if (!Array.isArray(st.withdrawRequests)) st.withdrawRequests = [];
     st.withdrawApps.forEach(normWApp);
     if (!st.theme) st.theme = 'light';
-    if (!Array.isArray(st.storeSettings.slides) || !st.storeSettings.slides.length) st.storeSettings.slides = base.storeSettings.slides;
+    if (!Array.isArray(st.storeSettings.slides) || st.storeSettings.slides.length !== 3) st.storeSettings.slides = base.storeSettings.slides;
     delete st.storeSettings.banner1;
     delete st.cart;
     // لو العميل مسح كل المنتجات/الفولدرات/الموردين ما نرجعهمش تاني — بنرجع الافتراضي بس لو الحقل مش موجود أصلاً
@@ -2177,10 +2141,7 @@
   try {
     const saved = localStorage.getItem(STORE_KEY);
     if (saved) state = normalizeState(JSON.parse(saved));
-  } catch (e) {
-    console.error('state load failed', e);
-    try { localStorage.setItem(STORE_KEY + '_backup', localStorage.getItem(STORE_KEY) || ''); } catch (e2) {}
-  }
+  } catch (e) {}
 
   // تقليم السجلات الطويلة لتوفير مساحة التخزين
   function trimState() {
@@ -2205,7 +2166,7 @@
   const $ = id => document.getElementById(id);
   // ===== الأرقام دايماً بالإنجليزي (حتى في التواريخ والإدخال) =====
   const LOCALE_EN = 'ar-EG-u-nu-latn';
-  function toEn(s) { return String(s ?? '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/\u066B/g, '.').replace(/\u066C/g, ','); }
+  function toEn(s) { return String(s ?? '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/\u066B/g, '.').replace(/\u066C/g, ',') }
   const nowStamp = () => new Date().toLocaleString(LOCALE_EN, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const nowFull = () => new Date().toLocaleString(LOCALE_EN, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   const nowClock = () => new Date().toLocaleTimeString(LOCALE_EN, { hour: '2-digit', minute: '2-digit' });
@@ -2521,49 +2482,7 @@
     if (m) m.classList.remove('show');
   });
 
-  // ===== حماية الواجهة (ردع فقط — الحماية الحقيقية لازم تبقى على السيرفر) =====
-  (function hardening() {
-    // منع التحميل داخل iframe (clickjacking)
-    try { if (window.top !== window.self) { window.top.location = window.self.location; } } catch (e) { document.documentElement.innerHTML = ''; }
-    const blockedCtrl = ['u', 's', 'p', 'a', 'c', 'x', 'i', 'j', 'k', 'e', 'f12'];
-    const isField = t => t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
-    document.addEventListener('contextmenu', e => { if (!isField(e.target)) e.preventDefault(); });
-    document.addEventListener('dragstart', e => e.preventDefault());
-    document.addEventListener('copy', e => { if (!isField(e.target)) e.preventDefault(); });
-    document.addEventListener('keydown', e => {
-      const k = (e.key || '').toLowerCase();
-      const fKey = /^f(1[2-9]|2[0-4])$/.test(k);
-      const combo = (e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k', 'e'].includes(k);
-      const ctl = (e.ctrlKey || e.metaKey) && ['u', 's', 'p'].includes(k);
-      const mac = e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k);
-      if (fKey || combo || ctl || mac || (e.ctrlKey && k === 'f12')) { e.preventDefault(); e.stopImmediatePropagation(); return false; }
-    }, true);
-    const style = document.createElement('style');
-    style.textContent = 'body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text} img{-webkit-user-drag:none}';
-    document.head.appendChild(style);
-    // كشف أدوات المطوّر على الكمبيوتر
-    const desktop = !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-    let locked = false;
-    function lock() {
-      if (locked) return; locked = true;
-      const d = document.createElement('div'); d.id = 'dt-lock';
-      d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0b0d;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:700 16px Cairo,sans-serif;padding:24px;line-height:1.9';
-      d.innerHTML = '<div>🔒<br>تم إيقاف المنصة لأسباب أمنية.<br>أغلق أدوات المطوّر ثم أعد تحميل الصفحة.</div>';
-      document.body.appendChild(d);
-    }
-    if (desktop) {
-      const el = new Image(); let opened = false;
-      Object.defineProperty(el, 'id', { get() { opened = true; } });
-      setInterval(() => {
-        const wDiff = window.outerWidth - window.innerWidth > 200, hDiff = window.outerHeight - window.innerHeight > 220;
-        opened = false; console.debug(el);
-        if (wDiff || hDiff || opened) lock();
-      }, 1500);
-    }
-  })();
-
   document.addEventListener('DOMContentLoaded', () => {
-    authBoot();
     updateUI();
     updateNotificationBadges();
     switchPage('home');
@@ -2677,7 +2596,7 @@
     if (pageId === 'manage-users') renderAdminUsers();
     if (pageId === 'manage-suppliers') renderAdminSuppliers();
     if (pageId === 'user-details') renderUserDetails();
-    if (pageId === 'admin-db') { renderAdminDatabase(); renderRegDb(''); }
+    if (pageId === 'admin-db') renderAdminDatabase();
     if (pageId === 'admin-settings') loadPlatformSettings();
     if (pageId === 'manage-categories') renderAdminCategories();
     if (pageId === 'manage-folders') renderAdminFolders();
@@ -3386,313 +3305,48 @@
     `);
   }
 
-  function canSwitchAccount() { return true; }
+  function canSwitchAccount() { return isOwnerRec(realUserRec()); }
   function openSwitchAccountSheet() {
+    if (!canSwitchAccount()) return toast('ليس لديك صلاحية', true);
+    const real = realUserRec();
     openSheetModal(`
       <div class="modal-header">
         <button class="close-btn" onclick="closeSheet()">✕</button>
-        <h3 style="margin:0 0 6px;font-weight:900;">تبديل الحساب</h3>
-        <p style="font-size:11px;color:var(--muted);margin:0 0 12px;line-height:1.7;">لازم تدخل بيانات الحساب التاني وكلمة المرور بتاعته. أنت دلوقتي: <b>${esc(state.currentUser.name)}</b></p>
-        <input type="text" class="edit-input" id="sw-id" dir="ltr" placeholder="البريد أو اسم المستخدم" autocapitalize="none" autocomplete="off">
-        <input type="password" class="edit-input" id="sw-pass" dir="ltr" placeholder="كلمة المرور" autocomplete="off" onkeydown="if(event.key==='Enter')doSwitchAccount()">
-        <div class="auth-err" id="sw-err" style="color:#dc2626;font-size:12px;font-weight:800;min-height:16px"></div>
-        <button class="save-btn-main" onclick="doSwitchAccount()">تبديل الحساب</button>
-      </div>`);
-  }
-  async function doSwitchAccount() {
-    const err = m => { const e = $('sw-err'); if (e) e.textContent = m; };
-    if (Date.now() < authFail.until) return err(`محاولات كتير — استنى ${Math.ceil((authFail.until - Date.now()) / 1000)} ثانية`);
-    const idv = ($('sw-id').value || '').trim().toLowerCase(), pass = $('sw-pass').value;
-    const u = state.usersList.find(x => x.pwHash && ((x.email || '').toLowerCase() === idv || (x.username || '').toLowerCase() === idv.replace(/^@/, '')));
-    const ok = u && (await pwHashOf(u.id, pass)) === u.pwHash;
-    if (!ok) { authFail.n++; if (authFail.n >= 5) { authFail = { n: 0, until: Date.now() + 60000 }; return err('محاولات كتير — استنى دقيقة'); } return err('بيانات الحساب أو كلمة المرور غير صحيحة'); }
-    if (u.blocked) return err('الحساب موقوف');
-    authFail.n = 0;
-    if (isEditMode) toggleAdminEditMode();
-    closeSheet();
-    state.realUserId = null;
-    authApply(u);
-  }
-
-  function logoutAndReset() { authLogout(); }
-
-  // ================= تسجيل الدخول والتسجيل =================
-  // ملاحظة: التخزين على الجهاز فقط (بدون سيرفر). لحماية حقيقية لازم Backend.
-  const SESSION_KEY = 'sawad_session_v1';
-  const COUNTRIES = 'EG|Egypt|20;SA|Saudi Arabia|966;AE|United Arab Emirates|971;KW|Kuwait|965;QA|Qatar|974;OM|Oman|968;BH|Bahrain|973;JO|Jordan|962;LB|Lebanon|961;IQ|Iraq|964;SY|Syria|963;PS|Palestine|970;YE|Yemen|967;LY|Libya|218;SD|Sudan|249;TN|Tunisia|216;DZ|Algeria|213;MA|Morocco|212;MR|Mauritania|222;SO|Somalia|252;DJ|Djibouti|253;KM|Comoros|269;TR|Turkey|90;US|United States|1;CA|Canada|1;GB|United Kingdom|44;DE|Germany|49;FR|France|33;IT|Italy|39;ES|Spain|34;AF|Afghanistan|93;AL|Albania|355;AD|Andorra|376;AO|Angola|244;AR|Argentina|54;AM|Armenia|374;AU|Australia|61;AT|Austria|43;AZ|Azerbaijan|994;BD|Bangladesh|880;BY|Belarus|375;BE|Belgium|32;BJ|Benin|229;BT|Bhutan|975;BO|Bolivia|591;BA|Bosnia and Herzegovina|387;BW|Botswana|267;BR|Brazil|55;BN|Brunei|673;BG|Bulgaria|359;BF|Burkina Faso|226;BI|Burundi|257;KH|Cambodia|855;CM|Cameroon|237;CV|Cape Verde|238;CF|Central African Republic|236;TD|Chad|235;CL|Chile|56;CN|China|86;CO|Colombia|57;CG|Congo|242;CD|DR Congo|243;CR|Costa Rica|506;CI|Cote d\'Ivoire|225;HR|Croatia|385;CU|Cuba|53;CY|Cyprus|357;CZ|Czech Republic|420;DK|Denmark|45;DO|Dominican Republic|1809;EC|Ecuador|593;SV|El Salvador|503;GQ|Equatorial Guinea|240;ER|Eritrea|291;EE|Estonia|372;SZ|Eswatini|268;ET|Ethiopia|251;FJ|Fiji|679;FI|Finland|358;GA|Gabon|241;GM|Gambia|220;GE|Georgia|995;GH|Ghana|233;GR|Greece|30;GT|Guatemala|502;GN|Guinea|224;GW|Guinea-Bissau|245;GY|Guyana|592;HT|Haiti|509;HN|Honduras|504;HK|Hong Kong|852;HU|Hungary|36;IS|Iceland|354;IN|India|91;ID|Indonesia|62;IR|Iran|98;IE|Ireland|353;IL|Israel|972;JM|Jamaica|1876;JP|Japan|81;KZ|Kazakhstan|7;KE|Kenya|254;XK|Kosovo|383;KG|Kyrgyzstan|996;LA|Laos|856;LV|Latvia|371;LS|Lesotho|266;LR|Liberia|231;LI|Liechtenstein|423;LT|Lithuania|370;LU|Luxembourg|352;MO|Macau|853;MG|Madagascar|261;MW|Malawi|265;MY|Malaysia|60;MV|Maldives|960;ML|Mali|223;MT|Malta|356;MU|Mauritius|230;MX|Mexico|52;MD|Moldova|373;MC|Monaco|377;MN|Mongolia|976;ME|Montenegro|382;MZ|Mozambique|258;MM|Myanmar|95;NA|Namibia|264;NP|Nepal|977;NL|Netherlands|31;NZ|New Zealand|64;NI|Nicaragua|505;NE|Niger|227;NG|Nigeria|234;KP|North Korea|850;MK|North Macedonia|389;NO|Norway|47;PK|Pakistan|92;PA|Panama|507;PG|Papua New Guinea|675;PY|Paraguay|595;PE|Peru|51;PH|Philippines|63;PL|Poland|48;PT|Portugal|351;PR|Puerto Rico|1787;RO|Romania|40;RU|Russia|7;RW|Rwanda|250;SN|Senegal|221;RS|Serbia|381;SC|Seychelles|248;SL|Sierra Leone|232;SG|Singapore|65;SK|Slovakia|421;SI|Slovenia|386;ZA|South Africa|27;KR|South Korea|82;SS|South Sudan|211;LK|Sri Lanka|94;SR|Suriname|597;SE|Sweden|46;CH|Switzerland|41;TW|Taiwan|886;TJ|Tajikistan|992;TZ|Tanzania|255;TH|Thailand|66;TL|Timor-Leste|670;TG|Togo|228;TT|Trinidad and Tobago|1868;TM|Turkmenistan|993;UG|Uganda|256;UA|Ukraine|380;UY|Uruguay|598;UZ|Uzbekistan|998;VA|Vatican City|379;VE|Venezuela|58;VN|Vietnam|84;ZM|Zambia|260;ZW|Zimbabwe|263'.split(';').map(s => s.split('|'));
-  const flagEmoji = cc => String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
-  let authTab = 'login', authReg = null, authFail = { n: 0, until: 0 };
-
-  async function pwHashOf(id, pw) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + ':' + pw));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  function gClientId() { return ((state.storeSettings.auth || {}).googleClientId || '').trim(); }
-  function authSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
-
-  function authBoot() {
-    const ses = authSession();
-    const u = ses && state.usersList.find(x => x.id === ses.userId);
-    if (u && !u.blocked && u.pwHash) { authApply(u, true); return; }
-    showAuthGate();
-  }
-  function authApply(u, silent) {
-    if (!state.realUserId || state.realUserId !== u.id) { /* keep view-as only for the same real user */ }
-    const keepViewAs = state.realUserId === u.id;
-    if (!keepViewAs) state.realUserId = null;
-    if (!(keepViewAs && state.currentUser)) state.currentUser = { id: u.id, name: u.name, balance: u.balance };
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: u.id, t: Date.now() })); } catch (e) {}
-    saveNow();
-    const g = $('auth-gate'); if (g) g.style.display = 'none';
-    document.body.classList.remove('auth-locked');
-    if (!silent) { updateUI(); switchPage('home'); toast(`أهلاً ${u.name} 👋`); }
-  }
-  function authLogout() {
-    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-    state.realUserId = null; saveNow();
-    location.reload();
-  }
-  function showAuthGate() {
-    document.body.classList.add('auth-locked');
-    const owner = state.usersList.find(u => u.isOwner);
-    authTab = 'login';
-    $('auth-gate').style.display = 'flex';
-    renderAuth();
-  }
-  function authSetTab(t) { authTab = t; authReg = null; authForm = {}; renderAuth(); }
-
-  function authHead(title, sub) {
-    return `<div class="auth-logo"><span>S</span></div><h1 class="auth-h">${title}</h1><p class="auth-sub">${sub}</p>`;
-  }
-  function gPill(mode) {
-    return `<button type="button" class="g-pill" onclick="googleStart('${mode}')"><span>المتابعة بحساب جوجل</span><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.2 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg></button>${gClientId() ? '' : '<p class="auth-warn">⚠ زرار جوجل هيشتغل لما صاحب المنصة يضيف Google Client ID في الإعدادات.</p>'}<div class="auth-or"><span>أو</span></div>`;
-  }
-  function gPillBottom(mode) {
-    return '';
-    const v = mode === 'login' ? 'الدخول' : mode === 'reset' ? 'التأكيد' : 'التسجيل';
-    const miss = [];
-    if (!gClientId()) miss.push('Google Client ID'); if (!fbAppId()) miss.push('Facebook App ID');
-    return `<div class="auth-or"><span>أو ${v} بـ</span></div>
-      <button type="button" class="g-pill" onclick="socialStart('google','${mode}')"><span>${v} بحساب جوجل (Gmail)</span>${G_SVG_HTML}</button>
-      <button type="button" class="g-pill fb-pill" onclick="socialStart('facebook','${mode}')"><span>${v} بحساب فيسبوك</span><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.8-4.7 4.55-4.7 1.31 0 2.69.24 2.69.24v2.97h-1.51c-1.5 0-1.97.93-1.97 1.89v2.26h3.34l-.53 3.49h-2.81V24C19.61 23.1 24 18.1 24 12.07z"/></svg></button>
-      ${miss.length ? `<p class="auth-warn">⚠ لازم صاحب المنصة يضيف ${miss.join(' و ')} من الإعدادات عشان الأزرار تشتغل.</p>` : ''}`;
-  }
-  const G_SVG_HTML = '<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.2 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
-  function renderAuth() {
-    const owner = state.usersList.find(u => u.isOwner);
-    const needOwner = owner && !owner.pwHash && authTab === 'owner';
-    const ownerLink = owner && !owner.pwHash ? `<p class="auth-owner-link"><a onclick="authSetTab('owner')">صاحب المنصة؟ إعداد حساب الأدمن</a></p>` : '';
-    $('auth-tabs').innerHTML = '';
-    const b = $('auth-body');
-    if (needOwner) {
-      b.innerHTML = authHead('إعداد صاحب المنصة', 'أول مرة: اعمل حساب الأدمن الرئيسي.') + `
-        <label>البريد الإلكتروني</label><input id="ow-email" type="text" dir="ltr" placeholder="you@gmail.com" autocomplete="email">
-        <label>كلمة المرور (8 حروف على الأقل)</label><input id="ow-pass" type="password" dir="ltr" autocomplete="new-password">
-        <div class="auth-err" id="auth-err"></div>
-        <button class="auth-btn" onclick="authOwnerSetup()">إنشاء حساب صاحب المنصة</button>
-        ${gPillBottom('register')}
-        <p class="auth-switch"><a onclick="authSetTab('register')">← سجّل كعميل عادي</a></p>`;
-      return;
-    }
-    if (authTab === 'forgot') {
-      b.innerHTML = authHead('نسيت كلمة المرور؟', 'التطبيق بيحفظ الحسابات على جهازك بس، فمفيش استرجاع بالإيميل.') + `
-        <div class="auth-err" id="auth-err"></div>
-        <button type="button" class="auth-btn" style="background:#2a2a2f;box-shadow:none" onclick="authWipe()">مسح بيانات الجهاز وإعادة البدء</button>
-        <p class="auth-note" style="text-align:center;margin-top:8px">⚠ ده بيمسح كل حاجة على الجهاز ده (مفيش سيرفر يسترجعها).</p>
-        <p class="auth-switch"><a onclick="authSetTab('login')">← رجوع لتسجيل الدخول</a></p>`;
-      return;
-    }
-    if (authTab === 'reset' && authReset) {
-      b.innerHTML = authHead('كلمة مرور جديدة', authReset.email) + `
-        <input id="rs-pass" type="password" dir="ltr" placeholder="كلمة المرور الجديدة (8 حروف على الأقل)" autocomplete="new-password">
-        <input id="rs-pass2" type="password" dir="ltr" placeholder="تأكيد كلمة المرور" autocomplete="new-password" onkeydown="if(event.key==='Enter')authDoReset()">
-        <div class="auth-err" id="auth-err"></div>
-        <button class="auth-btn" onclick="authDoReset()">حفظ ودخول</button>`;
-      return;
-    }
-    if (authTab === 'login') {
-      b.innerHTML = authHead('أهلاً بيك في Sawad Online', 'سجّل دخول عشان تكمّل شحنك بأفضل الأسعار.') + `
-        <input id="lg-email" type="text" dir="ltr" placeholder="البريد الإلكتروني أو اسم المستخدم" autocomplete="username" autocapitalize="none">
-        <input id="lg-pass" type="password" dir="ltr" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')authLogin()">
-        <div class="auth-err" id="auth-err"></div>
-        <p class="auth-switch" style="margin:0 0 4px;text-align:left"><a onclick="authForgot()">نسيت كلمة المرور؟</a></p>
-        <button class="auth-btn" onclick="authLogin()">دخول</button>
-        ${gPillBottom('login')}
-        <p class="auth-switch">معندكش حساب؟ <a onclick="authSetTab('register')">أنشئ حساب جديد</a></p>${ownerLink}`;
-      return;
-    }
-    const g = authReg, cc = authCC, c = COUNTRIES.find(x => x[0] === cc);
-    b.innerHTML = authHead('إنشاء حساب جديد', 'أدخل بياناتك لإنشاء حسابك في Sawad Online.') + `
-      <div class="auth-at"><span>@</span><input id="rg-user" type="text" dir="ltr" autocapitalize="none" autocomplete="username" placeholder="اسم المستخدم" value="${esc(authForm.user || '')}"></div>
-      <input id="rg-name" type="text" value="${esc(authForm.name || (g ? g.name : ''))}" placeholder="الاسم الظاهر">
-      <input id="rg-email" type="text" dir="ltr" autocomplete="email" placeholder="البريد الإلكتروني" value="${esc(g ? g.email : (authForm.email || ''))}" ${g ? 'readonly' : ''}>
-      <button type="button" class="auth-country" onclick="openCountryPicker()"><span class="ac-flag">${flagEmoji(cc)}</span><span class="ac-name">${esc(c[1])}</span><span class="ac-chev">▾</span></button>
-      <div class="auth-phone">
-        <input id="rg-phone" type="text" inputmode="tel" dir="ltr" placeholder="رقم الهاتف" value="${esc(authForm.phone || '')}">
-        <button type="button" class="ap-code" onclick="openCountryPicker()" dir="ltr"><span class="ap-flag">${flagEmoji(cc)}</span><span>+${c[2]}</span></button>
+        <h3 style="margin:0 0 6px;font-weight:900;">معاينة حساب</h3>
+        <p style="font-size:10px;color:var(--muted);margin:0 0 12px;">كصاحب المنصة تقدر تفتح التطبيق كأي عميل علشان تشوف اللي بيشوفه، وترجع لحسابك في أي وقت.</p>
+        ${state.usersList.map(u => `
+          <div class="list-item" onclick="switchActiveAccount('${u.id}')">
+            <div class="list-item-info"><h4>${esc(u.name)} ${u.isAgent ? '<span class="agent-chip">وكيل</span>' : ''} ${real && u.id === real.id ? '<span class="tier-chip">حسابي</span>' : ''}</h4><p>ID: ${esc(u.id)} · ${isOwnerRec(u) ? 'صاحب المنصة' : ROLES[u.role || 'customer']} · ${fmtMoney(u.balance, 2)}</p></div>
+            <span style="color:var(--primary);font-weight:800;">${u.id === state.currentUser.id ? 'الحالي ✓' : (real && u.id === real.id ? 'رجوع' : 'معاينة')}</span>
+          </div>
+        `).join('')}
       </div>
-      <input id="rg-pass" type="password" dir="ltr" autocomplete="new-password" placeholder="كلمة المرور (8 حروف على الأقل)">
-      <input id="rg-pass2" type="password" dir="ltr" autocomplete="new-password" placeholder="تأكيد كلمة المرور">
-      <div class="auth-err" id="auth-err"></div>
-      <button class="auth-btn" onclick="authRegister()">إنشاء الحساب</button>
-      ${g ? `<div class="auth-g-ok" style="margin-top:14px">${g.picture ? `<img src="${esc(g.picture)}" alt="">` : ''}<div><b>${esc(g.name)}</b><small dir="ltr">${esc(g.email)}</small></div><span>✓ جوجل</span></div>` : gPillBottom('register')}
-      <p class="auth-switch">عندك حساب؟ <a onclick="authSetTab('login')">سجّل دخول</a></p>${ownerLink}`;
-  }
-  let authCC = 'EG', authForm = {};
-  function authKeepForm() { const v = id => { const e = $(id); return e ? e.value : ''; }; authForm = { user: v('rg-user'), name: v('rg-name'), phone: v('rg-phone'), email: v('rg-email') }; }
-  function openCountryPicker() {
-    authKeepForm();
-    const ov = document.createElement('div'); ov.className = 'csel-ov'; ov.style.zIndex = 6000;
-    const draw = q => { q = (q || '').trim().toLowerCase().replace('+', ''); return COUNTRIES.filter(c => !q || c[1].toLowerCase().includes(q) || c[0].toLowerCase() === q || c[2].startsWith(q)).map(c => `<button type="button" class="co-opt ${c[0] === authCC ? 'on' : ''}" data-cc="${c[0]}"><span class="co-flag">${flagEmoji(c[0])}</span><span class="co-name">${esc(c[1])}</span><span class="co-dial" dir="ltr">+${c[2]}</span></button>`).join('') || '<p style="text-align:center;color:#888;padding:20px">No results</p>'; };
-    ov.innerHTML = `<div class="csel co-sheet"><div class="csel-grip"></div><input type="text" class="auth-csearch" placeholder="Search country…" dir="ltr"><div class="csel-list co-list">${draw('')}</div></div>`;
-    ov.querySelector('input').addEventListener('input', e => { ov.querySelector('.co-list').innerHTML = draw(e.target.value); });
-    ov.addEventListener('click', e => { const b = e.target.closest('.co-opt'); if (b) { authCC = b.dataset.cc; ov.remove(); renderAuth(); } else if (e.target === ov) ov.remove(); });
-    document.body.appendChild(ov);
-  }
-  function authErr(m) { const e = $('auth-err'); if (e) e.textContent = m; }
-
-  // ---- Google Identity Services ----
-  function loadGsi(cb) {
-    if (window.google && google.accounts && google.accounts.id) return cb();
-    if (document.getElementById('gsi-script')) { setTimeout(() => loadGsi(cb), 300); return; }
-    const s = document.createElement('script'); s.id = 'gsi-script'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-    s.onload = cb; s.onerror = () => { s.remove(); authErr('تعذر تحميل خدمة جوجل — تأكد من الإنترنت وإن الموقع بيتفتح من دومينك'); };
-    document.head.appendChild(s);
-  }
-  function authSocialDispatch(mode, p) { (mode === 'login' ? authGoogleLogin : mode === 'reset' ? authGoogleReset : authGoogleRegister)(p); }
-  let authReset = null;
-  function authForgot() { authTab = 'forgot'; authReset = null; renderAuth(); }
-  function authGoogleReset(j) {
-    if (!j || !j.email || j.email_verified === false) return authErr('تعذر التحقق من الحساب');
-    const u = state.usersList.find(x => x.pwHash && (x.email || '').toLowerCase() === j.email.toLowerCase());
-    if (!u) return authErr('مفيش حساب مسجّل بالبريد ده على الجهاز ده');
-    if (u.blocked) return authErr('الحساب موقوف');
-    authReset = { id: u.id, email: u.email }; authTab = 'reset'; renderAuth();
-  }
-  async function authDoReset() {
-    if (!authReset) return;
-    const u = state.usersList.find(x => x.id === authReset.id); if (!u) return;
-    const p1 = $('rs-pass').value, p2 = $('rs-pass2').value;
-    if (p1.length < 8 || !/[A-Za-z]/.test(p1) || !/\d/.test(p1)) return authErr('كلمة المرور 8 حروف على الأقل وفيها حروف وأرقام');
-    if (p1 !== p2) return authErr('كلمتا المرور غير متطابقتين');
-    u.pwHash = await pwHashOf(u.id, p1); u.pwChangedAt = nowFull(); authReset = null;
-    saveNow(); authApply(u);
-  }
-  function authWipe() {
-    if (!confirm('هيتم مسح كل بيانات المنصة على الجهاز ده (الحسابات والمنتجات والطلبات) وترجع من الأول. متأكد؟')) return;
-    try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '_backup'); localStorage.removeItem(SESSION_KEY); } catch (e) {}
-    location.reload();
-  }
-  function fbAppId() { return ((state.storeSettings.auth || {}).facebookAppId || '').trim(); }
-  function socialEnvOk(name) {
-    if (location.protocol === 'file:') { authErr(`تسجيل ${name} بيشتغل بس لما الموقع يتفتح من دومينك على https — مش من ملف على الموبايل أو الكمبيوتر`); return false; }
-    if (!/^https:$/.test(location.protocol) && location.hostname !== 'localhost') { authErr('لازم الموقع يتفتح بـ https'); return false; }
-    return true;
-  }
-  function socialStart(provider, mode) {
-    if (provider === 'google') return googleStart(mode);
-    const id = fbAppId();
-    if (!id) return authErr('تسجيل فيسبوك لسه مش مفعّل — صاحب المنصة لازم يضيف Facebook App ID');
-    if (!socialEnvOk('فيسبوك')) return;
-    const run = () => FB.login(resp => {
-      if (!resp || !resp.authResponse) return authErr('تم إلغاء تسجيل فيسبوك');
-      FB.api('/me', { fields: 'id,name,email,picture.width(200)' }, me => {
-        if (!me || me.error) return authErr('تعذر قراءة بيانات فيسبوك');
-        if (!me.email) return authErr('حساب فيسبوك ده مفيهوش إيميل — استخدم جوجل أو سجّل بالبريد');
-        const prof = { email: me.email, name: me.name, picture: me.picture && me.picture.data && me.picture.data.url, sub: 'fb' + me.id, email_verified: true, provider: 'facebook' };
-        authSocialDispatch(mode, prof);
-      });
-    }, { scope: 'public_profile,email' });
-    if (window.FB) return run();
-    window.fbAsyncInit = function () { FB.init({ appId: id, cookie: false, xfbml: false, version: 'v19.0' }); run(); };
-    const s = document.createElement('script'); s.src = 'https://connect.facebook.net/en_US/sdk.js'; s.async = true; s.crossOrigin = 'anonymous';
-    s.onerror = () => authErr('تعذر تحميل خدمة فيسبوك — تأكد من الإنترنت');
-    document.head.appendChild(s);
-  }
-  function googleStart(mode) {
-    const id = gClientId();
-    if (!id) return authErr('تسجيل جوجل لسه مش مفعّل — صاحب المنصة لازم يضيف Google Client ID');
-    if (!socialEnvOk('جوجل')) return;
-    loadGsi(() => {
-      try {
-        const tc = google.accounts.oauth2.initTokenClient({
-          client_id: id, scope: 'openid email profile',
-          callback: async r => {
-            if (!r || !r.access_token) return authErr('تم إلغاء تسجيل جوجل');
-            try {
-              const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token } });
-              const j = await res.json();
-              authSocialDispatch(mode, j);
-            } catch (e) { authErr('تعذر قراءة بيانات حساب جوجل'); }
-          },
-          error_callback: () => authErr('تم إلغاء تسجيل جوجل')
-        });
-        tc.requestAccessToken({ prompt: 'select_account' });
-      } catch (e) { authErr('تعذر فتح تسجيل جوجل'); }
-    });
-  }
-  function decodeJwt(t) {
-    try { const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(p)))); } catch (e) { return null; }
-  }
-  function authGoogleRegister(cred) {
-    const j = cred; if (!j || !j.email || j.email_verified === false) return authErr('تعذر التحقق من حساب جوجل');
-    if (j.aud && j.aud !== gClientId()) return authErr('Client ID غير مطابق');
-    if (state.usersList.some(u => (u.email || '').toLowerCase() === j.email.toLowerCase())) { authTab = 'login'; renderAuth(); return authErr('الحساب ده مسجّل قبل كده — سجّل دخول'); }
-    authTab = 'register';
-    authReg = { email: j.email.toLowerCase(), name: j.name || j.email.split('@')[0], picture: j.picture || '', sub: j.sub, provider: j.provider || 'google' };
-    authForm = { user: (j.email.split('@')[0] || '').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 20), name: authReg.name };
-    renderAuth();
-  }
-  function authGoogleLogin(cred) {
-    const j = cred; if (!j || !j.email || j.email_verified === false) return authErr('تعذر التحقق من حساب جوجل');
-    const u = state.usersList.find(x => (x.email || '').toLowerCase() === j.email.toLowerCase());
-    if (!u || !u.pwHash) { authTab = 'register'; authReg = { email: j.email.toLowerCase(), name: j.name || j.email.split('@')[0], picture: j.picture || '', sub: j.sub }; authForm = { name: authReg.name }; renderAuth(); return authErr('مفيش حساب بالبريد ده — سجّل حساب جديد'); }
-    if (u.blocked) return authErr('الحساب موقوف، تواصل مع الدعم');
-    authApply(u);
+    `);
   }
 
-  async function authRegister() {
-    const g = authReg;
-    const user = ($('rg-user').value || '').trim().toLowerCase(), name = $('rg-name').value.trim(), cc = authCC, c = COUNTRIES.find(x => x[0] === cc);
-    const email = (g ? g.email : ($('rg-email').value || '').trim().toLowerCase());
-    let ph = toEn($('rg-phone').value).replace(/\D/g, '').replace(/^0+/, '');
-    const pass = $('rg-pass').value, pass2 = $('rg-pass2').value;
-    if (!/^[a-z0-9_.]{3,20}$/.test(user)) return authErr('اسم المستخدم 3–20 حرف إنجليزي/أرقام/_ أو .');
-    if (state.usersList.some(u => (u.username || '').toLowerCase() === user)) return authErr('اسم المستخدم مستخدم قبل كده');
-    if (name.length < 2) return authErr('اكتب اسمك');
-    if (ph.length < 6 || ph.length > 13) return authErr('رقم التليفون غير صحيح');
-    const full = '+' + c[2] + ph;
-    if (state.usersList.some(u => u.phone === full)) return authErr('رقم التليفون مستخدم قبل كده');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authErr('البريد الإلكتروني غير صحيح');
-    if (state.usersList.some(u => (u.email || '').toLowerCase() === email)) return authErr('البريد ده مسجّل قبل كده — سجّل دخول');
-    if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/\d/.test(pass)) return authErr('كلمة المرور 8 حروف على الأقل وفيها حروف وأرقام');
-    if (pass !== pass2) return authErr('كلمتا المرور غير متطابقتين');
-    let id; do { id = String(Math.floor(10000 + Math.random() * 89999)); } while (state.usersList.some(u => u.id === id));
-    const u = { id, name, username: user, email, googleSub: g ? g.sub : '', provider: g ? (g.provider || 'google') : 'email', emailVerified: !!g, avatar: g ? g.picture : '', country: cc, phone: full, pwHash: await pwHashOf(id, pass), pwChangedAt: nowFull(),
-      balance: 0, tier: 'vip1', role: 'customer', isAgent: false, coins: 0, cashback: 0, rewardLog: [], agentCommissionPct: 10, agentClients: [], verified: false, twoFactor: false, permissions: {}, createdAt: nowDay() };
-    state.usersList.push(u); saveNow(); authReg = null; authForm = {};
-    authApply(u);
-  }
-  async function authLogin() {
-    if (Date.now() < authFail.until) return authErr(`محاولات كتير — استنى ${Math.ceil((authFail.until - Date.now()) / 1000)} ثانية`);
-    const email = ($('lg-email').value || '').trim().toLowerCase(), pass = $('lg-pass').value;
-    const u = state.usersList.find(x => x.pwHash && ((x.email || '').toLowerCase() === email || (x.username || '').toLowerCase() === email.replace(/^@/, '')));
-    const ok = u && (await pwHashOf(u.id, pass)) === u.pwHash;
-    if (!ok) { authFail.n++; if (authFail.n >= 5) { authFail = { n: 0, until: Date.now() + 60000 }; return authErr('محاولات كتير — استنى دقيقة'); } return authErr('البريد أو كلمة المرور غير صحيحة'); }
-    if (u.blocked) return authErr('الحساب موقوف، تواصل مع الدعم');
-    authFail.n = 0; authApply(u);
-  }
-  async function authOwnerSetup() {
-    const owner = state.usersList.find(u => u.isOwner); if (!owner || owner.pwHash) return;
-    const email = ($('ow-email').value || '').trim().toLowerCase(), pass = $('ow-pass').value;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authErr('البريد غير صحيح');
-    if (pass.length < 8 || !/[A-Za-z]/.test(pass) || !/\d/.test(pass)) return authErr('كلمة المرور 8 حروف على الأقل وفيها حروف وأرقام');
-    owner.email = email; owner.pwHash = await pwHashOf(owner.id, pass); owner.pwChangedAt = nowFull();
-    const gid = ($('ow-gid') ? $('ow-gid').value : '').trim(); if (gid) { state.storeSettings.auth = state.storeSettings.auth || {}; state.storeSettings.auth.googleClientId = gid; }
-    saveNow(); authApply(owner);
+  function switchActiveAccount(uid) {
+    if (!canSwitchAccount()) return toast('ليس لديك صلاحية', true);
+    const u = state.usersList.find(x => x.id === uid);
+    if (!u) return;
+    if (!state.realUserId) state.realUserId = state.currentUser.id;
+    if (uid === state.realUserId) state.realUserId = null;
+    state.currentUser = { id: u.id, name: u.name, balance: u.balance };
+    saveNow();
+    if (isEditMode && !hasPerm('appearance')) toggleAdminEditMode();
+    updateUI();
+    closeSheet();
+    if (PAGE_PERM[activePageId] && !hasPerm(PAGE_PERM[activePageId])) switchPage('home');
+    else if (activePageId === 'category') renderCategoryPage();
+    toast(`تم التبديل إلى حساب ${u.name} ✅`);
   }
 
-
+  function logoutAndReset() {
+    if (!confirm('تسجيل الخروج سيمسح بيانات هذا الجهاز ويعيد المنصة للوضع الافتراضي. متابعة؟')) return;
+    try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    toast('تم تسجيل الخروج وإعادة التهيئة');
+    setTimeout(() => location.reload(), 400);
+  }
 
   function openFaqModal() {
     openSheetModal(`
@@ -3716,11 +3370,9 @@
   }
 
   function handleWithdrawBannerClick() {
-    if (isEditMode) return openStoreEdit('banner2');
     switchPage('withdraw');
   }
   function handleMerchantClick() {
-    if (isEditMode) return openStoreEdit('merchant');
     const u = getCurrentUserRecord();
     if (u && u.isAgent) switchPage('agent-portal');
     else openMerchantModal();
@@ -3941,8 +3593,8 @@
         <span class="wd-hero-ico">💸</span>
       </div>
       ${apps.length ? `<div class="wd-grid ${pend ? 'locked' : ''}">${apps.map(a => `
-        <div class="wd-app" onclick="isEditMode ? openWAppEditor('${a.id}') : openWithdrawSheet('${a.id}')">
-          <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+        <div class="wd-app" onclick="openWithdrawSheet('${a.id}')">
+          <div class="admin-edit-btn" onclick="event.stopPropagation();openWAppEditor('${a.id}')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
           ${a.badge ? `<span class="wd-badge">${esc(a.badge)}</span>` : ''}
           <img src="${imgSrc(a.img)}" alt="">
           <strong>${esc(a.name)}</strong>
@@ -4446,7 +4098,6 @@
     $('set-sar-rate').value = p.sarRate || 3.75;
     renderCurrencyAdmin();
     $('set-vodafone').value = p.vodafone;
-    { const g = $('set-gclient'); if (g) g.value = (state.storeSettings.auth && state.storeSettings.auth.googleClientId) || ''; const f = $('set-fbid'); if (f) f.value = (state.storeSettings.auth && state.storeSettings.auth.facebookAppId) || ''; }
     renderExtraMethods();
     $('set-instapay').value = p.instapay;
     $('set-app-name').value = p.appName;
@@ -4486,7 +4137,6 @@
     const pctVal = parseFloat($('usd-cent-pct-input') ? $('usd-cent-pct-input').value : (p.usdCentPct ?? 0));
     p.usdCentPct = isNaN(pctVal) ? 0 : pctVal;
     p.usdCentValue = +(1 + p.usdCentPct / 100).toFixed(4);
-    state.storeSettings.auth = state.storeSettings.auth || {}; state.storeSettings.auth.googleClientId = ($('set-gclient').value || '').trim(); state.storeSettings.auth.facebookAppId = ($('set-fbid').value || '').trim();
     p.vodafone = toEn($('set-vodafone').value).replace(/\s+/g, '');
     p.instapay = toEn($('set-instapay').value).trim();
     p.appName = $('set-app-name').value;
@@ -4509,7 +4159,6 @@
 
   // ================= وضع تعديل المتجر =================
   function productCardClick(pid) {
-    if (isEditMode) return openProductQuickEdit(pid);
     openProductDetails(pid);
   }
 
@@ -4559,6 +4208,8 @@
         <input type="text" id="qe-cat-name" value="${esc(c.name)}">
         <label class="edit-label">الكلام اللي على الشريط</label>
         <input type="text" id="qe-cat-btn" value="${esc(c.btn || 'ادخل القسم')}">
+        <label class="edit-label">وصف البانر (الكلام تحت الاسم في صفحة القسم)</label>
+        <input type="text" id="qe-cat-banner" value="${esc(c.banner || '')}">
         <label class="edit-label">رابط صورة (اختياري)</label>
         <input type="text" id="qe-cat-url" value="${/^(data|art):/.test(c.img) ? '' : esc(c.img)}" placeholder="https://...">
         <button class="save-btn-main" onclick="saveCatQuickEdit('${c.id}')">حفظ</button>
@@ -4572,7 +4223,10 @@
     c.btn = ($('qe-cat-btn').value || '').trim() || 'ادخل القسم';
     const url = ($('qe-cat-url').value || '').trim();
     if (url) c.img = url;
-    saveNow(); renderCategoryCircles(); closeSheet();
+    c.banner = ($('qe-cat-banner').value || '').trim();
+    saveNow(); renderCategoryCircles(); renderFolders();
+    if (activePageId === 'category') renderCategoryPage();
+    closeSheet();
     toast('تم حفظ القسم ✅');
   }
 
@@ -4596,6 +4250,8 @@
         </div>
         <label class="edit-label">اسم الفولدر</label>
         <input type="text" id="qe-f-name" value="${esc(f.name)}">
+        <label class="edit-label">وصف البانر (الكلام تحت الاسم في صفحة الفولدر)</label>
+        <input type="text" id="qe-f-desc" value="${esc(f.desc || '')}" placeholder="اختار الباقة المناسبة واشحن فوراً.">
         <div class="fx-grid">
           <div class="fx-cell"><label>الشارة</label><input type="text" id="qe-f-badge" value="${esc(f.badge || '')}" style="text-align:right;font-weight:700;"></div>
           <div class="fx-cell"><label>الخصم %</label><input type="text" inputmode="decimal" min="0" max="90" id="qe-f-disc" value="${f.discount || 0}"></div>
@@ -4619,6 +4275,7 @@
     const f = (state.folders || []).find(x => x.id === id);
     if (!f) return;
     f.name = ($('qe-f-name').value || '').trim() || f.name;
+    f.desc = ($('qe-f-desc').value || '').trim();
     f.badge = ($('qe-f-badge').value || '').trim();
     f.discount = Math.max(0, Math.min(90, parseFloat($('qe-f-disc').value) || 0));
     f.category = $('qe-f-cat').value;
@@ -4626,7 +4283,9 @@
     state.folders.forEach(x => { if (x.id !== f.id) x.productIds = x.productIds.filter(id => !f.productIds.includes(id)); });
     f.productIds.forEach(pid => { const p = state.products.find(x => x.id === pid); if (p) p.category = f.category; });
     if (qeFolderImg) f.img = qeFolderImg;
-    saveNow(); renderFolders(); closeSheet();
+    saveNow(); renderFolders();
+    if (activePageId === 'category') renderCategoryPage();
+    closeSheet();
     toast('تم حفظ العرض ✅');
   }
 
@@ -4670,16 +4329,21 @@
     isEditMode = !isEditMode;
     if (isEditMode) {
       document.body.classList.add('admin-edit-mode');
-      $('edit-mode-text').textContent = 'إيقاف وضع التعديل (أنت الآن في المتجر)';
-      $('edit-mode-text').style.color = 'var(--success)';
-      toast('وضع التعديل شغال — اضغط على أي حاجة لتعديلها');
+      syncEditModeLabels();
+      toast('وضع التعديل شغال — اضغط على علامة القلم ✏️ فوق أي عنصر لتعديله');
       switchPage('home');
     } else {
       document.body.classList.remove('admin-edit-mode');
-      $('edit-mode-text').textContent = 'تفعيل وضع التعديل في المتجر';
-      $('edit-mode-text').style.color = 'var(--primary)';
+      syncEditModeLabels();
       toast('تم إيقاف وضع التعديل.');
+      if (activePageId === 'category') renderHomeStore();
     }
+  }
+  function syncEditModeLabels() {
+    document.querySelectorAll('.edit-mode-text').forEach(el => {
+      el.textContent = isEditMode ? 'إيقاف وضع التعديل (أنت الآن في المتجر)' : 'تفعيل وضع التعديل في المتجر';
+      el.style.color = isEditMode ? 'var(--success)' : 'var(--primary)';
+    });
   }
 
   function renderStoreSettings() {
@@ -4770,7 +4434,7 @@
       const n = state.products.filter(p => p.isDistributed && p.category === c.id).length;
       return `
       <div class="circle-item ${currentHomeCategory === c.id ? 'active' : ''}" data-cat="${c.id}" onclick="openCategory('${c.id}')">
-        <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+        <div class="admin-edit-btn" onclick="event.stopPropagation();openCatQuickEdit('${c.id}')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
         <div class="circle-img" style="background-image:url('${imgSrc(c.img)}')"><span class="circle-strip">${esc(c.btn || 'ادخل القسم')}</span></div>
         <div class="circle-name">${esc(c.name)}</div>
         <div class="circle-count">${n} منتج</div>
@@ -4779,7 +4443,6 @@
   }
 
   function openCategory(id) {
-    if (isEditMode) return openCatQuickEdit(id);
     currentFolderId = null;
     currentHomeCategory = id;
     homeSearchQuery = '';
@@ -4941,7 +4604,7 @@
     let title, sub, img, chips;
     if (f) {
       title = f.name; img = folderCover(f);
-      sub = `${catName(f.category)} — اختار الباقة المناسبة واشحن فوراً.`;
+      sub = (f.desc && f.desc.trim()) || `${catName(f.category)} — اختار الباقة المناسبة واشحن فوراً.`;
       chips = [`${f.productIds.length} منتج`].concat(f.discount > 0 ? [`خصم ${f.discount}%`] : []);
     } else if (c) {
       title = c.name; img = c.img;
@@ -4955,7 +4618,8 @@
     const b = $('cat-banner');
     if (b) b.innerHTML = `
       <div class="cb-text"><h2>${esc(title)}</h2><p>${esc(sub)}</p><div class="cb-chips">${chips.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>
-      <div class="cb-img" style="background-image:url('${imgSrc(img)}')"></div>`;
+      <div class="cb-img" style="background-image:url('${imgSrc(img)}')"></div>
+      ${f ? editIco(`openFolderQuickEdit('${f.id}')`) : (c ? editIco(`openCatQuickEdit('${c.id}')`) : '')}`;
     const l = $('cat-sort-label'); if (l) l.textContent = CAT_SORTS.find(s => s[0] === catSort)[1];
     renderHomeStore();
   }
@@ -4976,7 +4640,6 @@
   }
 
   function openFolder(id) {
-    if (isEditMode) return openFolderQuickEdit(id);
     const fo = (state.folders || []).find(x => x.id === id);
     currentFolderId = id;
     if (fo) currentHomeCategory = fo.category;
@@ -4996,7 +4659,7 @@
     const cover = folderCover(f);
     return `
       <div class="folder-card ${f.id === currentFolderId ? 'active' : ''}" onclick="openFolder('${f.id}')">
-        <div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+        <div class="admin-edit-btn" onclick="event.stopPropagation();openFolderQuickEdit('${f.id}')"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
         <div class="f-cover art-stage"><i style="background-image:url('${imgSrc(cover)}')"></i><img class="f-main" src="${imgSrc(cover)}" alt="">
           ${f.badge ? `<span class="f-badge">${esc(f.badge)}</span>` : ''}
           ${disc > 0 ? `<span class="f-disc">-${disc}%</span>` : ''}
@@ -5013,7 +4676,7 @@
     const w = $('offers-wrap'), r = $('offers-row'); if (!w || !r) return;
     const list = (state.offers || []).map(o => ({ o, p: state.products.find(x => x.id === o.productId) })).filter(x => x.p && x.p.isDistributed);
     w.style.display = list.length ? '' : 'none';
-    r.innerHTML = list.map(({ o, p }) => `<div class="offer-tile" onclick="productCardClick('${p.id}')"><div class="pt-img"><img src="${imgSrc(p.img)}" alt="">${o.discount > 0 ? `<span class="pt-disc">-${o.discount}%</span>` : ''}${o.label ? `<span class="pt-ribbon">${esc(o.label)}</span>` : ''}</div><h4>${esc(p.name)}</h4><div class="price">${fmtMoney(getProductEffectivePrice(p), 2)}</div></div>`).join('');
+    r.innerHTML = list.map(({ o, p }) => `<div class="offer-tile" onclick="productCardClick('${p.id}')"><div class="pt-img"><img src="${imgSrc(p.img)}" alt="">${editIco(`openProductQuickEdit('${p.id}')`)}${o.discount > 0 ? `<span class="pt-disc">-${o.discount}%</span>` : ''}${o.label ? `<span class="pt-ribbon">${esc(o.label)}</span>` : ''}</div><h4>${esc(p.name)}</h4><div class="price">${fmtMoney(getProductEffectivePrice(p), 2)}</div></div>`).join('');
   }
   function renderAdminOffers() {
     const box = $('admin-offers-content'); if (!box) return;
@@ -5046,6 +4709,13 @@
     const s = state.storeSettings;
     const f = (lbl, val, js) => `<label class="edit-label">${lbl}</label><input type="text" class="edit-input" value="${esc(val || '')}" onchange="${js}">`;
     box.innerHTML = `
+      <div class="admin-section-card" style="margin-bottom:14px;">
+        <div class="admin-section-head"><h3>وضع تعديل المتجر</h3><p>فعّله وهتفتح المتجر وتقدر تغيّر البانرات والأقسام والفولدرات، وتدوس على علامة القلم ✏️ اللي فوق أي عنصر (بانر، قسم، فولدر، منتج) علشان تعدّله. الضغط العادي على العنصر بيفتحه زي العميل بالظبط.</p></div>
+        <button class="admin-btn-edit" onclick="toggleAdminEditMode()">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          <span class="edit-mode-text">تفعيل وضع التعديل في المتجر</span>
+        </button>
+      </div>
       ${(s.slides || []).map((sl, i) => `<div class="admin-section-card" style="margin-bottom:12px;"><div class="admin-section-head"><h3>بانر رقم ${i + 1}</h3></div>
         ${f('العنوان', sl.title, `state.storeSettings.slides[${i}].title=this.value;bnSave()`)}${f('الوصف', sl.subtitle, `state.storeSettings.slides[${i}].subtitle=this.value;bnSave()`)}${f('الشارة', sl.chip, `state.storeSettings.slides[${i}].chip=this.value;bnSave()`)}
         ${(s.slides || []).length > 1 ? `<button class="admin-btn" style="justify-content:center;color:var(--primary);margin-top:8px;" onclick="delSlide(${i})">حذف البانر</button>` : ''}</div>`).join('')}
@@ -5322,14 +4992,14 @@
     return +Math.max(minSale, price).toFixed(4);
   }
 
-  const EDIT_ICO = '<div class="admin-edit-btn"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>';
+  const editIco = js => `<div class="admin-edit-btn" onclick="event.stopPropagation();${js}"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>`;
   function productCardHtml(p) {
     const unitQty = p.unitQty || 1;
     const effPrice = getProductEffectivePrice(p);
     const isFav = (state.favorites || []).includes(p.id);
     return `
       <div class="store-card ptile" onclick="productCardClick('${p.id}')">
-        ${EDIT_ICO}
+        ${editIco(`openProductQuickEdit('${p.id}')`)}
         <div class="pt-img">
           <img src="${imgSrc(p.img)}" alt="${esc(p.name)}" loading="lazy">
           <button type="button" class="fav-heart-btn" onclick="toggleFavorite('${p.id}', event)" title="المفضلة" style="color:${isFav ? 'var(--primary)' : '#9ca3af'};">${isFav ? '♥' : '♡'}</button>
@@ -5342,7 +5012,7 @@
     const disc = typeof f.discount === 'number' ? f.discount : 0;
     return `
       <div class="store-card ptile" onclick="openFolder('${f.id}')">
-        ${EDIT_ICO}
+        ${editIco(`openFolderQuickEdit('${f.id}')`)}
         <div class="pt-img">
           <img src="${imgSrc(folderCover(f))}" alt="${esc(f.name)}" loading="lazy">
           ${f.badge ? `<span class="pt-ribbon">${esc(f.badge)}</span>` : ''}
@@ -5351,6 +5021,44 @@
         <h4>${esc(f.name)}</h4>
         <div class="price" style="color:var(--muted);">${f.productIds.length} منتج</div>
       </div>`;
+  }
+
+
+  // ===== أدوات وضع التعديل داخل المتجر: إضافة منتجات لفولدر وإنشاء فولدر =====
+  function openFolderAddProducts(fid) {
+    if (!need('supply')) return;
+    const f = (state.folders || []).find(x => x.id === fid);
+    if (!f) return;
+    const list = state.products.filter(p => !p.isNew && !f.productIds.includes(p.id));
+    openSheetModal(`
+      <div class="modal-header dep-wrap">
+        <button class="close-btn" onclick="closeSheet()">✕</button>
+        <h3 class="dep-title">إضافة منتجات إلى «${esc(f.name)}»</h3>
+        <p class="pct-hint" style="margin:0 0 10px;">اضغط على المنتج لنقله لهذا الفولدر (المنتج بيكون في فولدر واحد بس).</p>
+        <div class="ac-chips" style="margin-bottom:14px;">
+          ${list.map(p => {
+            const other = (state.folders || []).find(x => x.productIds.includes(p.id));
+            return `<button type="button" class="ac-chip" onclick="quickAddToFolder('${f.id}','${p.id}')"><img src="${imgSrc(p.img)}" alt="">${esc(p.name)}${other ? `<em>${esc(other.name)}</em>` : ''}</button>`;
+          }).join('') || '<span style="font-size:11px;color:var(--muted);">كل المنتجات موجودة في هذا الفولدر.</span>'}
+        </div>
+        <button class="save-btn-main" style="background:#8b5cf6;" onclick="closeSheet();openSupplierImport('${f.id}')">⬇ استيراد منتجات جديدة من المورد</button>
+      </div>`);
+  }
+  function quickAddToFolder(fid, pid) {
+    addProductToFolder(fid, pid);
+    openFolderAddProducts(fid);
+    renderHomeStore();
+    toast('اتضاف المنتج للفولدر ✅');
+  }
+  function quickAddFolder() {
+    if (!need('supply')) return;
+    if (!getCat(currentHomeCategory)) return toast('افتح قسم الأول', true);
+    const name = (prompt('اسم الفولدر الجديد:') || '').trim();
+    if (!name) return;
+    state.folders = state.folders || [];
+    state.folders.push({ id: 'f' + Date.now(), category: currentHomeCategory, name, icon: '📁', img: '', badge: '', discount: 0, productIds: [] });
+    saveNow(); renderFolders(); renderHomeStore();
+    toast(`تم إنشاء الفولدر «${name}» ✅ — افتحه وضيف له منتجات`);
   }
 
   function renderHomeStore() {
@@ -5382,6 +5090,13 @@
     if (fb) {
       fb.style.display = showFolders ? '' : 'none';
       fb.innerHTML = showFolders ? `<div class="sheet-sub">الفولدرات (${catFolders.length})</div><div class="cat-grid">${catFolders.map(folderTileHtml).join('')}</div>${availableProducts.length ? '<div class="sheet-sub">منتجات بدون فولدر</div>' : ''}` : '';
+    }
+    const eb = $('edit-add-bar');
+    if (eb) {
+      if (!isEditMode) eb.innerHTML = '';
+      else if (currentFolderId) eb.innerHTML = `<div class="ud-row2" style="padding:0 15px 12px;"><button class="save-btn-main" style="margin:0;padding:11px;font-size:11.5px;" onclick="openFolderAddProducts('${currentFolderId}')">＋ إضافة منتج للفولدر</button><button class="save-btn-main" style="margin:0;padding:11px;font-size:11.5px;background:#8b5cf6;" onclick="openSupplierImport('${currentFolderId}')">⬇ استيراد من المورد</button></div>`;
+      else if (catSel) eb.innerHTML = `<div style="padding:0 15px 12px;"><button class="save-btn-main" style="margin:0;padding:11px;font-size:11.5px;" onclick="quickAddFolder()">＋ فولدر جديد في هذا القسم</button></div>`;
+      else eb.innerHTML = '';
     }
     const h = $('products-heading');
     if (h) {
@@ -5416,6 +5131,7 @@
     $('sheet-content').innerHTML = `
       <div class="modal-header">
         <button class="close-btn" onclick="closeSheet()">✕</button>
+        ${isEditMode ? `<button type="button" class="close-btn" style="left:auto;right:15px;background:var(--primary);color:#fff;border-color:#fff;" onclick="openProductQuickEdit('${p.id}')" aria-label="تعديل المنتج"><svg viewBox="0 0 24 24" style="width:15px;height:15px;">${'<path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>'}</svg></button>` : ''}
         <img src="${catImg(p.category)}" class="recharge-banner-img" alt="${esc(catName(p.category))}">
         <div class="prod-title-row">
           <h3>${esc(p.name)}</h3>
@@ -7098,7 +6814,6 @@
           <button class="tier-btn" style="padding:12px;${u.blocked ? '' : 'color:var(--primary);'}" onclick="toggleUserBlocked('${u.id}')" ${ownerRec ? 'disabled' : ''}>${u.blocked ? 'رفع الإيقاف' : 'إيقاف الحساب'}</button>
         </div>
         ${u.verifyRequest ? `<p class="pct-hint">بيانات طلب التوثيق: <b dir="auto">${esc(u.verifyRequest.doc)}</b> (${esc(u.verifyRequest.time)})</p>` : ''}
-        <p class="pct-hint" style="margin:0 0 6px;">${u.username ? '👤 @' + esc(u.username) : ''} ${u.country ? ' · 🌍 ' + esc(u.country) : ''} ${u.phone ? ' · 📞 <span dir="ltr">' + esc(u.phone) + '</span>' : ''} ${u.emailVerified ? ' · ✓ جوجل' : ''}</p>
         <div class="ud-sub">📧 بريد العميل (Gmail المسجّل به)</div>
         <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
           <input type="text" id="user-email-input" dir="ltr" value="${esc(u.email || '')}" placeholder="name@gmail.com" style="margin:0;">
@@ -7218,29 +6933,9 @@
           <button class="save-btn-main" style="margin:0;background:#111" onclick="importDbJson()">استيراد JSON</button>
         </div>
       </div>
-      <div class="admin-section-card" style="margin-bottom:14px">
-        <h3 style="margin:0 0 6px">👥 قاعدة بيانات المسجّلين</h3>
-        <p style="color:var(--muted);font-size:11px;margin:0 0 10px">كل العملاء اللي سجّلوا (جيميل / بريد) بدولهم وأرقامهم.</p>
-        <input type="text" class="srch-input" placeholder="ابحث بالاسم أو الإيميل أو الرقم…" oninput="renderRegDb(this.value)" style="margin-bottom:10px">
-        <div id="reg-db-list"></div>
-        <button class="save-btn-main" style="margin:10px 0 0" onclick="exportRegCsv()">تصدير المسجّلين CSV</button>
-      </div>
       <button class="admin-btn" style="background:var(--primary);color:#fff;justify-content:center;border:none" onclick="resetDemoData()">إعادة ضبط بيانات المنصة</button>`;
   }
 
-  function regUsers() { return (state.usersList || []).filter(u => u.email).slice().reverse(); }
-  function renderRegDb(q) {
-    const box = $('reg-db-list'); if (!box) return;
-    q = (q || '').toLowerCase();
-    const list = regUsers().filter(u => !q || [u.name, u.username, u.email, u.phone].some(x => (x || '').toLowerCase().includes(q)));
-    box.innerHTML = list.map(u => { const c = COUNTRIES.find(x => x[0] === u.country); return `<div class="reg-row" onclick="openUserDetails('${u.id}')"><div class="reg-main"><b>${esc(u.name)}${u.emailVerified ? ' <span class="reg-g">✓ Gmail</span>' : ''}</b><small dir="ltr">${esc(u.email)}</small></div><div class="reg-side"><span>${c ? flagEmoji(c[0]) + ' ' + esc(c[1]) : '—'}</span><small dir="ltr">${esc(u.phone || '')}</small></div></div>`; }).join('') || '<p class="pct-hint" style="text-align:center">مفيش مسجّلين لسه.</p>';
-  }
-  function exportRegCsv() {
-    const rows = [['ID', 'Name', 'Username', 'Email', 'Gmail verified', 'Country', 'Phone', 'Created']].concat(regUsers().map(u => { const c = COUNTRIES.find(x => x[0] === u.country); return [u.id, u.name, u.username || '', u.email, u.emailVerified ? 'yes' : 'no', c ? c[1] : '', u.phone || '', u.createdAt || '']; }));
-    const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'sawad-registered-users.csv'; a.click();
-    toast('تم تصدير المسجّلين ✅');
-  }
   function exportDbJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -7278,7 +6973,6 @@
     const balText = fmtMoney(state.currentUser.balance, 2);
 
     document.body.classList.toggle('dark', state.theme === 'dark');
-    const fab = $('edit-fab'); if (fab) fab.style.display = (hasPerm('appearance') && !document.body.classList.contains('in-admin')) ? 'flex' : 'none';
     document.documentElement.style.background = state.theme === 'dark' ? '#0b0b0d' : '#f4f5f8';
     document.documentElement.style.colorScheme = state.theme === 'dark' ? 'dark' : 'light';
     if ($('drawer-theme-label')) $('drawer-theme-label').textContent = state.theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
@@ -7312,7 +7006,7 @@
     const swItem = $('drawer-switch-item');
     if (swItem) swItem.style.display = canSwitchAccount() ? '' : 'none';
     const swLbl = $('drawer-switch-label');
-    if (swLbl) swLbl.textContent = 'تبديل الحساب';
+    if (swLbl) { const rr = realUserRec(); swLbl.textContent = state.realUserId && rr ? `العودة لحسابي (${rr.name})` : 'معاينة حساب عميل'; }
     const supItem = $('drawer-sup-item');
     if (supItem) supItem.style.display = hasPerm('supply') ? '' : 'none';
     const av = document.querySelector('.profile-avatar');
@@ -7343,6 +7037,175 @@
     t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 2500);
   }
+
+  // ================= تسجيل الدخول بجوجل =================
+  // 1) أنشئ OAuth Client ID (نوع Web application) من console.cloud.google.com ← APIs & Services ← Credentials
+  // 2) ضيف دومينك في Authorized JavaScript origins (مثلاً https://yourdomain.com)
+  // 3) حط الـ Client ID هنا:
+  const GOOGLE_CLIENT_ID = '';
+  // إيميلات جوجل اللي تتربط بحساب صاحب المنصة (الأدمن). سيبها فاضية لو مش عايز ربط.
+  const OWNER_EMAILS = [];
+
+  let googleTokenClient = null;
+
+  function authShow(v) { const g = $('auth-gate'); if (g) g.classList.toggle('show', !!v); }
+
+  function authErr(msg) {
+    const e = $('ag-err'); if (!e) return;
+    e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none';
+    if (msg) { try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} toast(msg, true); }
+  }
+
+  function authInitGate() {
+    const note = $('ag-note');
+    if (!GOOGLE_CLIENT_ID && note) note.innerHTML = '<b>وضع تجريبي:</b> الدخول بجوجل هنا محلي على الجهاز لحد ما يتربط Google Client ID.';
+    else if (note) note.textContent = 'بنستخدم اسمك وإيميلك وصورتك من جوجل بس. مش بنشوف كلمة السر.';
+    showAuthForm();
+    if (!state.auth) authShow(true);
+    else authApplyAvatar();
+  }
+
+  function googleSignIn() {
+    authErr('');
+    if (!GOOGLE_CLIENT_ID) { $('ag-gdemo').classList.add('show'); setTimeout(() => { const g = $('ag-gmail'); if (g) { g.scrollIntoView({ block: 'center' }); g.focus(); } }, 50); return; }
+    const btn = $('ag-google-btn');
+    const start = () => {
+      try {
+        if (!googleTokenClient) {
+          googleTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'openid email profile',
+            callback: async resp => {
+              if (!resp || resp.error) { btn.disabled = false; return authErr('تم إلغاء تسجيل الدخول'); }
+              try {
+                const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + resp.access_token } });
+                const p = await r.json();
+                if (!p.sub) throw new Error('bad');
+                authLoginWithProfile({ sub: p.sub, email: p.email || '', name: p.name || p.email || 'مستخدم', picture: p.picture || '', verified: !!p.email_verified }, false);
+              } catch (e) { btn.disabled = false; authErr('تعذّر جلب بيانات حسابك من جوجل، حاول تاني'); }
+            },
+            error_callback: () => { btn.disabled = false; }
+          });
+        }
+        googleTokenClient.requestAccessToken({ prompt: 'select_account' });
+      } catch (e) { btn.disabled = false; authErr('تعذّر تشغيل تسجيل جوجل'); }
+    };
+    btn.disabled = true;
+    if (window.google && google.accounts && google.accounts.oauth2) return start();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = start;
+    s.onerror = () => { btn.disabled = false; authErr('مقدرتش أوصل لخدمة جوجل، اتأكد من الإنترنت'); };
+    document.head.appendChild(s);
+  }
+
+  const AUTH_COUNTRIES = [['EG','مصر','🇪🇬'],['SA','السعودية','🇸🇦'],['AE','الإمارات','🇦🇪'],['KW','الكويت','🇰🇼'],['QA','قطر','🇶🇦'],['BH','البحرين','🇧🇭'],['OM','عُمان','🇴🇲'],['JO','الأردن','🇯🇴'],['IQ','العراق','🇮🇶'],['SY','سوريا','🇸🇾'],['LB','لبنان','🇱🇧'],['PS','فلسطين','🇵🇸'],['YE','اليمن','🇾🇪'],['SD','السودان','🇸🇩'],['LY','ليبيا','🇱🇾'],['TN','تونس','🇹🇳'],['DZ','الجزائر','🇩🇿'],['MA','المغرب','🇲🇦'],['MR','موريتانيا','🇲🇷'],['SO','الصومال','🇸🇴'],['TR','تركيا','🇹🇷'],['US','أمريكا','🇺🇸'],['GB','بريطانيا','🇬🇧'],['DE','ألمانيا','🇩🇪'],['FR','فرنسا','🇫🇷'],['OT','دولة أخرى','🌍']];
+
+  function showAuthForm() {
+    const sel = $('ag-country');
+    if (sel && !sel.options.length) sel.innerHTML = '<option value="">اختر دولتك</option>' + AUTH_COUNTRIES.map(c => `<option value="${c[0]}">${c[2]}  ${c[1]}</option>`).join('');
+    $('ag-demo').classList.add('show');
+  }
+
+  async function authHash(email, pass) {
+    const txt = 'sawad|' + email + '|' + pass;
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return btoa(unescape(encodeURIComponent(txt))); }
+  }
+
+  async function emailSignIn() {
+    const email = ($('ag-email').value || '').trim().toLowerCase();
+    const pass = $('ag-pass').value || '';
+    const country = $('ag-country').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authErr('اكتب إيميل صحيح');
+    if (pass.length < 6) return authErr('كلمة السر لازم تكون 6 أحرف على الأقل');
+    const h = await authHash(email, pass);
+    const ex = state.usersList.find(u => u.email && u.email.toLowerCase() === email && u.passHash);
+    if (ex) {
+      if (ex.passHash !== h) return authErr('كلمة السر غير صحيحة');
+      authErr('');
+      return authLoginWithProfile({ sub: ex.googleId || ('mail:' + email), email, name: ex.name, picture: ex.avatar || '', verified: false, passHash: h, country: ex.country }, true);
+    }
+    if (!country) return authErr('اختار الدولة');
+    authErr('');
+    authLoginWithProfile({ sub: 'mail:' + email, email, name: email.split('@')[0], picture: '', verified: false, passHash: h, country }, true);
+  }
+
+  function demoGoogle() {
+    const email = ($('ag-gmail').value || '').trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authErr('اكتب إيميل صحيح');
+    const ex = state.usersList.find(u => u.email && u.email.toLowerCase() === email);
+    authLoginWithProfile({ sub: (ex && ex.googleId) || ('g:' + email), email, name: ex ? ex.name : email.split('@')[0], picture: '', verified: false, country: ex && ex.country }, true);
+  }
+
+  function authLoginWithProfile(p, demo) {
+    const email = (p.email || '').toLowerCase();
+    let u = state.usersList.find(x => x.googleId === p.sub);
+    if (!u && !demo && email && p.verified && OWNER_EMAILS.map(e => e.toLowerCase()).includes(email)) {
+      u = state.usersList.find(x => x.isOwner);
+      if (u) u.googleId = p.sub;
+    }
+    if (!u && email) u = state.usersList.find(x => !x.isOwner && x.email && x.email.toLowerCase() === email && !demo);
+    if (!u) {
+      let id;
+      do { id = String(Math.floor(10000 + Math.random() * 89999)); } while (state.usersList.some(x => x.id === id));
+      u = { id, name: p.name, balance: 0, tier: 'vip1', role: 'customer', isAgent: false, coins: 0, cashback: 0, rewardLog: [], agentCommissionPct: 10, agentClients: [], verified: false, twoFactor: false, permissions: {}, createdAt: nowDay() };
+      state.usersList.push(u);
+    }
+    u.googleId = p.sub; u.email = email; if (p.picture) u.avatar = p.picture;
+    if (p.passHash) u.passHash = p.passHash;
+    if (p.country) u.country = p.country;
+    state.currentUser = { id: u.id, name: u.name, balance: u.balance };
+    state.realUserId = null;
+    state.auth = { sub: p.sub, email, name: p.name, picture: p.picture, demo: !!demo, at: Date.now() };
+    saveNow();
+    authShow(false); authApplyAvatar(); updateUI();
+    toast('أهلاً ' + u.name + ' 👋');
+  }
+
+  function guestSignIn() {
+    let g = state.usersList.find(x => x.isGuest);
+    if (!g) {
+      let id;
+      do { id = String(Math.floor(10000 + Math.random() * 89999)); } while (state.usersList.some(x => x.id === id));
+      g = { id, name: 'زائر', isGuest: true, balance: 0, tier: 'vip1', role: 'customer', isAgent: false, coins: 0, cashback: 0, rewardLog: [], agentCommissionPct: 10, agentClients: [], verified: false, twoFactor: false, permissions: {}, createdAt: nowDay() };
+      state.usersList.push(g);
+    }
+    state.currentUser = { id: g.id, name: g.name, balance: g.balance };
+    state.realUserId = null;
+    state.auth = { guest: true, at: Date.now() };
+    saveNow(); authShow(false); updateUI();
+  }
+
+  function authApplyAvatar() {
+    const av = document.querySelector('.profile-avatar');
+    const u = state.usersList.find(x => x.id === state.currentUser.id);
+    if (av && u && u.avatar) av.style.backgroundImage = `url("${u.avatar}")`;
+  }
+
+
+  // ===== الزائر: عرض الأسعار فقط =====
+  const isGuest = () => !state.auth || !!state.auth.guest;
+  function guestPrompt() {
+    try { closeSheet(); } catch (e) {}
+    authShow(true);
+    authErr('سجّل دخولك الأول عشان تقدر تشتري أو تودع');
+    toast('لازم تسجّل دخول الأول', true);
+  }
+  const GUEST_PAGES = ['home', 'category', 'discover'];
+  ['executePurchase', 'openRechargeSheet', 'submitDeposit', 'openWithdrawSheet', 'submitWithdraw', 'sendSupportMessage',
+   'sendDiscoverComment', 'toggleFavorite', 'submitVerification', 'openProfileSheet', 'openVerificationSheet', 'topupWallet'
+  ].forEach(n => {
+    const f = window[n];
+    if (typeof f !== 'function') return;
+    window[n] = function (...a) { if (isGuest()) return guestPrompt(); return f.apply(this, a); };
+  });
+  { const sp = window.switchPage;
+    window.switchPage = function (id, ...a) { if (isGuest() && !GUEST_PAGES.includes(id)) return guestPrompt(); return sp.call(this, id, ...a); }; }
+
+  document.addEventListener('DOMContentLoaded', authInitGate);
 </script>
 </body>
 </html>
