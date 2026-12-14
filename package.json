@@ -1,0 +1,16 @@
+{
+  "name": "sawad-online",
+  "version": "1.0.0",
+  "description": "Sawad Online - متجر شحن الألعاب والتطبيقات وبطاقات الدفع",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "jest tests/"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "jest": "^29.7.0"
+  }
+}
