@@ -8795,8 +8795,11 @@ ${inviteUrl}`);
       const seat = room.seats.find(s => s.num === seatNum);
       if (!seat) return;
       room.seats.forEach(s => {
-        if (s.userId === STATE.user.id) {
-          s.occupied = false; s.userId = null; s.name = null; s.avatar = null; s.charisma = 0;
+        if (s && s.occupied && String(s.userId) === String(STATE.user.id)) {
+          s.occupied = false; s.userId = null; s.name = null; s.avatar = null; s.emoji = ""; s.charisma = 0; s.muted = false;
+          if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+            try { window.SAWAD_LIVE.syncSeat(room.id, s); } catch (e) {}
+          }
         }
       });
       seat.occupied = true;
@@ -9808,7 +9811,6 @@ ${inviteUrl}`);
         window.__luckyBannerTimer = setTimeout(() => {
           if (STATE.lastLuckyWin && STATE.lastLuckyWin.ts === luckyTs) {
             STATE.lastLuckyWin = null;
-            render();
           }
         }, 4400);
         }
@@ -9820,6 +9822,8 @@ ${inviteUrl}`);
       }
       if (gift.lucky && winBonus > 0) { if (typeof persistMyCoinsNow === "function") persistMyCoinsNow(); if (typeof playLuckyWinFanfare === "function") playLuckyWinFanfare(winBonus, luckyWinMult || 100); if (typeof showLuckyWinBannerRTL === "function") showLuckyWinBannerRTL(STATE.user.name, gift, winBonus, luckyWinMult, getMyAvatarSrc()); }
       room.messages.push({ id: "m" + Date.now(), type: "gift", sender: STATE.user.name, giftName: `${gift.icon} ${gift.name}`, qty, coins: totalCost, winBonus });
+      if (room.messages.length > 60) room.messages = room.messages.slice(-60);
+      if (Array.isArray(STATE.ledger) && STATE.ledger.length > 80) STATE.ledger = STATE.ledger.slice(-80);
       addLedger("إرسال هدية", STATE.user.name, targetSeat ? targetSeat.name : room.name, `${fmtNum(totalCost)} كوينز`);
       if (typeof recordWeeklyTop1Gift === "function") recordWeeklyTop1Gift(gift.id, totalCost);
 
@@ -15497,13 +15501,15 @@ ${inviteUrl}`);
         window.SAWAD_LIVE.db.ref(`rooms/${rid}/presence/${myId}`).remove();
       } catch(e) {}
     }
+    if (typeof stopRealMic === "function") { try { stopRealMic(); } catch (e) {} }
+    if (STATE.user) STATE.user.mySeat = null;
     if (rid) {
-      const rm = (STATE.rooms || []).find(r => r.id === rid);
+      const rm = (STATE.rooms || []).find(r => String(r.id) === String(rid));
       if (rm && Array.isArray(rm.seats)) {
         rm.seats.forEach(s => {
-          if (s && s.occupied && String(s.userId) === myId && myId !== "1") {
-            s.occupied = false; s.userId = null; s.name = null; s.avatar = null; s.emoji = null; s.muted = false;
-            if (window.SAWAD_LIVE && window.SAWAD_LIVE.connected && typeof window.SAWAD_LIVE.syncSeat === "function") {
+          if (s && s.occupied && String(s.userId) === myId) {
+            s.occupied = false; s.userId = null; s.name = null; s.avatar = null; s.emoji = ""; s.muted = false; s.charisma = 0;
+            if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
               try { window.SAWAD_LIVE.syncSeat(rm.id, s); } catch(e) {}
             }
           }
@@ -15864,6 +15870,19 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
     },
 
+    unlockAllAudio() {
+      try {
+        Object.keys(remoteAudioEls).forEach(pid => {
+          const el = remoteAudioEls[pid];
+          if (el) {
+            el.muted = false;
+            el.volume = 1;
+            el.play().catch(() => {});
+          }
+        });
+      } catch (e) {}
+    },
+
     syncMyUserDirectory() {
       if (!LIVE.connected || !LIVE.db || typeof STATE === "undefined" || !STATE.user) return;
       const uid = myUid();
@@ -16046,6 +16065,11 @@ window.SAWAD_FIREBASE_CONFIG = {
 
       // Register my own live presence immediately & keep it alive
       LIVE.writeMyPresence(roomId);
+      // Auto-request mic permission & unlock remote audio tracks
+      LIVE.unlockAllAudio();
+      if (typeof STATE !== "undefined" && STATE.user && !STATE.user.isMicMuted) {
+        LIVE.startMic().catch(() => {});
+      }
       presenceHeartbeat = setInterval(() => {
         if (activeLiveRoomId === roomId && LIVE.connected) {
           LIVE.writeMyPresence(roomId);
@@ -16080,20 +16104,42 @@ window.SAWAD_FIREBASE_CONFIG = {
         const rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
         if (!rm || !Array.isArray(rm.seats)) return;
         let changed = false;
+        // Deduplicate: if same userId sits on two seats in Firebase, keep ONLY the newest one!
+        const newestByUser = {};
+        Object.keys(data).forEach(k => {
+          const rs = data[k];
+          if (!rs || !rs.occupied || !rs.userId) return;
+          const uidKey = String(rs.userId);
+          const tsVal = Number(rs.ts || 0);
+          const numVal = Number(rs.num || k);
+          if (!newestByUser[uidKey] || tsVal >= newestByUser[uidKey].ts) {
+            newestByUser[uidKey] = { num: numVal, ts: tsVal };
+          }
+        });
         Object.keys(data).forEach(k => {
           const rs = data[k];
           if (!rs) return;
-          const ls = rm.seats.find(s => Number(s.num) === Number(rs.num || k));
+          const sNum = Number(rs.num || k);
+          const ls = rm.seats.find(s => Number(s.num) === sNum);
           if (!ls) return;
-          ls.occupied = !!rs.occupied;
-          ls.userId = rs.occupied ? rs.userId : null;
-          ls.name = rs.occupied ? rs.name : null;
-          ls.avatar = rs.occupied ? rs.avatar : null;
-          ls.vipLabel = rs.occupied ? (rs.vipLabel || "VIP0") : "VIP0";
-          ls.level = rs.occupied ? Number(rs.level || 1) : 1;
-          ls.charisma = Number(rs.charisma || 0);
-          ls.muted = !!rs.muted;
-          ls.emoji = rs.emoji || "";
+          const isDup = rs.occupied && rs.userId && newestByUser[String(rs.userId)] && newestByUser[String(rs.userId)].num !== sNum;
+          if (isDup) {
+            ls.occupied = false; ls.userId = null; ls.name = null; ls.avatar = null; ls.emoji = ""; ls.muted = false; ls.charisma = 0;
+            // Clean stale duplicate from Firebase if it belongs to me
+            if (String(rs.userId) === myUid()) {
+              try { LIVE.db.ref(`rooms/${roomId}/seats/${sNum}`).set({ num: sNum, occupied: false, userId: "", name: "", avatar: "", vipLabel: "VIP0", level: 1, charisma: 0, muted: false, emoji: "", ts: Date.now() }); } catch (e) {}
+            }
+          } else {
+            ls.occupied = !!rs.occupied;
+            ls.userId = rs.occupied ? rs.userId : null;
+            ls.name = rs.occupied ? rs.name : null;
+            ls.avatar = rs.occupied ? rs.avatar : null;
+            ls.vipLabel = rs.occupied ? (rs.vipLabel || "VIP0") : "VIP0";
+            ls.level = rs.occupied ? Number(rs.level || 1) : 1;
+            ls.charisma = Number(rs.charisma || 0);
+            ls.muted = !!rs.muted;
+            ls.emoji = rs.emoji || "";
+          }
           changed = true;
         });
         if (changed && STATE.activeRoomId === roomId) safeRender();
@@ -16130,6 +16176,10 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (presenceHeartbeat) { clearInterval(presenceHeartbeat); presenceHeartbeat = null; }
       detachRoomListeners();
       closeAllPeers();
+      if (localStream) {
+        try { localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        localStream = null;
+      }
       if (activeLiveRoomId === roomId) activeLiveRoomId = null;
       const uid = myUid();
       if (LIVE.connected && LIVE.db && roomId && uid) {
@@ -16142,6 +16192,16 @@ window.SAWAD_FIREBASE_CONFIG = {
   };
 
   window.SAWAD_LIVE = LIVE;
+  // Auto-unlock incoming audio & mic stream on first user gesture (Chrome Android autoplay policy)
+  const __autoVoiceUnlock = () => {
+    LIVE.unlockAllAudio();
+    if (activeLiveRoomId && typeof STATE !== "undefined" && STATE.user && !STATE.user.isMicMuted) {
+      LIVE.startMic().catch(() => {});
+    }
+  };
+  document.addEventListener("touchstart", __autoVoiceUnlock, { passive: true });
+  document.addEventListener("click", __autoVoiceUnlock, { passive: true });
+
   // Keep user visible when returning to tab on mobile
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && LIVE.connected) {
