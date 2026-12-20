@@ -2318,12 +2318,13 @@
 
     function playPersistentRoomVideo({ src, poster, label, icon, borderColor = "#fbbf24", fallbackMs = 18000, isFullScreen = false, userName = "", subLabel = "", hideProgress = false }) {
       closePersistentVideo();
+      if (!hideProgress && (typeof STATE === "undefined" || !STATE.activeRoomId)) return;
       const host = document.createElement("div");
       host.id = "persistent-video-stage";
-      // Entrance videos blend seamlessly across the bottom half of the screen (borderless & translucent top fade)
+      // Entrance videos blend seamlessly across the lower 68% of the screen (clear, bright dragon with soft top edge)
       const isTranslucentHalf = !hideProgress;
       host.className = isTranslucentHalf
-        ? "fixed inset-x-0 bottom-0 h-[56vh] z-[9998] flex items-end justify-center pointer-events-none overflow-hidden"
+        ? "fixed inset-x-0 bottom-0 h-[68vh] z-[9998] flex items-end justify-center pointer-events-none overflow-hidden"
         : (isFullScreen
           ? "fixed inset-0 z-[9998] flex items-center justify-center p-0 bg-black/90"
           : "fixed inset-0 z-[9998] flex items-center justify-center p-3");
@@ -2376,8 +2377,8 @@
 
       host.innerHTML = `
         <div class="${wrapperClass}" ${wrapperStyle}>
-          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full object-cover" style="${isTranslucentHalf ? 'opacity:1;-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 14%, rgba(0,0,0,0.88) 28%, rgba(0,0,0,1) 38%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 14%, rgba(0,0,0,0.88) 28%, rgba(0,0,0,1) 38%, rgba(0,0,0,1) 100%);' : ''}"></video>
-          <div class="pointer-events-none absolute inset-0 ${isTranslucentHalf ? 'bg-gradient-to-t from-black/25 via-transparent to-transparent' : 'bg-gradient-to-t from-black/70 via-transparent to-black/35'}"></div>
+          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full object-cover" style="${isTranslucentHalf ? 'opacity:1;filter:brightness(1.18) contrast(1.14) saturate(1.18);-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);' : ''}"></video>
+          <div class="pointer-events-none absolute inset-0 ${isTranslucentHalf ? '' : 'bg-gradient-to-t from-black/70 via-transparent to-black/35'}"></div>
 
           ${captionHtml}
         </div>
@@ -2422,6 +2423,7 @@
 
     function showTigerEntranceNameBanner(userName, subLabel) {
       try {
+        if (typeof STATE === "undefined" || !STATE.activeRoomId) return;
         const old = document.getElementById("tiger-entrance-banner-host");
         if (old) old.remove();
         const old2 = document.getElementById("lvl-entrance-ribbon-el");
@@ -15455,6 +15457,11 @@ ${inviteUrl}`);
 
   function minimizeRoom() {
     if (!STATE.activeRoomId) return;
+    if (typeof closePersistentVideo === "function") closePersistentVideo();
+    clearTimeout(window.__entranceTimer);
+    STATE.activeEntranceEffect = null;
+    const _tb1 = document.getElementById("tiger-entrance-banner-host"); if (_tb1) _tb1.remove();
+    const _tb2 = document.getElementById("lvl-entrance-ribbon-el"); if (_tb2) _tb2.remove();
     STATE.minimizedRoomId = STATE.activeRoomId;
     STATE.activeRoomId = null;
     try {
@@ -15472,6 +15479,11 @@ ${inviteUrl}`);
   }
 
   function leaveRoom() {
+    if (typeof closePersistentVideo === "function") closePersistentVideo();
+    clearTimeout(window.__entranceTimer);
+    STATE.activeEntranceEffect = null;
+    const _lb1 = document.getElementById("tiger-entrance-banner-host"); if (_lb1) _lb1.remove();
+    const _lb2 = document.getElementById("lvl-entrance-ribbon-el"); if (_lb2) _lb2.remove();
     const rid = STATE.activeRoomId || STATE.minimizedRoomId;
     window.__pendingRestoreRoomId = null;
     try {
@@ -15561,7 +15573,7 @@ ${inviteUrl}`);
 
   function openFirebaseConfigModal() {
     let cur = {};
-    try { cur = JSON.parse(localStorage.getItem("sawad_firebase_cfg_v1") || "{}"); } catch(e) {}
+    try { cur = { ...(window.SAWAD_FIREBASE_CONFIG || {}), ...JSON.parse(localStorage.getItem("sawad_firebase_cfg_v1") || "{}") }; } catch(e) { cur = window.SAWAD_FIREBASE_CONFIG || {}; }
     openModal("🔥 ربط Firebase (المزامنة اللحظية)", `
       <div class="space-y-2.5 text-right" dir="rtl">
         <div class="text-[11px] text-purple-100/85">الصق بيانات مشروع Firebase Realtime Database عشان كل الأجهزة تشوف بعض وتتراسل لحظياً:</div>
@@ -15586,6 +15598,18 @@ ${inviteUrl}`);
 </script>
 
 <script>
+/* === SAWAD ONLINE: EMBEDDED FIREBASE PROJECT CONFIG === */
+window.SAWAD_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAl5740t_52dm449OLAUfYu4T9RVqLF9zo",
+  authDomain: "sawad-online-1e821.firebaseapp.com",
+  databaseURL: "https://sawad-online-1e821-default-rtdb.firebaseio.com",
+  projectId: "sawad-online-1e821",
+  storageBucket: "sawad-online-1e821.firebasestorage.app",
+  messagingSenderId: "296397575921",
+  appId: "1:296397575921:web:9284ca2cf0e39a13dcfb50",
+  measurementId: "G-XVBQ2G2FXC"
+};
+
 /* === SAWAD ONLINE: FULL REALTIME SYNC (Firebase RTDB) + LIVE VOICE (WebRTC Audio Mesh) === */
 (function () {
   if (window.SAWAD_LIVE && window.SAWAD_LIVE.__ready) return;
@@ -15617,17 +15641,17 @@ ${inviteUrl}`);
   }
 
   function getStoredConfig() {
+    const def = (window.SAWAD_FIREBASE_CONFIG && window.SAWAD_FIREBASE_CONFIG.projectId) ? window.SAWAD_FIREBASE_CONFIG : null;
     try {
       const raw = localStorage.getItem("sawad_firebase_cfg_v1");
       if (raw) {
         const c = JSON.parse(raw);
-        if (c && c.databaseURL && c.projectId) return c;
+        if (c && c.databaseURL && c.projectId) {
+          return def ? { ...def, ...c } : c;
+        }
       }
     } catch (e) {}
-    if (window.SAWAD_FIREBASE_CONFIG && window.SAWAD_FIREBASE_CONFIG.databaseURL) {
-      return window.SAWAD_FIREBASE_CONFIG;
-    }
-    return null;
+    return def;
   }
 
   function ensureRemoteAudio(peerId, stream) {
