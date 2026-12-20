@@ -15,6 +15,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -1100,6 +1101,29 @@
     @keyframes swFadeTxt {
       0%, 100% { opacity: 0.65; }
       50% { opacity: 1; }
+    }
+
+    /* Subtle Live Speaking Visualizer Ring behind active mic */
+    .mic-speaking-active { position: relative; }
+    .mic-speaking-active::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 58px;
+      height: 58px;
+      transform: translateX(-50%);
+      border-radius: 9999px;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(52,211,153,0.45) 0%, rgba(251,191,36,0.28) 52%, transparent 72%);
+      box-shadow: 0 0 18px rgba(52,211,153,0.65), 0 0 30px rgba(251,191,36,0.35);
+      animation: sawadSpeakRing 1.15s ease-out infinite;
+      z-index: 0;
+    }
+    @keyframes sawadSpeakRing {
+      0%   { transform: translateX(-50%) scale(0.92); opacity: 0.92; }
+      70%  { transform: translateX(-50%) scale(1.26); opacity: 0.35; }
+      100% { transform: translateX(-50%) scale(1.38); opacity: 0; }
     }
   </style>
   <div id="sawad-splash-loader" aria-live="polite" aria-label="جاري تحميل سواد أونلاين">
@@ -3163,6 +3187,7 @@
               if (s.email) STATE.user.email = s.email;
             }
             if (s.country) STATE.user.country = s.country;
+            if (!_isOwnerSess && s.avatar && !STATE.user.avatar) STATE.user.avatar = s.avatar;
             try {
               const _uidCheck = String(STATE.user.id || "");
               const _exAll = JSON.parse(localStorage.getItem("sawad_personal_extras_v1") || "{}");
@@ -8215,6 +8240,9 @@ ${inviteUrl}`);
     }
 
     function openInRoomPrivateMessages(targetUid) {
+      if (targetUid && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.watchDmThread === "function") {
+        try { window.SAWAD_LIVE.watchDmThread(String(targetUid)); } catch (e) {}
+      }
       STATE.user.unreadMessages = 0;
       const threads = loadDmThreads();
       const followed = Array.isArray(STATE.followedIds) ? STATE.followedIds.map(String) : [];
@@ -8370,9 +8398,7 @@ ${inviteUrl}`);
             }).catch(()=>{});
           } catch(e) {}
         }
-        if (typeof window.SAWAD_LIVE !== "undefined" && window.SAWAD_LIVE.db) {
-          window.SAWAD_LIVE.db.ref("dms/" + getDmPairKey(STATE.user.id, targetUid)).push(msgObj).catch(()=>{});
-        }
+
         openInRoomPrivateMessages(targetUid);
         showToast("📷 تم إرسال الصورة في الخاص", "success");
       };
@@ -8568,7 +8594,7 @@ ${inviteUrl}`);
             return `
           <div class="relative z-10 px-2 py-1 grid" style="grid-template-columns:repeat(${g.cols}, minmax(0, 1fr));row-gap:${g.rowGap}px;column-gap:${g.colGap}px;">
             ${room.seats.slice(0, room.micCount || 15).map(seat => `
-              <button data-seat-num="${seat.num}" onclick="handleSeatClick(${seat.num})" class="flex flex-col items-center gap-[4px] pt-1 group min-w-0">
+              <button data-seat-num="${seat.num}" data-seat-uid="${seat.occupied && seat.userId ? String(seat.userId) : ''}" onclick="handleSeatClick(${seat.num})" class="flex flex-col items-center gap-[4px] pt-1 group min-w-0">
                 <div class="relative rounded-full flex items-center justify-center transition shrink-0 ${
                   seat.occupied
                     ? (() => {
@@ -9398,19 +9424,26 @@ ${inviteUrl}`);
         : (amAppOwner ? OFFICIAL_MEDALS.map(m => m.id) : (Array.isArray(STATE.user.medals) ? STATE.user.medals.slice() : []));
       const myVipLabel = STATE.user.vipLabel || (amAppOwner ? "VIP8" : "VIP0");
       const roleRibbon = resolveChatRoleRibbon(STATE.user.id, dbMe, room, myVipLabel);
-      room.messages.push({
-        id: "m" + Date.now(),
+      const _avSrc = getMyAvatarSrc() || "";
+      const _msgObj = {
+        id: "m" + Date.now() + "_" + Math.floor(Math.random() * 999),
         type: "chat",
-        userId: STATE.user.id,
+        userId: String(STATE.user.id),
         sender: STATE.user.name,
-        avatar: getMyAvatarSrc(),
+        avatar: _avSrc.length < 120000 ? _avSrc : "",
         vipLabel: myVipLabel,
         level: STATE.user.level || (amAppOwner ? 150 : 1),
         charmLevel: STATE.user.charmLevel || (amAppOwner ? 10 : 1),
         medals: myMedals,
         roleLabel: roleRibbon.label,
-        text
-      });
+        text,
+        ts: Date.now()
+      };
+      room.messages.push(_msgObj);
+      if (room.messages.length > 60) room.messages = room.messages.slice(-60);
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.sendRoomMessage === "function") {
+        try { window.SAWAD_LIVE.sendRoomMessage(room.id, _msgObj); } catch (e) {}
+      }
       inp.value = "";
       render();
       setTimeout(() => {
@@ -12484,6 +12517,9 @@ ${inviteUrl}`);
         (STATE.rooms || []).forEach(rm => (rm.seats || []).forEach(st => { if (String(st.userId) === oldId) st.userId = String(specialId); }));
       }
       STATE.adminLookupUid = String(specialId);
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.applyRemoteIdChange === "function") {
+        try { window.SAWAD_LIVE.applyRemoteIdChange(oldId, String(specialId), target); } catch (e) {}
+      }
       addLedger("منح آيدي مميز", "مدير التطبيق", target.name, `${oldId} ← ID: ${specialId}`);
       showToast(`💎 تم تفعيل الآيدي المميز ${specialId} لـ ${target.name} بنجاح!`, "gold");
       render();
@@ -14579,6 +14615,9 @@ ${inviteUrl}`);
         saveOwnerPersist();
       }
       STATE.adminSearchUid = newId;
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.applyRemoteIdChange === "function") {
+        try { window.SAWAD_LIVE.applyRemoteIdChange(oldId, String(newId), u); } catch (e) {}
+      }
       addLedger("تغيير ID", u.name, `ID:${oldId}`, `← ID:${newId}`);
       showToast(`✅ تم تغيير آي دي ${u.name} إلى ID: ${newId}`, "success");
       render();
@@ -15533,6 +15572,9 @@ ${inviteUrl}`);
     if (!rm) return;
     if (!isRoomPrivileged(rm)) { showToast("هذه الصلاحية للأدمن أو صاحب الغرفة فقط", "error"); return; }
     rm.messages = [{ id: "clr_" + Date.now(), type: "system", text: "🧹 تم مسح رسائل الغرفة بواسطة الإدارة." }];
+    if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+      try { window.SAWAD_LIVE.db.ref(`rooms/${rm.id}/messages`).remove(); } catch (e) {}
+    }
     showToast("تم مسح دردشة الغرفة", "success");
     render();
   }
@@ -15630,6 +15672,66 @@ window.SAWAD_FIREBASE_CONFIG = {
 
   const peers = {}; // peerId -> RTCPeerConnection
   const remoteAudioEls = {}; // peerId -> HTMLAudioElement
+  let speakAudioCtx = null;
+  const speakMonitors = {}; // uid -> { src, analyser, data }
+  let speakLoopTimer = null;
+
+  function ensureSpeakAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!speakAudioCtx || speakAudioCtx.state === "closed") {
+      try { speakAudioCtx = new AC(); } catch (e) { return null; }
+    }
+    if (speakAudioCtx.state === "suspended") {
+      speakAudioCtx.resume().catch(() => {});
+    }
+    return speakAudioCtx;
+  }
+
+  function monitorStreamSpeaking(uid, stream) {
+    if (!uid || !stream) return;
+    const key = String(uid);
+    if (speakMonitors[key]) return;
+    const ctx = ensureSpeakAudioCtx();
+    if (!ctx) return;
+    try {
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      src.connect(analyser);
+      speakMonitors[key] = { src, analyser, data: new Uint8Array(analyser.frequencyBinCount) };
+      if (!speakLoopTimer) {
+        speakLoopTimer = setInterval(() => {
+          Object.keys(speakMonitors).forEach(k => {
+            const mon = speakMonitors[k];
+            if (!mon || !mon.analyser) return;
+            try {
+              mon.analyser.getByteFrequencyData(mon.data);
+              let sum = 0;
+              for (let i = 0; i < mon.data.length; i++) sum += mon.data[i];
+              const avg = sum / mon.data.length;
+              const isMutedMe = (k === myUid() && typeof STATE !== "undefined" && STATE.user && STATE.user.isMicMuted);
+              const speaking = !isMutedMe && avg > 16;
+              document.querySelectorAll(`[data-seat-uid="${k}"]`).forEach(el => {
+                if (speaking) el.classList.add("mic-speaking-active");
+                else el.classList.remove("mic-speaking-active");
+              });
+            } catch (e) {}
+          });
+        }, 140);
+      }
+    } catch (e) {}
+  }
+
+  function stopMonitorSpeaking(uid) {
+    const key = String(uid || "");
+    const mon = speakMonitors[key];
+    if (mon) {
+      try { mon.src.disconnect(); } catch (e) {}
+      delete speakMonitors[key];
+    }
+    document.querySelectorAll(`[data-seat-uid="${key}"]`).forEach(el => el.classList.remove("mic-speaking-active"));
+  }
   let localStream = null;
   let activeLiveRoomId = null;
   let roomListeners = [];
@@ -15671,7 +15773,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       document.body.appendChild(el);
       remoteAudioEls[peerId] = el;
     }
-    if (el.srcObject !== stream) el.srcObject = stream;
+    if (el.srcObject !== stream) { el.srcObject = stream; monitorStreamSpeaking(peerId, stream); }
     el.muted = false;
     el.volume = 1;
     const p = el.play();
@@ -15691,6 +15793,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   function closePeer(peerId) {
     const pc = peers[peerId];
     if (pc) { try { pc.close(); } catch (e) {} delete peers[peerId]; }
+    stopMonitorSpeaking(peerId);
     const el = remoteAudioEls[peerId];
     if (el) { try { el.srcObject = null; if (el.parentNode) el.remove(); } catch (e) {} delete remoteAudioEls[peerId]; }
   }
@@ -15720,6 +15823,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
         });
       });
+      if (myUid()) monitorStreamSpeaking(myUid(), localStream);
       return localStream;
     } catch (e) {
       return null;
@@ -15822,6 +15926,8 @@ window.SAWAD_FIREBASE_CONFIG = {
           globalListenersReady = true;
           LIVE.watchUsersDirectory();
           LIVE.watchRoomsMeta();
+          LIVE.watchDmInbox();
+          LIVE.watchUserCommands();
           // Global gift banner listener
           LIVE.db.ref("global_banners/latest").on("value", snap => {
             const gb = snap.val();
@@ -15989,6 +16095,12 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
           safeRender();
         } else {
+          const metaChanged = (
+            existing.name !== (m.name || existing.name) ||
+            existing.theme !== (m.theme || existing.theme) ||
+            existing.locked !== !!m.locked ||
+            existing.cupTotal !== Number(m.cupTotal || existing.cupTotal || 0)
+          );
           existing.name = m.name || existing.name;
           existing.ownerId = m.ownerId ? String(m.ownerId) : existing.ownerId;
           existing.ownerName = m.ownerName || existing.ownerName;
@@ -15996,7 +16108,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           existing.badgeLabel = (typeof m.badgeLabel === "string") ? m.badgeLabel : existing.badgeLabel;
           existing.locked = !!m.locked;
           existing.cupTotal = Number(m.cupTotal || existing.cupTotal || 0);
-          safeRender();
+          if (metaChanged && !STATE.activeRoomId) safeRender();
         }
       };
       try {
@@ -16049,6 +16161,117 @@ window.SAWAD_FIREBASE_CONFIG = {
           ts: Date.now()
         });
         if (typeof pref.onDisconnect === "function") pref.onDisconnect().remove();
+      } catch (e) {}
+    },
+
+    sendRoomMessage(roomId, msgObj) {
+      if (!LIVE.connected || !LIVE.db || !roomId || !msgObj) return;
+      try {
+        LIVE.db.ref(`rooms/${roomId}/messages`).push(msgObj);
+      } catch (e) {}
+    },
+
+    watchDmInbox() {
+      if (!LIVE.db) return;
+      const uid = myUid();
+      if (!uid) return;
+      const onInbox = snap => {
+        const info = snap.val();
+        const fromId = String(snap.key || (info && info.fromId) || "");
+        if (!fromId || fromId === uid) return;
+        LIVE.watchDmThread(fromId);
+        if (info && info.ts && Date.now() - Number(info.ts) < 15000 && typeof showToast === "function") {
+          showToast(`📩 رسالة خاصة من ${info.fromName || "عضو"}: ${String(info.lastText || "").slice(0, 40)}`, "info");
+        }
+      };
+      try {
+        LIVE.db.ref(`dm_inbox/${uid}`).on("child_added", onInbox);
+        LIVE.db.ref(`dm_inbox/${uid}`).on("child_changed", onInbox);
+      } catch (e) {}
+    },
+
+    watchDmThread(targetUid) {
+      if (!LIVE.db || !targetUid) return;
+      const uid = myUid();
+      if (!uid) return;
+      window.__watchedDmPairs = window.__watchedDmPairs || {};
+      const pairKey = [String(uid), String(targetUid)].sort().join("_");
+      if (window.__watchedDmPairs[pairKey]) return;
+      window.__watchedDmPairs[pairKey] = true;
+      try {
+        LIVE.db.ref(`dms/${pairKey}`).limitToLast(60).on("child_added", snap => {
+          const m = snap.val();
+          if (!m || !m.ts) return;
+          if (typeof loadDmThreads !== "function" || typeof saveDmThreads !== "function") return;
+          const threads = loadDmThreads();
+          const tid = String(targetUid);
+          if (!Array.isArray(threads[tid])) threads[tid] = [];
+          const exists = threads[tid].some(x => Number(x.ts) === Number(m.ts) && String(x.from) === String(m.from));
+          if (!exists) {
+            threads[tid].push(m);
+            if (threads[tid].length > 80) threads[tid] = threads[tid].slice(-80);
+            saveDmThreads(threads);
+            if (!Array.isArray(STATE.followedIds)) STATE.followedIds = [];
+            if (!STATE.followedIds.includes(tid)) STATE.followedIds.push(tid);
+            const ov = document.getElementById("dm-bottom-sheet-overlay");
+            if (ov && typeof openInRoomPrivateMessages === "function") {
+              try { openInRoomPrivateMessages(tid); } catch (e) {}
+            }
+          }
+        });
+      } catch (e) { window.__watchedDmPairs[pairKey] = false; }
+    },
+
+    applyRemoteIdChange(oldId, newId, userObj) {
+      if (!LIVE.db || !oldId || !newId) return;
+      try {
+        const cleanUser = { ...(userObj || {}), id: String(newId), ts: Date.now() };
+        if (cleanUser.avatar && cleanUser.avatar.length > 180000) cleanUser.avatar = "";
+        LIVE.db.ref(`users_dir/${newId}`).set(cleanUser);
+        if (String(oldId) !== String(newId)) {
+          LIVE.db.ref(`users_dir/${oldId}`).remove();
+          LIVE.db.ref(`user_commands/${oldId}`).push({
+            type: "change_id",
+            newId: String(newId),
+            ts: Date.now()
+          });
+        }
+      } catch (e) {}
+    },
+
+    watchUserCommands() {
+      if (!LIVE.db) return;
+      const uid = myUid();
+      if (!uid) return;
+      try {
+        LIVE.db.ref(`user_commands/${uid}`).on("child_added", snap => {
+          const cmd = snap.val();
+          try { snap.ref.remove(); } catch (e) {}
+          if (!cmd || cmd.type !== "change_id" || !cmd.newId) return;
+          const oldId = String(STATE.user.id);
+          const newId = String(cmd.newId);
+          STATE.user.id = newId;
+          try {
+            const sRaw = localStorage.getItem("sawad_auth_session_v1");
+            if (sRaw) {
+              const s = JSON.parse(sRaw);
+              s.id = newId;
+              localStorage.setItem("sawad_auth_session_v1", JSON.stringify(s));
+            }
+          } catch (e) {}
+          (STATE.rooms || []).forEach(rm => {
+            (rm.seats || []).forEach(st => {
+              if (st && st.occupied && String(st.userId) === oldId) {
+                st.userId = newId;
+                try { LIVE.syncSeat(rm.id, st); } catch (e) {}
+              }
+            });
+          });
+          LIVE.syncMyUserDirectory();
+          if (STATE.activeRoomId) LIVE.joinRoomLive(STATE.activeRoomId);
+          if (typeof showToast === "function") showToast(`💎 مبروك! تم تفعيل الآيدي المميز ${newId} لحسابك بنجاح!`, "gold");
+          safeRender();
+        });
       } catch (e) {}
     },
 
@@ -16170,6 +16393,29 @@ window.SAWAD_FIREBASE_CONFIG = {
       };
       sigRef.on("child_added", onSigAdded);
       roomListeners.push({ ref: sigRef, ev: "child_added", fn: onSigAdded });
+
+      // 4. Live Room Text Chat Sync (everyone sees everyone's messages instantly!)
+      const msgRef = LIVE.db.ref(`rooms/${roomId}/messages`).limitToLast(50);
+      const onMsgAdded = snap => {
+        const msg = snap.val();
+        if (!msg || !msg.text) return;
+        const rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
+        if (!rm) return;
+        if (!Array.isArray(rm.messages)) rm.messages = [];
+        const mid = msg.id || snap.key;
+        if (rm.messages.some(m => m && m.id === mid)) return;
+        rm.messages.push({ ...msg, id: mid });
+        if (rm.messages.length > 60) rm.messages = rm.messages.slice(-60);
+        if (typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
+          safeRender();
+          setTimeout(() => {
+            const sc = document.getElementById("room-chat-scroll");
+            if (sc) sc.scrollTop = sc.scrollHeight;
+          }, 20);
+        }
+      };
+      msgRef.on("child_added", onMsgAdded);
+      roomListeners.push({ ref: msgRef, ev: "child_added", fn: onMsgAdded });
     },
 
     leaveRoomLive(roomId) {
@@ -16179,6 +16425,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (localStream) {
         try { localStream.getTracks().forEach(t => t.stop()); } catch (e) {}
         localStream = null;
+        if (myUid()) stopMonitorSpeaking(myUid());
       }
       if (activeLiveRoomId === roomId) activeLiveRoomId = null;
       const uid = myUid();
@@ -16241,7 +16488,6 @@ window.SAWAD_FIREBASE_CONFIG = {
   }, 400);
 })();
 </script>
-<script src="sawad-room-patch-all.js"></script>
 
 </body>
 </html>
