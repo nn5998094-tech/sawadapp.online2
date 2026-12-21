@@ -1129,6 +1129,32 @@
     background: radial-gradient(circle at 50% 45%, rgba(167,139,250,0.22) 0%, transparent 55%);
     animation: sawadOrbFloat 12s ease-in-out infinite;
   }
+
+  /* === ANIMATED GLOWING VIP NAMES UNDER MICS === */
+  @keyframes vipMicNameShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .vip-mic-name {
+    display: inline-block;
+    max-width: 100%;
+    font-weight: 900;
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: vipMicNameShift 2.8s linear infinite;
+  }
+  .vip-mic-name-1 { background-image: linear-gradient(90deg,#e0f2fe,#7dd3fc,#38bdf8,#e0f2fe); }
+  .vip-mic-name-2 { background-image: linear-gradient(90deg,#fef08a,#f59e0b,#fbbf24,#fef08a); }
+  .vip-mic-name-3 { background-image: linear-gradient(90deg,#a7f3d0,#10b981,#34d399,#a7f3d0); }
+  .vip-mic-name-4 { background-image: linear-gradient(90deg,#bfdbfe,#3b82f6,#38bdf8,#bfdbfe); }
+  .vip-mic-name-5 { background-image: linear-gradient(90deg,#e9d5ff,#a855f7,#f0abfc,#e9d5ff); }
+  .vip-mic-name-6 { background-image: linear-gradient(90deg,#fbcfe8,#ec4899,#fbbf24,#fbcfe8); }
+  .vip-mic-name-7 { background-image: linear-gradient(90deg,#fde047,#f97316,#ef4444,#fde047); }
+  .vip-mic-name-8 { background-image: linear-gradient(90deg,#fef08a,#fb7185,#c084fc,#38bdf8,#fbbf24,#fef08a); }
 </style>
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden" style="padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);">
@@ -2712,7 +2738,7 @@
         el.setAttribute("dir", "rtl");
         el.innerHTML = `
           <div class="mini-entry-ring">
-            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-[#120624]/92 backdrop-blur-md">
+            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-[#120624]/95 backdrop-blur-md">
               ${avSrc
                 ? `<img src="${avSrc}" class="w-5 h-5 rounded-full object-cover border border-amber-300/80 shrink-0" />`
                 : `<span class="w-5 h-5 rounded-full bg-purple-700/90 border border-amber-300/70 flex items-center justify-center text-[9.5px] font-black text-amber-100 shrink-0">${String(nameTxt).charAt(0)}</span>`
@@ -4331,7 +4357,7 @@
               const q = STATE.homeSearch.trim().toLowerCase();
               const matched = (STATE.usersDb || []).filter(u => String(u.id).includes(q) || String(u.name || "").toLowerCase().includes(q)).slice(0, 6);
               if (!matched.length) return `<div class="relative z-10 mt-2 p-2.5 rounded-2xl bg-[#1a0b38]/95 border border-purple-400/35 text-center text-[11px] text-purple-200">لا يوجد حساب مطابق لـ "${STATE.homeSearch}"</div>`;
-              return `<div class="relative z-10 mt-2 p-2 rounded-2xl bg-[#1a0b38]/98 border border-amber-400/50 space-y-1.5 max-h-56 overflow-y-auto shadow-2xl">
+              return `<div class="relative z-10 mt-2 p-2 rounded-2xl bg-[#1a0b38]/95 border border-amber-400/50 space-y-1.5 max-h-56 overflow-y-auto shadow-2xl">
                 ${matched.map(u => {
                   const isFol = (STATE.followedIds || []).includes(u.id);
                   return `<div class="flex items-center gap-2.5 p-2 rounded-xl bg-black/35 border border-white/10">
@@ -9418,8 +9444,71 @@ ${inviteUrl}`);
               </div>
             </div>
 
-            <!-- Vertical Stacked Conversations List -->
+            <!-- Vertical Stacked Conversations List (with System Messages right inside the room!) -->
             <div class="flex-1 overflow-y-auto">
+              ${(() => {
+                const _sysInbox = Array.isArray(STATE.user && STATE.user.inbox) ? STATE.user.inbox : [];
+                const _latestSys = _sysInbox[0] || null;
+                const _sysUnread = _sysInbox.filter(m => m && m.unread).length;
+                const _vBadge = `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black shrink-0">v</span>`;
+                return `
+                  <div class="px-3 pt-2 pb-1">
+                    <div class="flex items-center justify-between px-1 pb-1.5">
+                      <span class="text-[11px] font-black text-amber-300">🔔 رسائل النظام</span>
+                      ${_sysUnread > 0 ? `<span class="px-1.5 py-[1px] rounded-full bg-amber-300 text-slate-950 text-[9px] font-black">${_sysUnread} غير مقروءة</span>` : `<span class="text-[9px] text-white/45">داخل الروم</span>`}
+                    </div>
+                    <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] divide-y divide-white/[0.05] overflow-hidden">
+                      <div onclick="closeDmBottomSheet(); ${_latestSys ? `openInboxMsg('${_latestSys.id}')` : `openModal('🔔 إعلان رسمي', '<div class=\'text-xs text-purple-100 leading-relaxed\'>أهلاً بك في سواد أونلاين! هنا تظهر جميع الإعلانات الرسمية والتحديثات الخاصة بحسابك.</div>')`}" class="cursor-pointer py-2.5 px-3 flex items-center justify-between gap-2.5 active:bg-white/10 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <div class="relative shrink-0">
+                            <div class="w-10 h-10 rounded-full bg-purple-700/50 border border-purple-300/40 flex items-center justify-center text-lg">🔔</div>
+                            ${_sysUnread > 0 ? `<span class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-300 text-slate-950 text-[9px] font-black flex items-center justify-center border border-[#1b0a33] shadow">${_sysUnread}</span>` : ""}
+                          </div>
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-[13px] font-black text-white">إعلان رسمي</span>
+                              ${_vBadge}
+                            </div>
+                            <div class="text-[10.5px] text-white/60 truncate">${_latestSys ? (_latestSys.title || _latestSys.body || "إشعارات النظام") : "إشعارات وتحديثات إدارة سواد أونلاين"}</div>
+                          </div>
+                        </div>
+                        <span class="text-[10px] text-white/40 shrink-0">${_latestSys ? (_latestSys.time || "الآن") : ""}</span>
+                      </div>
+
+                      <div onclick="closeDmBottomSheet(); if(typeof openWalletModal==='function') openWalletModal();" class="cursor-pointer py-2.5 px-3 flex items-center justify-between gap-2.5 active:bg-white/10 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500/40 to-fuchsia-600/40 border border-amber-300/40 flex items-center justify-center text-lg shrink-0">🎁</div>
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-[13px] font-black text-white">مساعد مكافأة</span>
+                              ${_vBadge}
+                            </div>
+                            <div class="text-[10.5px] text-white/60 truncate">هدايا ومكافآت تسجيل الدخول اليومي</div>
+                          </div>
+                        </div>
+                        <span class="text-[10px] text-amber-200/75 shrink-0">جديد</span>
+                      </div>
+
+                      <div onclick="closeDmBottomSheet(); if(typeof openWalletModal==='function') openWalletModal();" class="cursor-pointer py-2.5 px-3 flex items-center justify-between gap-2.5 active:bg-white/10 transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500/45 to-amber-500/35 border border-purple-300/40 flex items-center justify-center text-lg shrink-0">🦁</div>
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-[13px] font-black text-white">المساعد</span>
+                              ${_vBadge}
+                            </div>
+                            <div class="text-[10.5px] text-white/60 truncate">رصيدك الحالي: ${fmtNum((STATE.user && STATE.user.coins) || 0)} كوينز</div>
+                          </div>
+                        </div>
+                        <span class="text-[10px] text-white/40 shrink-0">الآن</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="px-4 pt-2.5 pb-1 flex items-center justify-between">
+                    <span class="text-[11px] font-black text-purple-200">💬 المحادثات الخاصة</span>
+                  </div>
+                `;
+              })()}
               ${rowsHtml}
             </div>
           </div>
@@ -9777,7 +9866,14 @@ ${inviteUrl}`);
                   ${(STATE.activeSeatEmojis && STATE.activeSeatEmojis[seat.num]) ? renderActiveMicEmojiHtml(STATE.activeSeatEmojis[seat.num]) : ""}
                 </div>
                 <div class="mt-1 font-bold truncate text-center leading-tight drop-shadow ${seat.occupied ? 'text-white' : 'text-purple-100/85'}" style="font-size:${g.nameFont}px;max-width:${g.nameMax}px;">
-                  ${seat.occupied ? (String(seat.userId) === String(STATE.user.id) && STATE.user.name ? STATE.user.name : seat.name) : seat.num}
+                  ${(() => {
+                    if (!seat.occupied) return seat.num;
+                    const _sName = (String(seat.userId) === String(STATE.user.id) && STATE.user.name) ? STATE.user.name : seat.name;
+                    const _sVip = (String(seat.userId) === String(STATE.user.id) ? (STATE.user && STATE.user.vipLabel) : (seat.vipLabel || ((STATE.usersDb || []).find(u => String(u.id) === String(seat.userId)) || {}).vipLabel)) || "";
+                    const _vNum = (typeof getVipNumber === "function") ? getVipNumber(_sVip) : (parseInt(String(_sVip).replace(/[^0-9]/g, ""), 10) || 0);
+                    if (_vNum >= 1) return `<span class="vip-mic-name vip-mic-name-${Math.min(8, _vNum)} truncate">${_sName}</span>`;
+                    return _sName;
+                  })()}
                 </div>
                 ${showCharisma ? `
                 <div class="px-1 rounded-full bg-black/45 border border-white/10 font-bold leading-tight ${seat.occupied && seat.charisma > 0 ? 'text-pink-300' : 'text-purple-200/65'}" style="font-size:${g.badgeFont}px;">
@@ -9806,11 +9902,11 @@ ${inviteUrl}`);
           </div>
 
           <!-- Floating Rocket & Activity Center Buttons -->
-          <div class="absolute bottom-14 left-2 z-20 flex flex-col items-center gap-2">
+          <div class="absolute bottom-[104px] left-2.5 z-20 flex flex-col items-center gap-3">
             <button onclick="STATE.rocketOpen=true; STATE.activityCenterOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; render()" class="flex flex-col items-center group active:scale-95 transition" title="الصاروخ - الجائزة الكبرى">
-              <div class="relative w-11 h-11 flex items-center justify-center group-hover:scale-110 transition">
-                <div class="absolute inset-1 rounded-full bg-amber-400/30 blur-md animate-pulse"></div>
-                <svg viewBox="0 0 64 64" class="relative w-10 h-10 rocket-float drop-shadow-[0_2px_10px_rgba(251,191,36,0.9)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <div class="relative w-[54px] h-[54px] rounded-full bg-gradient-to-br from-amber-500/25 via-orange-600/20 to-purple-900/55 border-[1.5px] border-amber-300/75 shadow-[0_4px_18px_rgba(251,191,36,0.55),inset_0_1px_4px_rgba(255,247,214,0.35)] flex items-center justify-center group-hover:scale-110 transition">
+                <div class="absolute inset-0.5 rounded-full bg-amber-400/25 blur-md animate-pulse pointer-events-none"></div>
+                <svg viewBox="0 0 64 64" class="relative w-11 h-11 rocket-float drop-shadow-[0_2px_10px_rgba(251,191,36,0.95)]" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <defs>
                     <linearGradient id="sawadRkBody" x1="16" y1="6" x2="48" y2="48" gradientUnits="userSpaceOnUse">
                       <stop stop-color="#FFF7D6"/>
@@ -9838,13 +9934,13 @@ ${inviteUrl}`);
                   <rect x="26" y="42" width="12" height="3.2" rx="1.6" fill="#92400E"/>
                 </svg>
               </div>
-              <span class="-mt-1 px-2 py-[1px] rounded-full bg-gradient-to-r from-amber-500/90 to-orange-500/90 border border-amber-200/80 text-[8.5px] font-black text-slate-950 shadow-[0_2px_8px_rgba(245,158,11,0.55)]">LV.${STATE.rocketLevel}</span>
+              <span class="-mt-1.5 px-2.5 py-[1.5px] rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 border border-amber-100/90 text-[9.5px] font-black text-slate-950 shadow-[0_2px_10px_rgba(245,158,11,0.7)]">LV.${STATE.rocketLevel}</span>
             </button>
             <button onclick="STATE.activityCenterOpen=true; STATE.rocketOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; STATE.activeGame=null; render()" class="flex flex-col items-center group active:scale-95 transition" title="مركز النشاط والألعاب">
-              <div class="w-10 h-10 rounded-full bg-purple-600/35 backdrop-blur-md border border-purple-200/50 shadow-[0_2px_12px_rgba(168,85,247,0.45)] flex items-center justify-center group-hover:scale-110 transition">
-                <span class="text-lg drop-shadow">🎮</span>
+              <div class="relative w-[50px] h-[50px] rounded-full bg-gradient-to-br from-fuchsia-600/80 via-purple-700/85 to-indigo-900/90 border-[1.5px] border-purple-200/85 shadow-[0_4px_18px_rgba(168,85,247,0.65),inset_0_1px_4px_rgba(255,255,255,0.3)] flex items-center justify-center group-hover:scale-110 transition">
+                <span class="text-[22px] leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">🎮</span>
               </div>
-              <span class="-mt-0.5 px-1.5 py-[1px] rounded-full bg-black/45 backdrop-blur-sm border border-purple-200/40 text-[8.5px] font-black text-purple-100 shadow">الألعاب</span>
+              <span class="-mt-1 px-2.5 py-[1.5px] rounded-full bg-[#1e0a3c]/95 border border-purple-300/75 text-[9.5px] font-black text-purple-100 shadow-[0_2px_8px_rgba(88,28,135,0.7)]">الألعاب</span>
             </button>
           </div>
 
@@ -10987,31 +11083,54 @@ ${inviteUrl}`);
       const targetSeat = room.seats.find(s => s.num === STATE.giftTargetSeat && s.occupied) || room.seats.find(s => s.occupied);
 
       const occupiedSeats = room.seats.filter(s => s.occupied);
+      const _tLabel = STATE.giftTargetMode === "all_mics" ? "كل المايكات" : (STATE.giftTargetMode === "all_rooms" ? "جميع الغرف" : "مايك واحد");
       return `
-        <div class="absolute inset-x-0 bottom-0 z-30 bg-[#14072b]/95 backdrop-blur-xl border-t border-purple-400/35 rounded-t-3xl p-3 space-y-2.5">
-          <!-- Recipient Selector Row (Occupied Mic Avatars + All Mics / All Rooms) -->
-          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
-            <div class="flex items-center gap-1.5 overflow-x-auto">
+        <div class="absolute inset-x-0 bottom-0 z-30 bg-[#120526] border-t border-amber-300/30 rounded-t-3xl p-3 space-y-2.5 shadow-[0_-10px_32px_rgba(0,0,0,0.75)]">
+          <!-- Chic Recipient Selector Row (Clear Mic Avatars + Custom Compact Target Popover) -->
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar px-1 py-0.5 rounded-2xl bg-[#1d0b38] border border-white/10 flex-1 min-w-0">
+              ${occupiedSeats.length > 1 ? `
+                <button type="button" onclick="STATE.giftTargetMode=(STATE.giftTargetMode==='all_mics'?'seat':'all_mics'); STATE.giftTargetMenuOpen=false; render()" class="shrink-0 px-3 h-8 rounded-full border text-[10.5px] font-black transition active:scale-95 ${STATE.giftTargetMode==='all_mics' ? 'bg-gradient-to-l from-amber-300 to-yellow-400 border-white text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.65)]' : 'bg-[#2a1250] border-purple-300/35 text-purple-100'}">الكل</button>
+              ` : ""}
               ${occupiedSeats.map(s => {
                 const isSelected = STATE.giftTargetMode === "all_mics" || (STATE.giftTargetMode === "seat" && STATE.giftTargetSeat === s.num);
+                const isMeSeat = String(s.userId) === String(STATE.user.id);
+                const seatShortName = isMeSeat ? "أنا" : String(s.name || ("مايك " + s.num)).split(" ")[0].slice(0, 6);
                 return `
-                  <button onclick="STATE.giftTargetMode='seat'; STATE.giftTargetSeat=${s.num}; render()" class="relative shrink-0 w-9 h-9 rounded-full border-2 transition ${isSelected ? 'border-amber-400 scale-105 shadow-[0_0_10px_rgba(251,191,36,0.7)]' : 'border-purple-400/40 opacity-75'} flex items-center justify-center bg-purple-900 overflow-hidden text-sm">
-                    ${s.avatar ? `<img src="${s.avatar}" class="w-full h-full object-cover"/>` : (s.emoji || '🎤')}
-                    <span class="absolute -bottom-0.5 right-0 px-1 rounded bg-purple-700 text-[8px] font-black text-white">${s.userId === STATE.user.id ? 'أنا' : s.num}</span>
+                  <button type="button" onclick="STATE.giftTargetMode='seat'; STATE.giftTargetSeat=${s.num}; STATE.giftTargetMenuOpen=false; render()" class="shrink-0 flex flex-col items-center gap-0.5 transition active:scale-95">
+                    <div class="relative w-9 h-9 rounded-full p-[1.5px] ${isSelected ? 'bg-gradient-to-tr from-amber-300 via-yellow-400 to-fuchsia-400 shadow-[0_0_10px_rgba(251,191,36,0.65)]' : 'bg-white/20'}">
+                      <div class="w-full h-full rounded-full overflow-hidden bg-[#1a0a33] flex items-center justify-center text-xs font-black text-amber-200">
+                        ${s.avatar ? `<img src="${s.avatar}" class="w-full h-full object-cover" />` : (s.emoji || '🎤')}
+                      </div>
+                      <span class="absolute -bottom-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#120526] border ${isSelected ? 'border-amber-300 text-amber-200' : 'border-white/30 text-white/80'} text-[7.5px] font-black flex items-center justify-center leading-none">${isMeSeat ? '★' : s.num}</span>
+                    </div>
+                    <span class="text-[8px] font-bold leading-none ${isSelected ? 'text-amber-200' : 'text-white/65'}">${seatShortName}</span>
                   </button>
                 `;
               }).join("")}
-              ${occupiedSeats.length > 1 ? `
-                <button onclick="STATE.giftTargetMode=(STATE.giftTargetMode==='all_mics'?'seat':'all_mics'); render()" class="shrink-0 px-2.5 h-9 rounded-full border-2 text-[10px] font-black transition ${STATE.giftTargetMode==='all_mics' ? 'bg-amber-400 border-white text-slate-950 shadow-[0_0_10px_rgba(251,191,36,0.8)]' : 'bg-[#25114d] border-purple-400/40 text-purple-100'}">الكل</button>
-              ` : ""}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <select onchange="STATE.giftTargetMode=this.value; render()" class="bg-[#25114d] border border-purple-400/40 rounded-full px-2.5 py-1 text-[11px] font-bold text-purple-100">
-                <option value="seat" ${STATE.giftTargetMode==='seat'?'selected':''}>مايك واحد</option>
-                <option value="all_mics" ${STATE.giftTargetMode==='all_mics'?'selected':''}>كل المايكات</option>
-                <option value="all_rooms" ${STATE.giftTargetMode==='all_rooms'?'selected':''}>جميع الغرف</option>
-              </select>
-              <button onclick="STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; render()" class="p-1 text-purple-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+              <div class="relative">
+                ${STATE.giftTargetMenuOpen ? `
+                  <div class="absolute bottom-full mb-1.5 left-0 min-w-[112px] rounded-2xl bg-[#1a0836] border border-amber-300/45 shadow-[0_10px_28px_rgba(0,0,0,0.85)] py-1 px-1 flex flex-col gap-0.5 z-50">
+                    ${[
+                      { id: "seat", label: "مايك واحد" },
+                      { id: "all_mics", label: "كل المايكات" },
+                      { id: "all_rooms", label: "جميع الغرف" }
+                    ].map(opt => `
+                      <button type="button" onclick="STATE.giftTargetMode='${opt.id}'; STATE.giftTargetMenuOpen=false; render();" class="w-full px-2.5 py-1.5 rounded-xl text-[10.5px] font-black text-right flex items-center justify-between gap-2 transition ${STATE.giftTargetMode===opt.id ? 'bg-amber-400/20 text-amber-200 border border-amber-300/40' : 'text-white/90 hover:bg-white/10'}">
+                        <span>${opt.label}</span>
+                        ${STATE.giftTargetMode===opt.id ? '<span class="text-amber-300 text-[10px]">✓</span>' : ''}
+                      </button>
+                    `).join("")}
+                  </div>
+                ` : ""}
+                <button type="button" onclick="STATE.giftTargetMenuOpen=!STATE.giftTargetMenuOpen; STATE.giftQtyMenuOpen=false; render();" class="bg-[#230e47] border border-amber-300/45 rounded-full px-2.5 py-1.5 text-[10.5px] font-black text-amber-100 flex items-center gap-1 shadow active:scale-95 transition">
+                  <span>${_tLabel}</span>
+                  <span class="text-[8px] text-amber-300">${STATE.giftTargetMenuOpen ? '▲' : '▼'}</span>
+                </button>
+              </div>
+              <button type="button" onclick="STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.giftTargetMenuOpen=false; render()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/15 text-purple-200 flex items-center justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>
           <div class="flex gap-2 overflow-x-auto pb-1 text-xs font-bold">
@@ -11188,25 +11307,34 @@ ${inviteUrl}`);
 
       const imgSrc = _resolveGiftImgSrc(gift);
       const avSrc = senderAvatar || (typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : "");
+      let _lwTopPx = null;
+      try {
+        const _chatScroll = document.getElementById("room-chat-scroll");
+        if (_chatScroll && _chatScroll.parentElement) {
+          const _r = _chatScroll.parentElement.getBoundingClientRect();
+          if (_r && _r.top > 180) _lwTopPx = Math.round(_r.top - 10);
+        }
+      } catch (e) {}
+      const _lwTopStyle = _lwTopPx ? (_lwTopPx + "px") : "46vh";
       banner = document.createElement("div");
       banner.id = "lucky-win-banner";
       banner.className = "lucky-win-banner-rtl pointer-events-none flex items-center justify-center";
-      banner.style.cssText = "position:fixed;top:150px;left:0;right:0;z-index:99950;padding:0 12px;will-change:transform,opacity;";
+      banner.style.cssText = "position:fixed;top:" + _lwTopStyle + ";left:0;right:0;z-index:99950;padding:0 12px;will-change:transform,opacity;";
       banner.innerHTML = `
-        <div dir="rtl" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-amber-300/90 shadow-lg max-w-[94vw]" style="background:linear-gradient(90deg,#4c1d95 0%,#9d174d 50%,#b45309 100%);">
+        <div dir="rtl" class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border-2 border-amber-300/95 shadow-[0_6px_22px_rgba(0,0,0,0.55),0_0_18px_rgba(251,191,36,0.45)] max-w-[94vw]" style="background:linear-gradient(95deg,#3b0764 0%,#86198f 48%,#b45309 100%);">
           ${avSrc
-            ? `<img src="${avSrc}" class="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0" />`
-            : `<div class="w-8 h-8 rounded-full bg-purple-950 border border-amber-200 flex items-center justify-center text-xs font-black text-amber-200 shrink-0">${(senderName || 'م').charAt(0)}</div>`}
+            ? `<img src="${avSrc}" class="w-9 h-9 rounded-full object-cover border-2 border-amber-200 shadow shrink-0" />`
+            : `<div class="w-9 h-9 rounded-full bg-purple-950 border-2 border-amber-200 flex items-center justify-center text-xs font-black text-amber-200 shrink-0">${(senderName || 'م').charAt(0)}</div>`}
           <div class="flex flex-col leading-tight min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-[11.5px] font-black text-white truncate max-w-[110px]">${senderName || "عضو"}</span>
-              <span data-lw-mult class="px-1.5 rounded-full bg-amber-300 text-slate-950 text-[9.5px] font-black">×${mult || 100}</span>
+              <span class="text-[12px] font-black text-white truncate max-w-[120px] drop-shadow">${senderName || "عضو"}</span>
+              <span data-lw-mult class="px-1.5 py-[1px] rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 text-slate-950 text-[9.5px] font-black shadow">×${mult || 100}</span>
             </div>
-            <span data-lw-amt class="text-[10.5px] font-black text-amber-200 whitespace-nowrap">🎉 فاز بـ ${fmtNum(winBonus || 0)} كوينز</span>
+            <span data-lw-amt class="text-[11px] font-black text-amber-200 whitespace-nowrap drop-shadow">🎉 فاز بـ ${fmtNum(winBonus || 0)} كوينز</span>
           </div>
-          <div class="w-8 h-8 flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 flex items-center justify-center shrink-0">
             ${imgSrc
-              ? `<img src="${imgSrc}" class="w-8 h-8 object-contain" />`
+              ? `<img src="${imgSrc}" class="w-9 h-9 object-contain" style="mix-blend-mode:screen;" />`
               : `<span class="text-2xl leading-none">${(gift && gift.icon) || '🎁'}</span>`}
           </div>
         </div>
@@ -14089,29 +14217,30 @@ ${inviteUrl}`);
       const mySeat = room.seats.find(s => s.occupied && s.userId === STATE.user.id);
 
       return `
-        <div class="absolute inset-0 z-40" onclick="STATE.micQueueDrawerOpen=false; render()"></div>
-        <div class="absolute inset-x-0 bottom-0 z-50 rounded-t-3xl bg-[#150e26]/98 backdrop-blur-xl border-t-2 border-amber-300/60 p-4 space-y-3 max-h-[70%] overflow-y-auto shadow-[0_-12px_40px_rgba(0,0,0,0.9)]">
+        <div class="absolute inset-0 z-[55] bg-black/55" onclick="STATE.micQueueDrawerOpen=false; render()"></div>
+        <div class="absolute inset-x-0 bottom-0 z-[60] rounded-t-3xl border-t-2 border-amber-300/75 p-4 space-y-3 max-h-[72%] overflow-y-auto shadow-[0_-14px_42px_rgba(0,0,0,0.92)]" style="background:linear-gradient(180deg,#1e0d3d 0%,#120624 100%);">
+          <div class="w-10 h-1 rounded-full bg-white/25 mx-auto -mt-1 mb-1"></div>
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400/30 to-orange-500/25 border border-amber-300/60 text-amber-200 flex items-center justify-center shadow">
                 <i data-lucide="users" class="w-4 h-4"></i>
               </span>
               <div>
                 <h3 class="text-sm font-black text-amber-200 leading-tight">طلبات المايك (${reqs.length})</h3>
-                <div class="text-[9.5px] ${queueOn ? 'text-emerald-300' : 'text-purple-200/75'} font-bold">
+                <div class="text-[10.5px] ${queueOn ? 'text-emerald-300' : 'text-purple-200/80'} font-bold mt-0.5">
                   ${queueOn ? 'الوضع الحالي: موافقة مطلوبة قبل الصعود' : 'الوضع الحالي: الصعود مفتوح مباشرة'}
                 </div>
               </div>
             </div>
-            <button onclick="STATE.micQueueDrawerOpen=false; render()" class="w-7 h-7 rounded-full bg-white/10 text-purple-100 flex items-center justify-center">
+            <button onclick="STATE.micQueueDrawerOpen=false; render()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-purple-100 flex items-center justify-center transition">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
 
           ${isPriv ? `
-            <button onclick="toggleMicQueueSetting()" class="w-full py-2 px-3 rounded-xl border ${queueOn ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-amber-400/40 bg-amber-500/15 text-amber-200'} text-[11px] font-black flex items-center justify-between">
+            <button onclick="toggleMicQueueSetting()" class="w-full py-2.5 px-3.5 rounded-2xl border ${queueOn ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100' : 'border-amber-400/60 bg-amber-500/20 text-amber-100'} text-xs font-black flex items-center justify-between shadow-inner active:scale-[0.99] transition">
               <span>${queueOn ? '🔒 نظام الموافقة على المايك: مفعّل' : '🔓 نظام الموافقة على المايك: ملغي'}</span>
-              <span class="underline">${queueOn ? 'إلغاء' : 'تفعيل'}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${queueOn ? 'bg-rose-500/85 text-white' : 'bg-emerald-500/85 text-slate-950'}">${queueOn ? 'إلغاء' : 'تفعيل'}</span>
             </button>
           ` : `
             ${mySeat ? `
@@ -15326,6 +15455,7 @@ ${inviteUrl}`);
                     <div class="flex gap-2">
                       <input id="db-new-id" type="text" value="${target.id}" placeholder="الـ ID الجديد..." class="flex-1 bg-[#120624] border border-sky-400/40 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-300" />
                       <button onclick="adminDbChangeId('${target.id}')" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black shrink-0">تغيير ID</button>
+                      ${String(target.id) !== "1" ? `<button onclick="adminDbRevokeId('${target.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shrink-0">سحب ID</button>` : ''}
                     </div>
                   </div>
 
@@ -16839,26 +16969,80 @@ ${inviteUrl}`);
       render();
     }
 
+    function generateUnusedRandomUserId() {
+      const used = new Set();
+      (STATE.usersDb || []).forEach(x => { if (x && x.id) used.add(String(x.id)); });
+      if (STATE.user && STATE.user.id) used.add(String(STATE.user.id));
+      if (STATE.ownerPowers && typeof STATE.ownerPowers === "object") {
+        Object.keys(STATE.ownerPowers).forEach(k => used.add(String(k)));
+      }
+      for (let i = 0; i < 200; i++) {
+        const cand = String(Math.floor(100000 + Math.random() * 8999999));
+        if (!used.has(cand)) return cand;
+      }
+      return String(Date.now()).slice(-7);
+    }
+
+    function _reassignUserIdInternal(userObj, fromId, toId) {
+      if (!userObj) return;
+      const sFrom = String(fromId);
+      const sTo = String(toId);
+      userObj.id = sTo;
+      userObj._metaTs = Date.now();
+      if (STATE.ownerPowers && STATE.ownerPowers[sFrom]) {
+        STATE.ownerPowers[sTo] = { ...STATE.ownerPowers[sFrom], _ts: Date.now() };
+        delete STATE.ownerPowers[sFrom];
+        try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(STATE.ownerPowers)); } catch (e) {}
+      }
+      (STATE.rooms || []).forEach(rm => {
+        (rm.seats || []).forEach(s => { if (s && String(s.userId) === sFrom) s.userId = sTo; });
+      });
+      if (STATE.user && String(STATE.user.id) === sFrom) {
+        STATE.user.id = sTo;
+        if (typeof saveOwnerPersist === "function") saveOwnerPersist();
+        if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
+      }
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.applyRemoteIdChange === "function") {
+        try { window.SAWAD_LIVE.applyRemoteIdChange(sFrom, sTo, userObj); } catch (e) {}
+      }
+    }
+
+    function adminDbRevokeId(oldId) {
+      const sOld = String(oldId || "");
+      if (!sOld || sOld === "1") { showToast("لا يمكن سحب ID المالك الرئيسي (1)", "error"); return; }
+      const u = (STATE.usersDb || []).find(x => String(x.id) === sOld);
+      if (!u) return;
+      const freshId = generateUnusedRandomUserId();
+      _reassignUserIdInternal(u, sOld, freshId);
+      STATE.adminSearchUid = freshId;
+      if (typeof saveUsersDbLocal === "function") saveUsersDbLocal();
+      addLedger("سحب ID", u.name, `ID:${sOld}`, `← ID عشوائي جديد: ${freshId}`);
+      showToast(`🗑️ تم سحب ID:${sOld} من ${u.name} وتحويله تلقائياً إلى ID:${freshId}`, "success");
+      render();
+    }
+
     function adminDbChangeId(oldId) {
+      const sOld = String(oldId || "");
       const inp = document.getElementById("db-new-id");
       const newId = inp ? inp.value.trim() : "";
       if (!newId) { showToast("اكتب الـ ID الجديد أولاً", "error"); return; }
-      if (newId === oldId) { showToast("الـ ID الجديد مطابق للحالي", "info"); return; }
-      if (STATE.usersDb.some(u => u.id === newId)) { showToast("هذا الـ ID مستخدم بالفعل لحساب آخر!", "error"); return; }
-      const u = STATE.usersDb.find(x => x.id === oldId);
+      if (newId === sOld) { showToast("الـ ID الجديد مطابق للحالي", "info"); return; }
+      const u = (STATE.usersDb || []).find(x => String(x.id) === sOld);
       if (!u) return;
-      u.id = newId;
-      if (STATE.user.id === oldId) {
-        STATE.user.id = newId;
-        (STATE.rooms || []).forEach(rm => { (rm.seats || []).forEach(s => { if (s.userId === oldId) s.userId = newId; }); });
-        saveOwnerPersist();
+      const conflict = (STATE.usersDb || []).find(x => String(x.id) === newId && String(x.id) !== sOld);
+      let movedMsg = "";
+      if (conflict) {
+        if (newId === "1") { showToast("لا يمكن سحب ID المالك الرئيسي (1)", "error"); return; }
+        const freeId = generateUnusedRandomUserId();
+        _reassignUserIdInternal(conflict, newId, freeId);
+        addLedger("سحب ونقل ID", conflict.name, `ID:${newId}`, `← ID:${freeId}`);
+        movedMsg = ` (وتم نقل ${conflict.name} إلى ID:${freeId})`;
       }
+      _reassignUserIdInternal(u, sOld, newId);
       STATE.adminSearchUid = newId;
-      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.applyRemoteIdChange === "function") {
-        try { window.SAWAD_LIVE.applyRemoteIdChange(oldId, String(newId), u); } catch (e) {}
-      }
-      addLedger("تغيير ID", u.name, `ID:${oldId}`, `← ID:${newId}`);
-      showToast(`✅ تم تغيير آي دي ${u.name} إلى ID: ${newId}`, "success");
+      if (typeof saveUsersDbLocal === "function") saveUsersDbLocal();
+      addLedger("تغيير ID", u.name, `ID:${sOld}`, `← ID:${newId}`);
+      showToast(`✅ تم تغيير آي دي ${u.name} إلى ID:${newId}${movedMsg}`, "success");
       render();
     }
 
@@ -18894,8 +19078,23 @@ window.SAWAD_FIREBASE_CONFIG = {
         if (ov && typeof openInRoomPrivateMessages === "function" && !window.__activeDmPeerId) {
           try { openInRoomPrivateMessages(); } catch (e) {}
         }
-        if (newTs && Date.now() - newTs < 15000 && !viewingThis && typeof showToast === "function") {
-          showToast(`📩 رسالة خاصة من ${info.fromName || "عضو"}: ${String(info.lastText || "").slice(0, 40)}`, "info");
+        if (newTs && Date.now() - newTs < 15000 && !viewingThis) {
+          const notifBody = `${info.fromName || "عضو"}: ${String(info.lastText || "").slice(0, 60)}`;
+          if (typeof showToast === "function") {
+            showToast(`📩 رسالة جديدة من ${notifBody}`, "gold");
+          }
+          try {
+            const btn = document.getElementById("room-dm-btn");
+            if (btn) {
+              btn.classList.add("animate-bounce");
+              setTimeout(() => btn.classList.remove("animate-bounce"), 1800);
+            }
+          } catch (e) {}
+          try {
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("📩 رسالة جديدة — سواد أونلاين", { body: notifBody });
+            }
+          } catch (e) {}
         }
       };
       try {
