@@ -1421,25 +1421,25 @@
     .mic-speaking-active::after {
       content: "";
       position: absolute;
-      top: -1px;
+      top: 2px;
       left: 50%;
-      width: 66px;
-      height: 66px;
+      width: 60px;
+      height: 60px;
       transform: translateX(-50%) scale(1.0);
       border-radius: 9999px;
       pointer-events: none;
       z-index: 0;
     }
     .mic-speaking-active::before {
-      border: 2.5px solid rgba(52, 211, 153, 0.92);
-      background: radial-gradient(circle, rgba(52,211,153,0.28) 0%, rgba(251,191,36,0.18) 58%, transparent 78%);
-      box-shadow: 0 0 18px rgba(52,211,153,0.85), 0 0 34px rgba(251,191,36,0.55);
-      animation: sawadSpeakRing 1.25s ease-out infinite;
+      border: 1.8px solid rgba(52, 211, 153, 0.88);
+      background: radial-gradient(circle, rgba(52,211,153,0.16) 0%, transparent 70%);
+      box-shadow: 0 0 10px rgba(52,211,153,0.55);
+      animation: sawadSpeakRing 1.15s ease-out infinite;
     }
     .mic-speaking-active::after {
-      border: 2px solid rgba(251, 191, 36, 0.85);
-      box-shadow: 0 0 16px rgba(251,191,36,0.65);
-      animation: sawadSpeakRingOuter 1.25s ease-out 0.42s infinite;
+      border: 1.4px solid rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 8px rgba(251,191,36,0.42);
+      animation: sawadSpeakRingOuter 1.15s ease-out 0.38s infinite;
     }
     @keyframes minRoomSpin {
       from { transform: rotate(0deg); }
@@ -1454,14 +1454,14 @@
       will-change: transform;
     }
     @keyframes sawadSpeakRing {
-      0%   { transform: translateX(-50%) scale(1.04); opacity: 0.95; }
-      65%  { transform: translateX(-50%) scale(1.48); opacity: 0.48; }
-      100% { transform: translateX(-50%) scale(1.72); opacity: 0; }
+      0%   { transform: translateX(-50%) scale(1.02); opacity: 0.9; }
+      70%  { transform: translateX(-50%) scale(1.22); opacity: 0.4; }
+      100% { transform: translateX(-50%) scale(1.32); opacity: 0; }
     }
     @keyframes sawadSpeakRingOuter {
-      0%   { transform: translateX(-50%) scale(1.12); opacity: 0.85; }
-      65%  { transform: translateX(-50%) scale(1.64); opacity: 0.35; }
-      100% { transform: translateX(-50%) scale(1.92); opacity: 0; }
+      0%   { transform: translateX(-50%) scale(1.05); opacity: 0.78; }
+      70%  { transform: translateX(-50%) scale(1.3); opacity: 0.28; }
+      100% { transform: translateX(-50%) scale(1.4); opacity: 0; }
     }
   </style>
   <!-- Splash screen disabled per user request so refresh opens instantly -->
@@ -2671,9 +2671,9 @@
       if (btn) btn.textContent = v.muted ? "🔇 تشغيل الصوت" : "🔊 كتم";
     }
 
-    function playPersistentRoomVideo({ src, poster, label, icon, borderColor = "#fbbf24", fallbackMs = 18000, isFullScreen = false, userName = "", subLabel = "", hideProgress = false }) {
+    function playPersistentRoomVideo({ src, poster, label, icon, borderColor = "#fbbf24", fallbackMs = 18000, isFullScreen = false, userName = "", subLabel = "", hideProgress = false, forceShow = false }) {
       closePersistentVideo();
-      if (!hideProgress && (typeof STATE === "undefined" || !STATE.activeRoomId)) return;
+      if (!hideProgress && !forceShow && (typeof STATE === "undefined" || !STATE.activeRoomId)) return;
       const host = document.createElement("div");
       host.id = "persistent-video-stage";
       // Entrance videos blend seamlessly across the lower 68% of the screen (clear, bright dragon with soft top edge)
@@ -2857,21 +2857,78 @@
       }
     }
 
-    function triggerEntranceEffect(car) {
+    function broadcastRoomEntrance(roomId, car) {
+      if (!roomId || !car || !car.id) return;
+      try {
+        if (!window.SAWAD_LIVE || !window.SAWAD_LIVE.db) return;
+        const myId = String((STATE.user && STATE.user.id) || "");
+        const payload = {
+          id: "entfx_" + Date.now() + "_" + myId,
+          userId: myId,
+          userName: (STATE.user && STATE.user.name) || "عضو",
+          vipLabel: (STATE.user && STATE.user.vipLabel) || "VIP0",
+          carId: String(car.id),
+          ts: Date.now()
+        };
+        window.SAWAD_LIVE.db.ref(`rooms/${roomId}/events/entrance`).set(payload).catch(() => {});
+      } catch (e) {}
+    }
+
+    function bindRoomEntranceListener(roomId) {
+      if (!roomId) return;
+      try {
+        if (!window.SAWAD_LIVE || !window.SAWAD_LIVE.db) return;
+        if (window.__sawadEntBoundRoom === String(roomId)) return;
+        if (window.__sawadEntBoundRef) {
+          try { window.__sawadEntBoundRef.off(); } catch (e) {}
+        }
+        window.__sawadEntBoundRoom = String(roomId);
+        window.__sawadSeenEntIds = window.__sawadSeenEntIds || new Set();
+        const ref = window.SAWAD_LIVE.db.ref(`rooms/${roomId}/events/entrance`);
+        window.__sawadEntBoundRef = ref;
+        ref.on("value", (snap) => {
+          const ev = snap && snap.val();
+          if (!ev || !ev.id || !ev.carId) return;
+          if (window.__sawadSeenEntIds.has(ev.id)) return;
+          window.__sawadSeenEntIds.add(ev.id);
+          // Skip stale events (> 15s old) or my own local event
+          if ((Date.now() - Number(ev.ts || 0)) > 15000) return;
+          if (String(ev.userId || "") === String((STATE.user && STATE.user.id) || "")) return;
+          if (String(STATE.activeRoomId || "") !== String(roomId)) return;
+          const car = (STATE.storeItems || []).find(i => String(i.id) === String(ev.carId));
+          if (car) {
+            triggerEntranceEffect(car, {
+              userName: ev.userName || "عضو",
+              vipLabel: ev.vipLabel || "VIP0",
+              skipBroadcast: true
+            });
+          }
+        });
+      } catch (e) {}
+    }
+
+    function triggerEntranceEffect(car, opts) {
       if (!car) return;
+      opts = opts || {};
+      const actorName = opts.userName || (STATE.user && STATE.user.name) || "عضو";
+      const actorVip = opts.vipLabel || (STATE.user && STATE.user.vipLabel) || "VIP0";
+      const subText = opts.isProfileVisit
+        ? `دخولية ${actorName} • ${actorVip}`
+        : `دخل الغرفة بـ ${car.name} • ${actorVip}`;
       clearTimeout(window.__entranceTimer);
       if (car.isVideo && car.videoKey && ASSETS[car.videoKey]) {
         STATE.activeEntranceEffect = null;
         playPersistentRoomVideo({
           src: ASSETS[car.videoKey],
           poster: (car.imgKey && ASSETS[car.imgKey]) ? ASSETS[car.imgKey] : "",
-          label: `${STATE.user.name} دخل الغرفة بـ ${car.name}`,
-          userName: STATE.user.name,
-          subLabel: `دخل الغرفة بـ ${car.name} • ${STATE.user.vipLabel}`,
+          label: `${actorName} — ${car.name}`,
+          userName: actorName,
+          subLabel: subText,
           icon: car.icon || "👑",
           borderColor: "#f59e0b",
           fallbackMs: 22000,
-          isFullScreen: true
+          isFullScreen: true,
+          forceShow: !!opts.forceShow
         });
         return;
       }
@@ -2883,9 +2940,10 @@
         img,
         kind,
         icon: car.icon || "🐉",
-        title: `دخول ${STATE.user.vipLabel} الملكي`,
-        sub: `${STATE.user.name} دخل الغرفة بـ ${car.name}`
+        title: `دخول ${actorVip} الملكي`,
+        sub: `${actorName} — ${car.name}`
       };
+      if (typeof render === "function") render();
       const durMs = kind === "dragon" ? 10000 : 4800;
       window.__entranceTimer = setTimeout(() => {
         STATE.activeEntranceEffect = null;
@@ -4301,6 +4359,30 @@
       } catch (e) {}
       if (typeof closeModal === "function") closeModal();
       render();
+      // Play target user's equipped entrance ONCE per session when visiting their profile
+      try {
+        window.__playedProfileEntrances = window.__playedProfileEntrances || new Set();
+        if (!window.__playedProfileEntrances.has(targetId)) {
+          const isMeProf = String((STATE.user && STATE.user.id) || "") === targetId;
+          const dbTarget = (STATE.usersDb || []).find(u => String(u.id) === targetId) || {};
+          const eqCarId = isMeProf ? (STATE.user && STATE.user.equippedCarId) : (dbTarget.equippedCarId || "");
+          const targetCar = eqCarId ? (STATE.storeItems || []).find(i => String(i.id) === String(eqCarId)) : null;
+          if (targetCar && typeof triggerEntranceEffect === "function") {
+            window.__playedProfileEntrances.add(targetId);
+            setTimeout(() => {
+              if (STATE.userSubPage === "public_profile" && String(STATE.viewingPublicUserId) === targetId) {
+                triggerEntranceEffect(targetCar, {
+                  userName: (isMeProf ? STATE.user.name : dbTarget.name) || "عضو",
+                  vipLabel: (isMeProf ? STATE.user.vipLabel : dbTarget.vipLabel) || "VIP0",
+                  forceShow: true,
+                  isProfileVisit: true,
+                  skipBroadcast: true
+                });
+              }
+            }, 220);
+          }
+        }
+      } catch (e) {}
     }
 
     function openMyRoomOrCreate() {
@@ -6108,7 +6190,7 @@
             <div class="divide-y divide-white/[0.04] px-3 pt-1">
               ${!q ? `
                 <!-- 1. Official Notice -->
-                <div onclick="${latestInbox ? `openInboxMsg('${latestInbox.id}')` : `openModal('🔔 إعلان رسمي', '<div class=\'text-xs text-purple-100 leading-relaxed\'>أهلاً بك في سواد أونلاين! هنا تظهر جميع الإعلانات الرسمية والتحديثات الخاصة بحسابك.</div>')`}" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
+                <div onclick="openSystemInboxChat('');" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="relative shrink-0">
                       <div class="w-12 h-12 rounded-full bg-purple-700/45 border border-purple-400/35 flex items-center justify-center text-2xl shadow-[0_0_16px_rgba(168,85,247,0.3)]">🔔</div>
@@ -6126,7 +6208,7 @@
                 </div>
 
                 <!-- 2. Rewards Assistant -->
-                <div onclick="openWalletModal()" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
+                <div onclick="openAssistantChat('reward')" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500/40 to-fuchsia-600/40 border border-amber-300/40 flex items-center justify-center text-2xl shrink-0">🎁</div>
                     <div class="min-w-0">
@@ -6141,7 +6223,7 @@
                 </div>
 
                 <!-- 3. Recharge Assistant -->
-                <div onclick="openWalletModal()" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
+                <div onclick="openAssistantChat(\'helper\')" class="cursor-pointer py-3 px-1 flex items-center justify-between gap-3 active:bg-white/5 rounded-2xl transition">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500/45 to-amber-500/35 border border-purple-300/40 flex items-center justify-center text-2xl shrink-0">🦁</div>
                     <div class="min-w-0">
@@ -6316,7 +6398,7 @@
         <div style="width:100%;max-width:430px;height:78dvh;display:flex;flex-direction:column;border-radius:26px 26px 0 0;overflow:hidden;border-top:1.5px solid rgba(251,191,36,0.45);background:linear-gradient(180deg,#1f0d3d 0%,#120726 100%);box-shadow:0 -18px 48px rgba(0,0,0,0.85);">
           <div class="px-3.5 py-3 border-b border-white/10 bg-white/[0.04] flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button onclick="closeSystemChatOverlay(); if(typeof openDmBottomSheet==='function' && STATE.activeRoomId) openDmBottomSheet();" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black flex items-center justify-center shrink-0">→</button>
+              <button onclick="closeSystemChatOverlay(); if(typeof openInRoomPrivateMessages==='function' && STATE.activeRoomId) openInRoomPrivateMessages();" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black flex items-center justify-center shrink-0">→</button>
               <div class="w-9 h-9 rounded-full bg-purple-700/60 border border-amber-300/60 flex items-center justify-center text-lg shrink-0">🔔</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -6363,7 +6445,7 @@
         <div style="width:100%;max-width:430px;height:68dvh;display:flex;flex-direction:column;border-radius:26px 26px 0 0;overflow:hidden;border-top:1.5px solid rgba(251,191,36,0.45);background:linear-gradient(180deg,#1f0d3d 0%,#120726 100%);box-shadow:0 -18px 48px rgba(0,0,0,0.85);">
           <div class="px-3.5 py-3 border-b border-white/10 bg-white/[0.04] flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button onclick="closeSystemChatOverlay(); if(typeof openDmBottomSheet==='function' && STATE.activeRoomId) openDmBottomSheet();" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black flex items-center justify-center shrink-0">→</button>
+              <button onclick="closeSystemChatOverlay(); if(typeof openInRoomPrivateMessages==='function' && STATE.activeRoomId) openInRoomPrivateMessages();" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-black flex items-center justify-center shrink-0">→</button>
               <div class="w-9 h-9 rounded-full bg-amber-500/30 border border-amber-300/60 flex items-center justify-center text-lg shrink-0">${icon}</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -9884,7 +9966,7 @@ ${inviteUrl}`);
                       ${_sysUnread > 0 ? `<span class="px-1.5 py-[1px] rounded-full bg-amber-300 text-slate-950 text-[9px] font-black">${_sysUnread} غير مقروءة</span>` : `<span class="text-[9px] text-white/45">داخل الروم</span>`}
                     </div>
                     <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] divide-y divide-white/[0.05] overflow-hidden">
-                      <div onclick="closeDmBottomSheet(); ${_latestSys ? `openInboxMsg('${_latestSys.id}')` : `openModal('🔔 إعلان رسمي', '<div class=\'text-xs text-purple-100 leading-relaxed\'>أهلاً بك في سواد أونلاين! هنا تظهر جميع الإعلانات الرسمية والتحديثات الخاصة بحسابك.</div>')`}" class="cursor-pointer py-2.5 px-3 flex items-center justify-between gap-2.5 active:bg-white/10 transition">
+                      <div onclick="closeDmBottomSheet(); openSystemInboxChat('');" class="cursor-pointer py-2.5 px-3 flex items-center justify-between gap-2.5 active:bg-white/10 transition">
                         <div class="flex items-center gap-2.5 min-w-0">
                           <div class="relative shrink-0">
                             <div class="w-10 h-10 rounded-full bg-purple-700/50 border border-purple-300/40 flex items-center justify-center text-lg">🔔</div>
@@ -10329,12 +10411,49 @@ ${inviteUrl}`);
             </div>
           </div>
 
-          <!-- Floating Rocket & Activity Center Buttons -->
-          <div class="absolute bottom-[104px] left-2.5 z-20 flex flex-col items-center gap-3">
-            <button onclick="STATE.rocketOpen=true; STATE.activityCenterOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; render()" class="flex flex-col items-center group active:scale-95 transition" title="الصاروخ - الجائزة الكبرى">
-              <div class="relative w-[54px] h-[54px] rounded-full bg-gradient-to-br from-amber-500/25 via-orange-600/20 to-purple-900/55 border-[1.5px] border-amber-300/75 shadow-[0_4px_18px_rgba(251,191,36,0.55),inset_0_1px_4px_rgba(255,247,214,0.35)] flex items-center justify-center group-hover:scale-110 transition">
+          <!-- Royal Floating Side Dock: PK + Rocket + Games -->
+          <div class="absolute bottom-[104px] left-2 z-20 flex flex-col items-center gap-2.5">
+            ${(() => {
+              const _occ = (room.seats || []).filter(s => s && s.occupied);
+              const _pA = _occ[0] || { name: "أزرق", avatar: "" };
+              const _pB = _occ[1] || { name: "أحمر", avatar: "" };
+              const _scA = Number((STATE.user && STATE.user.pkScoreA) || 0);
+              const _scB = Number((STATE.user && STATE.user.pkScoreB) || 0);
+              const _tot = Math.max(1, _scA + _scB);
+              const _pctA = Math.max(15, Math.min(85, Math.round((_scA / _tot) * 100)));
+              const _miniCard = STATE.user.pkActive ? `
+                <div class="absolute left-[54px] top-0.5 flex items-center gap-1 px-2 py-1 rounded-2xl border border-rose-300/60 shadow-[0_6px_22px_rgba(0,0,0,0.65)] pointer-events-none" style="background:linear-gradient(90deg,rgba(14,116,144,0.88) 0%,rgba(30,10,56,0.92) 50%,rgba(190,18,60,0.88) 100%);min-width:118px;">
+                  <div class="w-7 h-7 rounded-full overflow-hidden border-[1.5px] border-sky-300 bg-[#0d1f3a] flex items-center justify-center text-[10px] font-black text-sky-100 shrink-0">
+                    ${_pA.avatar ? `<img src="${_pA.avatar}" class="w-full h-full object-cover" />` : String(_pA.name || "أ").charAt(0)}
+                  </div>
+                  <div class="flex-1 min-w-0 flex flex-col items-center">
+                    <span class="text-[8.5px] font-black italic text-amber-200 leading-none">VS</span>
+                    <div class="w-full h-1 rounded-full bg-rose-500/80 overflow-hidden mt-1">
+                      <div class="h-full bg-sky-300" style="width:${_pctA}%;"></div>
+                    </div>
+                  </div>
+                  <div class="w-7 h-7 rounded-full overflow-hidden border-[1.5px] border-rose-300 bg-[#3a0d1f] flex items-center justify-center text-[10px] font-black text-rose-100 shrink-0">
+                    ${_pB.avatar ? `<img src="${_pB.avatar}" class="w-full h-full object-cover" />` : String(_pB.name || "ب").charAt(0)}
+                  </div>
+                </div>
+              ` : "";
+              return `
+                <div class="relative flex flex-col items-center">
+                  ${_miniCard}
+                  <button onclick="STATE.user.pkActive=!STATE.user.pkActive; render()" title="تحدي PK" class="flex flex-col items-center active:scale-95 transition">
+                    <div class="relative w-[48px] h-[48px] rounded-full border-[1.5px] ${STATE.user.pkActive ? 'border-amber-300 shadow-[0_0_20px_rgba(244,63,94,0.85)]' : 'border-rose-300/75 shadow-[0_4px_16px_rgba(244,63,94,0.55)]'} flex items-center justify-center overflow-hidden" style="background:linear-gradient(135deg,rgba(14,165,233,0.92) 0%,rgba(59,7,100,0.95) 50%,rgba(225,29,72,0.92) 100%);">
+                      <span class="relative text-[15px] font-black italic tracking-tighter text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">PK</span>
+                    </div>
+                    <span class="-mt-1.5 px-2 py-[1px] rounded-full border ${STATE.user.pkActive ? 'bg-rose-500 border-amber-200 text-white' : 'bg-[#1e0a3c]/95 border-rose-300/70 text-rose-100'} text-[9px] font-black shadow">${STATE.user.pkActive ? 'مباشر' : 'PK'}</span>
+                  </button>
+                </div>
+              `;
+            })()}
+
+            <button onclick="STATE.rocketOpen=true; STATE.activityCenterOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; render()" class="flex flex-col items-center active:scale-95 transition">
+              <div class="relative w-[52px] h-[52px] rounded-full bg-gradient-to-br from-amber-500/30 via-orange-600/25 to-purple-900/65 border-[1.5px] border-amber-300/80 shadow-[0_4px_18px_rgba(251,191,36,0.55),inset_0_1px_8px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-visible">
                 <div class="absolute inset-0.5 rounded-full bg-amber-400/25 blur-md animate-pulse pointer-events-none"></div>
-                <svg viewBox="0 0 64 64" class="relative w-11 h-11 rocket-float drop-shadow-[0_2px_10px_rgba(251,191,36,0.95)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg viewBox="0 0 64 64" class="relative w-10 h-10 rocket-float drop-shadow-[0_2px_10px_rgba(251,191,36,0.95)]" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <defs>
                     <linearGradient id="sawadRkBody" x1="16" y1="6" x2="48" y2="48" gradientUnits="userSpaceOnUse">
                       <stop stop-color="#FFF7D6"/>
@@ -10362,13 +10481,18 @@ ${inviteUrl}`);
                   <rect x="26" y="42" width="12" height="3.2" rx="1.6" fill="#92400E"/>
                 </svg>
               </div>
-              <span class="-mt-1.5 px-2.5 py-[1.5px] rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 border border-amber-100/90 text-[9.5px] font-black text-slate-950 shadow-[0_2px_10px_rgba(245,158,11,0.7)]">LV.${STATE.rocketLevel}</span>
+              <span class="-mt-1.5 px-2.5 py-[1px] rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 border border-amber-100/90 text-[9px] font-black text-slate-950 shadow-[0_2px_10px_rgba(245,158,11,0.75)]">LV.${STATE.rocketLevel}</span>
             </button>
-            <button onclick="STATE.activityCenterOpen=true; STATE.rocketOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; STATE.activeGame=null; render()" class="flex flex-col items-center group active:scale-95 transition" title="مركز النشاط والألعاب">
-              <div class="relative w-[50px] h-[50px] rounded-full bg-gradient-to-br from-fuchsia-600/80 via-purple-700/85 to-indigo-900/90 border-[1.5px] border-purple-200/85 shadow-[0_4px_18px_rgba(168,85,247,0.65),inset_0_1px_4px_rgba(255,255,255,0.3)] flex items-center justify-center group-hover:scale-110 transition">
-                <span class="text-[22px] leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">🎮</span>
+
+            <button onclick="STATE.activityCenterOpen=true; STATE.rocketOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; STATE.activeGame=null; render()" class="flex flex-col items-center active:scale-95 transition">
+              <div class="relative w-[48px] h-[48px] rounded-full bg-gradient-to-br from-fuchsia-600/85 via-purple-700/90 to-indigo-900/95 border-[1.5px] border-purple-200/85 shadow-[0_4px_18px_rgba(168,85,247,0.65),inset_0_1px_6px_rgba(255,255,255,0.22)] flex items-center justify-center">
+                <svg viewBox="0 0 24 24" class="w-6 h-6 text-amber-100 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/>
+                  <line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/>
+                  <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
+                </svg>
               </div>
-              <span class="-mt-1 px-2.5 py-[1.5px] rounded-full bg-[#1e0a3c]/95 border border-purple-300/75 text-[9.5px] font-black text-purple-100 shadow-[0_2px_8px_rgba(88,28,135,0.7)]">الألعاب</span>
+              <span class="-mt-1.5 px-2.5 py-[1px] rounded-full bg-[#1e0a3c]/95 border border-purple-300/75 text-[9px] font-black text-purple-100 shadow-[0_2px_8px_rgba(88,28,135,0.7)]">الألعاب</span>
             </button>
           </div>
 
@@ -18467,9 +18591,17 @@ ${inviteUrl}`);
           } catch(e) {}
         }
       }, 0);
+      setTimeout(() => {
+        if (typeof bindRoomEntranceListener === "function") bindRoomEntranceListener(rm.id);
+      }, 200);
       if (!opts.isRestore && _eqCarToPlay && typeof triggerEntranceEffect === "function") {
         setTimeout(() => {
-          try { if (STATE.activeRoomId === rm.id) triggerEntranceEffect(_eqCarToPlay); } catch (e) { console.error("entrance error:", e); }
+          try {
+            if (STATE.activeRoomId === rm.id) {
+              triggerEntranceEffect(_eqCarToPlay, { skipBroadcast: true });
+              if (typeof broadcastRoomEntrance === "function") broadcastRoomEntrance(rm.id, _eqCarToPlay);
+            }
+          } catch (e) { console.error("entrance error:", e); }
         }, 160);
       }
     } catch (err) {
@@ -18999,7 +19131,10 @@ window.SAWAD_FIREBASE_CONFIG = {
               for (let i = 0; i < mon.data.length; i++) sum += mon.data[i];
               const avg = sum / mon.data.length;
               const isMutedMe = (k === myUid() && typeof STATE !== "undefined" && STATE.user && STATE.user.isMicMuted);
-              const speaking = !isMutedMe && avg > 16;
+              const _activeRm = (typeof STATE !== "undefined" && STATE.activeRoomId && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => r.id === STATE.activeRoomId) : null;
+              const _seatObj = (_activeRm && Array.isArray(_activeRm.seats)) ? _activeRm.seats.find(s => s && s.occupied && String(s.userId) === String(k)) : null;
+              const isSeatMuted = isMutedMe || !!(_seatObj && _seatObj.muted);
+              const speaking = !isSeatMuted && avg > 16;
               document.querySelectorAll(`[data-seat-uid="${k}"]`).forEach(el => {
                 if (speaking) el.classList.add("mic-speaking-active");
                 else el.classList.remove("mic-speaking-active");
@@ -20455,7 +20590,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   }
 </style>
 
-<input id="sawad-mp3-file-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple style="display:none;" />
+<input id="sawad-mp3-file-input" type="file" accept="*/*" multiple style="display:none;" />
 <audio id="sawad-mp3-audio" preload="metadata" playsinline></audio>
 
 <div id="sawad-mp3-mini" dir="rtl" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:99400;max-width:92vw;">
@@ -20481,7 +20616,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" onclick="window.sawadMp3PickFiles()" style="padding:6px 11px;border-radius:9999px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-size:10.5px;font-weight:900;border:none;box-shadow:0 3px 12px rgba(236,72,153,0.45);cursor:pointer;">+ إضافة أغاني</button>
+        <button type="button" onclick="window.sawadMp3PickFiles()" style="padding:6px 11px;border-radius:9999px;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-size:10.5px;font-weight:900;border:none;box-shadow:0 3px 12px rgba(236,72,153,0.45);cursor:pointer;">📁 ملفات الموسيقى</button>
         <button type="button" onclick="window.closeSawadMp3Player()" style="width:30px;height:30px;border-radius:9999px;background:rgba(255,255,255,0.1);color:#fff;font-size:15px;font-weight:800;border:1px solid rgba(255,255,255,0.18);cursor:pointer;">✕</button>
       </div>
     </div>
