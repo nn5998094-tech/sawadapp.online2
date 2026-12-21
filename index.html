@@ -3263,16 +3263,27 @@
 
         try {
           const cred = await firebase.auth().signInWithPopup(provider);
-          if (cred && cred.user) await _finishGoogleFirebaseUser(cred.user);
+          if (cred && cred.user) {
+            await _finishGoogleFirebaseUser(cred.user);
+            return;
+          }
         } catch (popErr) {
           const code = String((popErr && popErr.code) || "");
           if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) {
             return;
           }
-          if (code.includes("popup-blocked") || code.includes("operation-not-supported") || code.includes("web-storage-unsupported") || code.includes("internal-error")) {
+          // On cross-origin hosts like github.io, signInWithRedirect loses the token in modern Chrome/Safari
+          const host = String((window.location && window.location.hostname) || "").toLowerCase();
+          const authHost = String((window.SAWAD_FIREBASE_CONFIG && window.SAWAD_FIREBASE_CONFIG.authDomain) || "").toLowerCase();
+          const isSameAuthOrigin = !authHost || host === authHost || host.endsWith(".web.app") || host.endsWith(".firebaseapp.com");
+          if (isSameAuthOrigin && (code.includes("popup-blocked") || code.includes("operation-not-supported") || code.includes("web-storage-unsupported"))) {
             showToast("جاري تحويلك لاختيار حساب Google...", "info");
             try { localStorage.setItem("sawad_google_redirect_pending", "1"); } catch (e) {}
             await firebase.auth().signInWithRedirect(provider);
+            return;
+          }
+          if (!isSameAuthOrigin && (code.includes("popup-blocked") || code.includes("operation-not-supported") || code.includes("web-storage-unsupported"))) {
+            showToast("افتح الموقع من متصفح Chrome خارج واتساب أو استخدم «دخول بكلمة مرور»", "error");
             return;
           }
           throw popErr;
