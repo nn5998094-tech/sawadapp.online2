@@ -4,7 +4,7 @@
   "description": "منصة الغرف الصوتية والوكالات والـ VIP",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#100622",
   "theme_color": "#100622",
