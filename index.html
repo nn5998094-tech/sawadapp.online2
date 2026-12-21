@@ -3198,56 +3198,125 @@
       render();
     }
 
+    function _ensureFirebaseAuthReady() {
+      if (!window.firebase || !firebase.auth) return false;
+      try {
+        if (!(firebase.apps && firebase.apps.length)) {
+          if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.init === "function") {
+            try { window.SAWAD_LIVE.init(); } catch (e) {}
+          }
+        }
+        if (!(firebase.apps && firebase.apps.length) && window.SAWAD_FIREBASE_CONFIG && window.SAWAD_FIREBASE_CONFIG.apiKey) {
+          firebase.initializeApp(window.SAWAD_FIREBASE_CONFIG);
+        }
+        return !!(firebase.apps && firebase.apps.length);
+      } catch (e) {
+        return !!(firebase.apps && firebase.apps.length);
+      }
+    }
+
+    function _formatGoogleAuthError(err) {
+      const code = String((err && err.code) || "");
+      const host = String((window.location && window.location.hostname) || "");
+      if (code.includes("unauthorized-domain")) {
+        return `الدومين (${host || "الحالي"}) غير مضاف في Authorized domains داخل Firebase Authentication`;
+      }
+      if (code.includes("operation-not-allowed")) {
+        return "تسجيل الدخول بـ Google غير مفعّل داخل Firebase → Authentication → Sign-in method";
+      }
+      if (code.includes("disallowed-useragent") || code.includes("web-storage-unsupported")) {
+        return "افتح الموقع في متصفح Chrome أو Safari خارج التطبيق لتسجيل الدخول بـ Google";
+      }
+      if (code.includes("network-request-failed")) {
+        return "تأكد من الاتصال بالإنترنت وحاول مرة أخرى";
+      }
+      if (code.includes("invalid-api-key") || code.includes("configuration-not-found")) {
+        return `خطأ في إعدادات Firebase Auth (${code})`;
+      }
+      return code ? `تعذر الدخول بـ Google (${code})` : "تعذر تسجيل الدخول بـ Google — حاول مرة أخرى";
+    }
+
     async function signInWithGoogleReal() {
       try {
-        if (!window.firebase || !firebase.auth) {
-          showToast("جاري تحميل خدمة تسجيل الدخول بـ Google، جرب مرة ثانية بعد لحظة", "info");
+        if (!_ensureFirebaseAuthReady()) {
+          showToast("جاري تحميل خدمة Google، تأكد من الإنترنت وجرب بعد لحظة", "error");
           return;
         }
-        if (!(firebase.apps && firebase.apps.length) && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.init === "function") {
-          try { window.SAWAD_LIVE.init(); } catch (e) {}
-        }
+        try {
+          if (firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.LOCAL) {
+            await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+          }
+        } catch (e) {}
+
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.addScope("email");
         provider.addScope("profile");
         provider.setCustomParameters({ prompt: "select_account" });
+
+        // Detect in-app WebView or mobile Safari where popups often fail
+        const ua = String(navigator.userAgent || "");
+        const isInAppOrIOS = /FBAN|FBAV|Instagram|Line|Twitter|WhatsApp|Snapchat/i.test(ua);
+        if (isInAppOrIOS) {
+          showToast("افتح الموقع من متصفح Chrome أو Safari لتسجيل الدخول بـ Google", "info");
+          return;
+        }
+
         try {
           const cred = await firebase.auth().signInWithPopup(provider);
           if (cred && cred.user) await _finishGoogleFirebaseUser(cred.user);
         } catch (popErr) {
           const code = String((popErr && popErr.code) || "");
-          // Fallback to redirect on mobile browsers/WebViews where popup is blocked or unsupported
-          if (code.includes("popup-blocked") || code.includes("operation-not-supported") || code.includes("web-storage-unsupported")) {
-            showToast("جاري فتح اختيار حساب Google...", "info");
-            await firebase.auth().signInWithRedirect(provider);
+          if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) {
             return;
           }
-          if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request")) {
+          if (code.includes("popup-blocked") || code.includes("operation-not-supported") || code.includes("web-storage-unsupported") || code.includes("internal-error")) {
+            showToast("جاري تحويلك لاختيار حساب Google...", "info");
+            try { localStorage.setItem("sawad_google_redirect_pending", "1"); } catch (e) {}
+            await firebase.auth().signInWithRedirect(provider);
             return;
           }
           throw popErr;
         }
       } catch (err) {
         console.warn("Google Sign-In error:", err);
-        const msg = String((err && err.code) || "");
-        if (msg.includes("unauthorized-domain")) {
-          showToast("أضف دومين الموقع داخل Authorized domains في Firebase Authentication", "error");
-        } else {
-          showToast("تعذر تسجيل الدخول بـ Google — تأكد من تفعيل Google في Firebase Authentication", "error");
-        }
+        showToast(_formatGoogleAuthError(err), "error");
       }
     }
 
-    // Complete Google Sign-In redirect automatically when returning on mobile browsers
-    setTimeout(() => {
-      try {
-        if (window.firebase && firebase.auth && firebase.apps && firebase.apps.length) {
-          firebase.auth().getRedirectResult().then(res => {
-            if (res && res.user) _finishGoogleFirebaseUser(res.user);
-          }).catch(() => {});
+    // Reliably complete Google Sign-In redirect when returning on mobile browsers
+    (function initGoogleRedirectCatcher() {
+      let tries = 0;
+      const checkRedirect = () => {
+        tries++;
+        if (!_ensureFirebaseAuthReady()) {
+          if (tries < 15) setTimeout(checkRedirect, 350);
+          return;
         }
-      } catch (e) {}
-    }, 900);
+        try {
+          firebase.auth().getRedirectResult().then(res => {
+            try { localStorage.removeItem("sawad_google_redirect_pending"); } catch (e) {}
+            if (res && res.user) _finishGoogleFirebaseUser(res.user);
+          }).catch(err => {
+            try { localStorage.removeItem("sawad_google_redirect_pending"); } catch (e) {}
+            if (err && err.code) {
+              console.warn("Google Redirect error:", err);
+              showToast(_formatGoogleAuthError(err), "error");
+            }
+          });
+        } catch (e) {}
+        try {
+          firebase.auth().onAuthStateChanged(fbUser => {
+            if (!fbUser) return;
+            const pending = localStorage.getItem("sawad_google_redirect_pending") === "1";
+            if (pending || !STATE.isRegistered) {
+              try { localStorage.removeItem("sawad_google_redirect_pending"); } catch (e) {}
+              _finishGoogleFirebaseUser(fbUser);
+            }
+          });
+        } catch (e) {}
+      };
+      setTimeout(checkRedirect, 250);
+    })();
 
     function switchAuthTab(tab) {
       STATE.authTab = tab;
@@ -18408,25 +18477,32 @@ window.SAWAD_FIREBASE_CONFIG = {
   function attachLocalAudioToPeer(pc) {
     if (!pc || pc.signalingState === "closed") return;
     const track = (localStream && localStream.getAudioTracks) ? localStream.getAudioTracks().find(t => t.readyState === "live") : null;
-    if (!track) return;
     try {
-      const senders = pc.getSenders ? pc.getSenders() : [];
-      const audioSender = senders.find(s => (s.track && s.track.kind === "audio") || (!s.track && s.dtmf));
-      if (audioSender) {
-        if (audioSender.track !== track) {
-          audioSender.replaceTrack(track).catch(() => {});
+      const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
+      const audioTx = transceivers.find(tx =>
+        (tx.receiver && tx.receiver.track && tx.receiver.track.kind === "audio") ||
+        (tx.sender && tx.sender.track && tx.sender.track.kind === "audio")
+      );
+      if (audioTx) {
+        if (audioTx.direction !== "sendrecv") {
+          try { audioTx.direction = "sendrecv"; } catch (e) {}
+        }
+        if (track && audioTx.sender && audioTx.sender.track !== track) {
+          audioTx.sender.replaceTrack(track).catch(() => {});
         }
         return;
       }
-      const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
-      const audioTx = transceivers.find(tx => tx.receiver && tx.receiver.track && tx.receiver.track.kind === "audio");
-      if (audioTx && audioTx.sender) {
-        if (audioTx.direction === "recvonly") audioTx.direction = "sendrecv";
-        else if (audioTx.direction === "inactive") audioTx.direction = "sendonly";
-        audioTx.sender.replaceTrack(track).catch(() => {});
-        return;
+      if (track) {
+        const senders = pc.getSenders ? pc.getSenders() : [];
+        const audioSender = senders.find(s => s.track && s.track.kind === "audio");
+        if (audioSender) {
+          if (audioSender.track !== track) audioSender.replaceTrack(track).catch(() => {});
+          return;
+        }
+        pc.addTrack(track, localStream);
+      } else {
+        pc.addTransceiver("audio", { direction: "sendrecv" });
       }
-      pc.addTrack(track, localStream);
     } catch (e) {}
   }
   let speakAudioCtx = null;
@@ -18629,7 +18705,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     if (localStream && localStream.getAudioTracks().some(t => t.readyState === "live")) {
       attachLocalAudioToPeer(pc);
     } else {
-      try { pc.addTransceiver("audio", { direction: "recvonly" }); } catch (e) {}
+      try { pc.addTransceiver("audio", { direction: "sendrecv" }); } catch (e) {}
     }
 
     pc.onicecandidate = ev => {
@@ -19511,8 +19587,24 @@ window.SAWAD_FIREBASE_CONFIG = {
       presenceHeartbeat = setInterval(() => {
         if (activeLiveRoomId === roomId && LIVE.connected) {
           LIVE.writeMyPresence(roomId);
+          // Voice watchdog: reconnect any online peer missing/failed & keep live mic track bound
+          const curPres = LIVE.presence[roomId] || {};
+          Object.keys(curPres).forEach(otherId => {
+            if (!otherId || otherId === uid) return;
+            const pc = peers[otherId];
+            if (!pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed") {
+              if (pc) closePeer(otherId);
+              getOrCreatePeer(roomId, otherId, String(uid) < String(otherId));
+            } else {
+              attachLocalAudioToPeer(pc);
+            }
+          });
+          // Re-ensure remote audio elements aren't paused by mobile OS
+          Object.values(remoteAudioEls).forEach(el => {
+            if (el && el.srcObject && el.paused) el.play().catch(() => {});
+          });
         }
-      }, 25000);
+      }, 15000);
 
       // 1. Live Presence + Auto WebRTC Audio Peer Discovery
       const presListRef = LIVE.db.ref(`rooms/${roomId}/presence`);
@@ -19627,7 +19719,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         if (!pc) return;
         try {
           if (msg.type === "offer") {
-            const isPolite = String(uid) < String(msg.from);
+            const isPolite = String(uid) > String(msg.from);
             const offerCollision = pc.signalingState !== "stable";
             if (offerCollision) {
               if (!isPolite) return;
