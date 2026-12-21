@@ -640,6 +640,43 @@
     .icon-bob.d3 { animation-delay: 0.8s; }
     .icon-bob.d4 { animation-delay: 1.2s; }
   
+
+    /* === SAWAD PREMIUM MIRROR GIFT ART === */
+    .sawad-mirror-card {
+      position: relative;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 28% 12%, rgba(255,255,255,.24), transparent 42%),
+        linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.015) 42%, rgba(251,191,36,.09));
+      border-color: rgba(255,226,153,.48) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.20),
+                  inset 0 -10px 18px rgba(0,0,0,.20),
+                  0 5px 18px rgba(0,0,0,.25);
+    }
+    .sawad-mirror-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(118deg, transparent 18%, rgba(255,255,255,.20) 34%, transparent 49%);
+      opacity: .58;
+      mix-blend-mode: screen;
+    }
+    .sawad-mirror-image {
+      image-rendering: auto;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      transform: translateZ(0);
+      filter: drop-shadow(0 3px 7px rgba(0,0,0,.42));
+    }
+    .sawad-mirror-image-reflect {
+      -webkit-box-reflect: below 1px linear-gradient(transparent 48%, rgba(255,255,255,.14));
+    }
+
+    /* === SAWAD IMAGE RENDERING === */
+    img { image-rendering: auto; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
     /* === MOBILE SAFE-AREA & 100dvh FIX (Prevents clipping under Android nav bar / browser chrome) === */
     html, body {
       height: 100dvh !important;
@@ -2641,15 +2678,15 @@
     }
     function getGiftVisualHtml(gift, sizeCls = "w-12 h-12") {
       if (gift && gift.isVideo && gift.posterKey && ASSETS[gift.posterKey]) {
-        return `<div class="${sizeCls} relative rounded-xl overflow-hidden border border-amber-400/70 shadow-[0_0_12px_rgba(249,115,22,0.55)]">
-          <img src="${ASSETS[gift.posterKey]}" alt="${gift.name}" class="w-full h-full object-cover" />
+        return `<div class="${sizeCls} sawad-mirror-card relative rounded-xl overflow-hidden border border-amber-400/70 shadow-[0_0_12px_rgba(249,115,22,0.55)]">
+          <img src="${ASSETS[gift.posterKey]}" alt="${gift.name}" loading="lazy" decoding="async" class="sawad-mirror-image sawad-mirror-image-reflect w-full h-full object-cover" />
           <span class="absolute bottom-0 inset-x-0 bg-black/70 text-[7px] font-black text-amber-200 text-center leading-tight">ملكي ✨</span>
         </div>`;
       }
       const img = getGiftArtImg(gift);
       if (img) {
-        return `<div class="${sizeCls} rounded-xl bg-[radial-gradient(circle_at_35%_25%,rgba(251,191,36,0.28),rgba(88,28,135,0.45)_68%,rgba(18,6,36,0.85))] border ${gift.lucky ? 'border-amber-300/60 shadow-[0_0_12px_rgba(251,191,36,0.35)]' : 'border-purple-400/35'} flex items-center justify-center p-1 overflow-hidden">
-          <img src="${img}" alt="${gift.name}" class="w-full h-full object-contain rounded-lg mix-blend-lighten drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
+        return `<div class="${sizeCls} sawad-mirror-card rounded-xl bg-[radial-gradient(circle_at_35%_25%,rgba(251,191,36,0.28),rgba(88,28,135,0.45)_68%,rgba(18,6,36,0.85))] border ${gift.lucky ? 'border-amber-300/60 shadow-[0_0_12px_rgba(251,191,36,0.35)]' : 'border-purple-400/35'} flex items-center justify-center p-1 overflow-hidden">
+          <img src="${img}" alt="${gift.name}" loading="lazy" decoding="async" class="sawad-mirror-image sawad-mirror-image-reflect w-full h-full object-contain rounded-lg mix-blend-lighten drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
         </div>`;
       }
       const badgeTone = gift.lucky
@@ -8260,6 +8297,7 @@ ${inviteUrl}`);
     function saveDmThreads(t) {
       try { localStorage.setItem("sawad_dm_threads_v1", JSON.stringify(t)); } catch (e) {}
     }
+    try { STATE.dmInboxPeers = JSON.parse(localStorage.getItem("sawad_dm_inbox_peers_v1") || "{}"); } catch (e) { STATE.dmInboxPeers = {}; }
 
     function closeDmBottomSheet() {
       const el = document.getElementById("dm-bottom-sheet-overlay");
@@ -8291,13 +8329,16 @@ ${inviteUrl}`);
       STATE.user.unreadMessages = 0;
       const threads = loadDmThreads();
       const followed = Array.isArray(STATE.followedIds) ? STATE.followedIds.map(String) : [];
+      const inboxPeers = (STATE.dmInboxPeers && typeof STATE.dmInboxPeers === "object") ? Object.keys(STATE.dmInboxPeers).map(String) : [];
       const allUids = Array.from(new Set([
         ...(targetUid ? [String(targetUid)] : []),
+        ...inboxPeers,
         ...Object.keys(threads),
         ...followed
       ])).filter(id => id && id !== String(STATE.user.id));
 
-      const activeId = targetUid ? String(targetUid) : (allUids[0] || "");
+      // No target means show the inbox list first, just like the reference screen.
+      const activeId = targetUid ? String(targetUid) : "";
       const getUserObj = (uid) => (STATE.usersDb || []).find(u => String(u.id) === String(uid)) || null;
       const getLabel = (uid) => {
         const dbU = getUserObj(uid);
@@ -8339,6 +8380,19 @@ ${inviteUrl}`);
           </div>`;
       }).join("") : `<div class="text-center text-xs text-white/45 py-12">ابدأ المحادثة مع ${activeId ? getLabel(activeId) : 'أصدقائك'} ✨</div>`;
 
+      const conversationListHtml = allUids.map(uid => {
+        const peerMsgs = Array.isArray(threads[uid]) ? threads[uid] : [];
+        const last = peerMsgs.length ? peerMsgs[peerMsgs.length - 1] : null;
+        const inboxInfo = (STATE.dmInboxPeers && STATE.dmInboxPeers[uid]) || {};
+        const preview = last ? (last.img ? "📷 صورة" : (last.text || "رسالة")) : (inboxInfo.lastText || "ابدأ محادثة جديدة");
+        const stamp = last && last.ts ? formatDmStamp(last.ts) : (inboxInfo.ts ? formatDmStamp(inboxInfo.ts) : "");
+        const unread = Number(inboxInfo.unread || 0);
+        return `<button type="button" onclick="openInRoomPrivateMessages('${uid}')" class="w-full flex items-center gap-3 px-3 py-3.5 text-right border-b border-white/[0.06] hover:bg-white/[0.045] active:bg-purple-900/30 transition">
+          <div class="relative shrink-0">${getPeerAvatar(uid)}<span class="absolute bottom-0 left-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#170725]"></span></div>
+          <div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><span class="truncate text-[14px] font-extrabold text-white">${getLabel(uid)}</span><span class="shrink-0 text-[10px] text-purple-200/55">${stamp}</span></div><div class="mt-1 flex items-center justify-between gap-2"><span class="truncate text-[12px] text-purple-200/65">${preview}</span>${unread > 0 ? `<span class="min-w-5 h-5 px-1 rounded-full bg-amber-400 text-[#1b092e] text-[10px] font-black flex items-center justify-center">${unread}</span>` : ""}</div></div>
+        </button>`;
+      }).join("");
+
       // Remove any existing modal or previous DM sheet
       if (typeof closeModal === "function") closeModal();
       const old = document.getElementById("dm-bottom-sheet-overlay");
@@ -8349,15 +8403,15 @@ ${inviteUrl}`);
       overlay.className = "fixed inset-0 z-[9990] bg-black/55 backdrop-blur-[1px] flex flex-col justify-end";
       overlay.onclick = (ev) => { if (ev.target === overlay) closeDmBottomSheet(); };
 
-      const showSwitchInitially = (!activeId || STATE.dmSwitchOpen);
+      const showSwitchInitially = !!STATE.dmSwitchOpen;
       overlay.innerHTML = `
-        <div class="dm-slide-up w-full h-[74vh] max-h-[680px] bg-[#1a0830] rounded-t-[20px] flex flex-col overflow-hidden shadow-[0_-10px_40px_rgba(0,0,0,0.85)] border-t border-white/10" dir="rtl">
-          <!-- Top Header matching 1001499139.jpg -->
+        <div class="dm-slide-up w-full h-[88vh] max-h-[820px] bg-[#170725] rounded-t-[22px] flex flex-col overflow-hidden shadow-[0_-10px_40px_rgba(0,0,0,0.85)] border-t border-amber-300/20" dir="rtl">
+          <!-- Messages inbox / conversation header -->
           <div class="h-12 px-3 bg-[#14101a] border-b border-white/10 flex items-center justify-between shrink-0">
             <button onclick="closeDmBottomSheet()" class="w-9 h-9 rounded-full hover:bg-white/10 text-white flex items-center justify-center transition" title="رجوع">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </button>
-            <div class="flex-1 text-center px-2 truncate text-[15px] font-black text-white">${activeId ? getLabel(activeId) : 'الرسائل الخاصة'}</div>
+            <div class="flex-1 text-center px-2 truncate text-[17px] font-black text-white">${activeId ? getLabel(activeId) : 'رسالة'}</div>
             <button onclick="toggleDmSwitchBar()" class="w-9 h-9 rounded-full hover:bg-white/10 text-white flex items-center justify-center transition" title="جهات الاتصال والبحث بالـ ID">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
             </button>
@@ -8378,10 +8432,18 @@ ${inviteUrl}`);
             ` : ''}
           </div>
 
-          <!-- Vertical Scrollable Messages Area -->
-          <div id="dm-chat-scroll" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 bg-[#1a0830]">
-            ${msgsHtml}
-          </div>
+          ${!activeId ? `
+            <div class="shrink-0 px-4 pt-4 pb-3 bg-[radial-gradient(ellipse_at_top,#51206d_0%,#210b3a_58%,#170725_100%)] border-b border-purple-300/10">
+              <div class="flex items-center justify-between gap-3"><div class="flex items-center gap-5"><span class="text-[19px] font-black text-white border-b-[3px] border-white pb-2">رسالة</span><span class="text-[15px] font-bold text-purple-200/75">صديق</span></div><button onclick="markDmInboxRead()" class="text-[11px] font-extrabold text-amber-300">تحديد الكل كمقروء</button></div>
+              <div class="mt-3 flex items-center gap-2 text-[11px] text-purple-100/60"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> محادثاتك الخاصة</div>
+            </div>
+            <div id="dm-chat-scroll" class="flex-1 overflow-y-auto bg-[#170725]">
+              ${conversationListHtml || `<div class="px-6 py-20 text-center"><div class="mx-auto mb-4 w-16 h-16 rounded-full bg-purple-500/15 border border-purple-300/20 flex items-center justify-center text-3xl">💌</div><div class="text-white font-extrabold">لسه مفيش محادثات</div><div class="mt-2 text-xs text-purple-200/55">لما حد يبعتلك رسالة هتظهر هنا</div></div>`}
+            </div>
+          ` : `
+            <div class="shrink-0 px-3 py-2 bg-[#1c0a31] border-b border-white/10 flex items-center gap-2">${getPeerAvatar(activeId)}<div class="min-w-0"><div class="text-sm font-black text-white truncate">${getLabel(activeId)}</div><div class="text-[10px] text-emerald-300">محادثة خاصة</div></div></div>
+            <div id="dm-chat-scroll" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 bg-[#1a0830]">${msgsHtml}</div>
+          `}
 
           <!-- Bottom Input Bar matching 1001499139.jpg -->
           ${activeId ? `
@@ -8404,6 +8466,14 @@ ${inviteUrl}`);
       document.body.appendChild(overlay);
       const scrollEl = document.getElementById("dm-chat-scroll");
       if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+    }
+
+    function markDmInboxRead() {
+      STATE.dmInboxPeers = STATE.dmInboxPeers || {};
+      Object.keys(STATE.dmInboxPeers).forEach(uid => { STATE.dmInboxPeers[uid].unread = 0; });
+      try { localStorage.setItem("sawad_dm_inbox_peers_v1", JSON.stringify(STATE.dmInboxPeers)); } catch (e) {}
+      STATE.user.unreadMessages = 0;
+      openInRoomPrivateMessages();
     }
 
     function startDmByUid() {
@@ -16394,6 +16464,9 @@ window.SAWAD_FIREBASE_CONFIG = {
         const info = snap.val();
         const fromId = String(snap.key || (info && info.fromId) || "");
         if (!fromId || fromId === uid) return;
+        STATE.dmInboxPeers = STATE.dmInboxPeers || {};
+        STATE.dmInboxPeers[fromId] = { fromName: (info && info.fromName) || "عضو", lastText: (info && info.lastText) || "رسالة جديدة", ts: Number((info && info.ts) || Date.now()), unread: Math.max(1, Number((STATE.dmInboxPeers[fromId] && STATE.dmInboxPeers[fromId].unread) || 0)) };
+        try { localStorage.setItem("sawad_dm_inbox_peers_v1", JSON.stringify(STATE.dmInboxPeers)); } catch (e) {}
         LIVE.watchDmThread(fromId);
         if (info && info.ts && Date.now() - Number(info.ts) < 15000 && typeof showToast === "function") {
           showToast(`📩 رسالة خاصة من ${info.fromName || "عضو"}: ${String(info.lastText || "").slice(0, 40)}`, "info");
