@@ -140,7 +140,6 @@
       padding: 0 !important;
       background: transparent;
       overflow: visible !important;
-      isolation: isolate;
     }
     .vip-ring::before { display: none !important; }
     @keyframes globalGiftSlidePauseRTL {
@@ -239,7 +238,7 @@
       background-position: center;
       background-repeat: no-repeat;
       pointer-events: none;
-      z-index: 10 !important;
+      z-index: 3;
       filter: none;
     }
     /* Living internal animated FX layer (flapping wings, orbiting flying dragon, twinkling gems) */
@@ -249,7 +248,7 @@
       width: 188%;
       height: 188%;
       pointer-events: none;
-      z-index: 12 !important;
+      z-index: 4;
       overflow: visible;
     }
     @keyframes wingFlapLeft {
@@ -287,19 +286,18 @@
     }
     .vip-gem-twinkle-2 { animation-delay: 0.55s; }
     .vip-gem-twinkle-3 { animation-delay: 1.1s; }
-    .vip-ring > :not(.mic-mute-badge):not(.mic-emoji-overlay):not(.vip-fx-layer) {
+    .vip-ring > :not(.mic-mute-badge):not(.mic-emoji-overlay) {
       position: absolute !important;
-      top: 48% !important;
-      left: 50% !important;
-      right: auto !important;
-      bottom: auto !important;
-      transform: translate(-50%, -50%) !important;
-      width: 84% !important;
-      height: 84% !important;
+      top: 4px !important;
+      left: 4px !important;
+      right: 4px !important;
+      bottom: 4px !important;
+      width: calc(100% - 8px) !important;
+      height: calc(100% - 8px) !important;
       margin: 0 !important;
       border-radius: 9999px !important;
       object-fit: cover !important;
-      z-index: 1 !important;
+      z-index: 1;
     }
     .vip-ring-vip1::before { background: conic-gradient(from 0deg, #fbbf24, #fff7cc, #d97706, #fbbf24); box-shadow: 0 0 14px rgba(251,191,36,0.75); }
     .vip-ring-vip2::before { background: conic-gradient(from 0deg, #10b981, #a7f3d0, #047857, #fbbf24, #10b981); box-shadow: 0 0 16px rgba(16,185,129,0.8); }
@@ -1254,18 +1252,6 @@
       animation: sawadSpeakRing 1.15s ease-out infinite;
       z-index: 0;
     }
-    @keyframes minRoomSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .min-room-ring-spin {
-      animation: minRoomSpin 6s linear infinite;
-      will-change: transform;
-    }
-    .min-room-img-spin {
-      animation: minRoomSpin 9s linear infinite;
-      will-change: transform;
-    }
     @keyframes sawadSpeakRing {
       0%   { transform: translateX(-50%) scale(0.92); opacity: 0.92; }
       70%  { transform: translateX(-50%) scale(1.26); opacity: 0.35; }
@@ -1388,7 +1374,7 @@
   </div>
 
   <!-- Main Workspace -->
-  <main class="relative z-[1] flex-1 min-h-0 w-full max-w-6xl mx-auto p-0 sm:p-3 flex items-stretch sm:items-center justify-center overflow-hidden">
+  <main class="flex-1 min-h-0 w-full max-w-6xl mx-auto p-0 sm:p-3 flex items-stretch sm:items-center justify-center overflow-hidden">
     <div id="app-root" class="w-full h-full min-h-0 flex items-stretch justify-center overflow-hidden"></div>
   </main>
 
@@ -3613,115 +3599,6 @@
       `;
     }
 
-    function isRoomAnimImageSrc(src) {
-      const s = String(src || "").trim().toLowerCase();
-      if (!s) return false;
-      return s.startsWith("data:image/") || /\.(gif|webp|apng|png|jpe?g)(\?|$)/.test(s);
-    }
-
-    function syncPersistentRoomBg() {
-      const hostId = "persistent-room-bg-host";
-      let host = document.getElementById(hostId);
-      const inRoom = (
-        typeof STATE !== "undefined" &&
-        STATE.activeRole === "user" &&
-        !STATE.authScreenOpen &&
-        !!STATE.activeRoomId
-      );
-      const room = inRoom ? (STATE.rooms || []).find(r => r.id === STATE.activeRoomId) : null;
-      const isOfficialDefaultAnim = !!room && (String(room.id) === "r1" || String(room.ownerId) === "1") && !room.animBgDisabled && !room.customBgVideo;
-      const roomAnimVideo = room ? (room.customBgVideo || (isOfficialDefaultAnim ? (window.SAWAD_TEMP_ANIM_BG || "") : "")) : "";
-      const roomAnimPoster = room ? (room.customBgPoster || (isOfficialDefaultAnim ? (window.SAWAD_TEMP_ANIM_POSTER || "") : "")) : "";
-
-      if (!room || !roomAnimVideo) {
-        if (host) {
-          const oldVid = host.querySelector("video");
-          if (oldVid) { try { oldVid.pause(); } catch (e) {} }
-          host.remove();
-        }
-        return;
-      }
-
-      if (!host) {
-        host = document.createElement("div");
-        host.id = hostId;
-        host.style.cssText = "position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#100622;";
-        document.body.insertBefore(host, document.body.firstChild);
-      }
-
-      const shell = document.getElementById("active-room-shell");
-      if (shell) {
-        const rect = shell.getBoundingClientRect();
-        const isDesktop = window.innerWidth >= 640;
-        if (isDesktop && rect.width > 0 && rect.height > 0) {
-          host.style.top = rect.top + "px";
-          host.style.left = rect.left + "px";
-          host.style.right = "auto";
-          host.style.bottom = "auto";
-          host.style.width = rect.width + "px";
-          host.style.height = rect.height + "px";
-          host.style.borderRadius = "28px";
-        } else {
-          host.style.top = "0";
-          host.style.left = "0";
-          host.style.right = "0";
-          host.style.bottom = "0";
-          host.style.width = "100vw";
-          host.style.height = "100dvh";
-          host.style.borderRadius = "0";
-        }
-      }
-
-      const mediaType = isRoomAnimImageSrc(roomAnimVideo) ? "img" : "video";
-      const srcKey = roomAnimVideo.slice(0, 128) + ":" + roomAnimVideo.length;
-      if (host.dataset.srcKey !== srcKey || host.dataset.mediaType !== mediaType) {
-        host.innerHTML = "";
-        host.dataset.srcKey = srcKey;
-        host.dataset.mediaType = mediaType;
-        if (mediaType === "img") {
-          const img = document.createElement("img");
-          img.src = roomAnimVideo;
-          img.alt = "";
-          img.decoding = "async";
-          img.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;";
-          host.appendChild(img);
-        } else {
-          const vid = document.createElement("video");
-          vid.src = roomAnimVideo;
-          if (roomAnimPoster) vid.poster = roomAnimPoster;
-          vid.autoplay = true;
-          vid.loop = true;
-          vid.muted = true;
-          vid.defaultMuted = true;
-          vid.playsInline = true;
-          vid.setAttribute("playsinline", "");
-          vid.setAttribute("webkit-playsinline", "");
-          vid.setAttribute("muted", "");
-          vid.preload = "auto";
-          vid.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;";
-          host.appendChild(vid);
-          try {
-            const p = vid.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          } catch (e) {}
-        }
-      } else if (mediaType === "video") {
-        const vid = host.querySelector("video");
-        if (vid && vid.paused) {
-          try {
-            const p = vid.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          } catch (e) {}
-        }
-      }
-    }
-    if (!window.__sawadRoomBgResizeBound) {
-      window.__sawadRoomBgResizeBound = true;
-      window.addEventListener("resize", () => {
-        if (typeof syncPersistentRoomBg === "function") syncPersistentRoomBg();
-      });
-    }
-
     function render() {
       // Keep the current selection/navigation stable across accidental reloads or app resumes.
       try {
@@ -3800,7 +3677,6 @@
         }
       })();
 
-      if (typeof syncPersistentRoomBg === "function") syncPersistentRoomBg();
       if (typeof syncMinimizedRoomPill === "function") syncMinimizedRoomPill();
       if (typeof syncLuckyWinPortal === "function") syncLuckyWinPortal();
       if (STATE.activeRoomId) {
@@ -7955,7 +7831,7 @@
       });
       if (typeof saveOwnerPowersLocal === "function") saveOwnerPowersLocal();
       if (typeof saveUsersDbLocal === "function") saveUsersDbLocal();
-      if (typeof saveAgenciesLocalAndCloud === "function") saveAgenciesLocalAndCloud(); else try { localStorage.setItem("sawad_charging_agencies_v1", JSON.stringify(STATE.chargingAgencies)); } catch (e) {}
+      try { localStorage.setItem("sawad_charging_agencies_v1", JSON.stringify(STATE.chargingAgencies)); } catch (e) {}
       if (typeof closeModal === "function") closeModal();
       showToast("🗑️ تم إلغاء وحذف وكالة الشحن نهائياً" + (before > (STATE.chargingAgencies || []).length ? "" : ""), "success");
       render();
@@ -7976,7 +7852,7 @@
         if (u) u.isHostAgency = false;
       });
       if (typeof saveUsersDbLocal === "function") saveUsersDbLocal();
-      if (typeof saveAgenciesLocalAndCloud === "function") saveAgenciesLocalAndCloud(); else try { localStorage.setItem("sawad_host_agencies_v1", JSON.stringify(STATE.hostAgencies)); } catch (e) {}
+      try { localStorage.setItem("sawad_host_agencies_v1", JSON.stringify(STATE.hostAgencies)); } catch (e) {}
       if (typeof closeModal === "function") closeModal();
       showToast("🗑️ تم إلغاء وحذف وكالة المضيفين نهائياً", "success");
       render();
@@ -9458,11 +9334,11 @@ ${inviteUrl}`);
       const roomAnimPoster = room.customBgPoster || (isOfficialDefaultAnim ? (window.SAWAD_TEMP_ANIM_POSTER || "") : "");
       const roomThemeBg = roomAnimPoster || room.customBg || getRoomThemeBg(room.theme);
       return `
-        <div id="active-room-shell" class="relative w-full sm:rounded-[28px] rounded-none overflow-hidden sm:border border-purple-500/40 shadow-2xl h-full min-h-0 sm:max-h-[820px] flex flex-col justify-between ${roomAnimVideo ? '' : 'bg-cover bg-center'} ${STATE.roomShakeActive ? 'room-shake' : ''}" style="${roomAnimVideo ? 'background-color: transparent;' : `background-image: url('${roomThemeBg}'); background-size: cover; background-position: center center; background-repeat: no-repeat;`}">
+        <div class="relative w-full sm:rounded-[28px] rounded-none overflow-hidden sm:border border-purple-500/40 shadow-2xl h-full min-h-0 sm:max-h-[820px] flex flex-col justify-between bg-cover bg-center ${STATE.roomShakeActive ? 'room-shake' : ''}" style="background-image: url('${roomThemeBg}'); background-size: cover; background-position: center center; background-repeat: no-repeat;">
           ${roomAnimVideo
-            ? ''
-            : `<div class="absolute inset-0 pointer-events-none sm:hidden" style="background-image: url('${roomThemeBg}'); background-size: cover; background-position: center center; background-repeat: no-repeat; z-index: 0;"></div>`}
-          <div class="absolute inset-0 bg-gradient-to-b from-black/42 via-[#120624]/28 to-black/58 pointer-events-none" style="z-index: 1;"></div>
+            ? `<video src="${roomAnimVideo}" ${roomAnimPoster ? `poster="${roomAnimPoster}"` : ""} autoplay loop muted playsinline webkit-playsinline preload="auto" class="fixed inset-0 sm:absolute w-screen sm:w-full h-[100dvh] sm:h-full min-h-screen sm:min-h-0 object-cover object-center pointer-events-none" style="z-index: 0;"></video>`
+            : `<div class="fixed inset-0 pointer-events-none sm:hidden" style="background-image: url('${roomThemeBg}'); background-size: cover; background-position: center center; background-repeat: no-repeat; width: 100vw; height: 100dvh; min-height: 100vh; z-index: 0;"></div>`}
+          <div class="fixed inset-0 sm:absolute bg-gradient-to-b from-black/42 via-[#120624]/28 to-black/58 pointer-events-none" style="z-index: 0;"></div>
 
           <!-- Real Video Entrance Overlay (Full Room with Original Audio) -->
           ${STATE.activeEntranceEffect && STATE.activeEntranceEffect.isVideo ? `
@@ -11790,7 +11666,6 @@ ${inviteUrl}`);
         }
         showToast(`تم ترقية ${name} إلى أدمن الغرفة ⭐`, "success");
       }
-      if (typeof saveRoomMetaLocal === "function") saveRoomMetaLocal(room);
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         try { window.SAWAD_LIVE.db.ref(`rooms/${room.id}/admins`).set(room.adminIds); } catch (e) {}
       }
@@ -13331,7 +13206,6 @@ ${inviteUrl}`);
           STATE.user.coins = Math.max(0, (Number(STATE.user.coins) || 0) - ROOM_ANIMATED_BG_COST);
           if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
         }
-        room.customBg = "";
         room.customBgVideo = dataUrl;
         room.customBgPoster = "";
         room.animBgDisabled = false;
@@ -13340,7 +13214,7 @@ ${inviteUrl}`);
         STATE.roomSettingsOpen = false;
         if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && dataUrl.length < 3000000) {
           try {
-            window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ customBg: "", customBgVideo: dataUrl, animBgDisabled: false, ts: Date.now() });
+            window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ customBgVideo: dataUrl, animBgDisabled: false, ts: Date.now() });
           } catch (e) {}
         }
         showToast(isFreeOwner ? "🎬 تم تفعيل الخلفية المتحركة (صامتة وكاملة الشاشة)!" : `🎬 تم تفعيل الخلفية المتحركة (-${fmtNum(ROOM_ANIMATED_BG_COST)} 🪙)`, "gold");
@@ -13365,48 +13239,19 @@ ${inviteUrl}`);
       render();
     }
 
-    function deleteCustomRoomBg() {
-      const room = STATE.rooms.find(r => r.id === STATE.activeRoomId);
-      if (!room) return;
-      room.customBg = "";
-      room.customBgVideo = "";
-      room.customBgPoster = "";
-      room.animBgDisabled = true;
-      saveRoomMetaLocal(room);
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ customBg: "", customBgVideo: "", customBgPoster: "", animBgDisabled: true, ts: Date.now() });
-        } catch (e) {}
-      }
-      showToast("🗑️ تم حذف الخلفية المخصصة", "info");
-      render();
-    }
-
     function saveRoomMetaLocal(room) {
       if (!room) return;
       try {
         const all = JSON.parse(localStorage.getItem("sawad_room_meta_v1") || "{}");
-        const base = {
+        all[room.id] = {
           name: room.name || "",
           ownerAvatar: room.ownerAvatar || "",
           customBg: room.customBg || "",
           theme: room.theme || "",
           announcement: room.announcement || "",
-          animBgDisabled: !!room.animBgDisabled,
-          ...(Array.isArray(room.adminIds) ? { adminIds: room.adminIds.map(String) } : {})
+          animBgDisabled: !!room.animBgDisabled
         };
-        const withVideo = {
-          ...base,
-          customBgVideo: room.customBgVideo || "",
-          customBgPoster: room.customBgPoster || ""
-        };
-        all[room.id] = withVideo;
-        try {
-          localStorage.setItem("sawad_room_meta_v1", JSON.stringify(all));
-        } catch (quotaErr) {
-          all[room.id] = base;
-          localStorage.setItem("sawad_room_meta_v1", JSON.stringify(all));
-        }
+        localStorage.setItem("sawad_room_meta_v1", JSON.stringify(all));
       } catch (e) {}
     }
 
@@ -13419,12 +13264,9 @@ ${inviteUrl}`);
           if (m.name) rm.name = m.name;
           if (m.ownerAvatar) rm.ownerAvatar = m.ownerAvatar;
           if (m.customBg) rm.customBg = m.customBg;
-          if (m.customBgVideo) rm.customBgVideo = m.customBgVideo;
-          if (m.customBgPoster) rm.customBgPoster = m.customBgPoster;
           if (m.theme) rm.theme = m.theme;
           if (typeof m.announcement === "string") rm.announcement = m.announcement;
           if (typeof m.animBgDisabled === "boolean") rm.animBgDisabled = m.animBgDisabled;
-          if (Array.isArray(m.adminIds)) rm.adminIds = m.adminIds.map(String);
         });
       } catch (e) {}
     })();
@@ -13444,7 +13286,7 @@ ${inviteUrl}`);
       saveRoomMetaLocal(room);
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         try {
-          window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ theme: themeId, customBg: "", customBgVideo: "", animBgDisabled: true, ts: Date.now() });
+          window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ theme: themeId, customBg: "", ts: Date.now() });
         } catch (e) {}
       }
       STATE.roomBgFolderOpen = false;
@@ -13480,7 +13322,7 @@ ${inviteUrl}`);
         // Sync lightweight high-quality background immediately to Firebase
         if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
           try {
-            window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ customBg: optimizedUrl, customBgVideo: "", animBgDisabled: true, ts: Date.now() });
+            window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({ customBg: optimizedUrl, ts: Date.now() });
           } catch (e) {}
         }
         const approxKb = Math.max(1, Math.round((optimizedUrl.length * 0.75) / 1024));
@@ -13965,33 +13807,12 @@ ${inviteUrl}`);
                     ${String(STATE.user.id) === "1" ? "+ صورة ثابتة" : "+ ثابتة (3,000 🪙)"}
                     <input type="file" accept="image/*" class="hidden" onchange="uploadCustomRoomBg(this)" />
                   </label>
-                  ${(room.customBg || room.customBgVideo)
-                    ? `<button onclick="deleteCustomRoomBg()" class="px-2 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/60 text-[9px] font-black text-rose-100">🗑️ حذف</button>`
-                    : (!room.animBgDisabled && (String(room.id) === "r1" || String(room.ownerId) === "1"))
-                      ? `<button onclick="clearRoomAnimBg()" class="px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-[9px] font-black text-rose-200">إيقاف</button>`
-                      : ""}
+                  ${(!room.animBgDisabled && (room.customBgVideo || String(room.id) === "r1" || String(room.ownerId) === "1"))
+                    ? `<button onclick="clearRoomAnimBg()" class="px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-[9px] font-black text-rose-200">إيقاف</button>`
+                    : ""}
                   <button onclick="STATE.roomBgFolderOpen=false; render()" class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-white/80">إغلاق</button>
                 </div>
               </div>
-              ${(room.customBg || room.customBgVideo) ? `
-                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-amber-400/10 border border-amber-300/40">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <div class="relative w-12 h-12 rounded-lg overflow-hidden border border-amber-300/70 shrink-0 bg-black/40">
-                      ${room.customBgVideo
-                        ? (typeof isRoomAnimImageSrc === "function" && isRoomAnimImageSrc(room.customBgVideo)
-                            ? `<img src="${room.customBgVideo}" class="w-full h-full object-cover" />`
-                            : `<video src="${room.customBgVideo}" muted loop playsinline autoplay class="w-full h-full object-cover"></video>`)
-                        : `<img src="${room.customBg}" class="w-full h-full object-cover" />`}
-                      <span class="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-amber-300 text-slate-950 text-[8px] font-black flex items-center justify-center">✓</span>
-                    </div>
-                    <div class="min-w-0 text-right">
-                      <div class="text-[10px] font-black text-amber-200 truncate">${room.customBgVideo ? "خلفيتك المرفوعة (متحركة)" : "خلفيتك المرفوعة (ثابتة)"}</div>
-                      <div class="text-[8.5px] font-bold text-emerald-300">محفوظة ومفعّلة الآن</div>
-                    </div>
-                  </div>
-                  <button onclick="deleteCustomRoomBg()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 border border-rose-300/50 text-[9.5px] font-black text-white active:scale-95 transition">🗑️ حذف الخلفية</button>
-                </div>
-              ` : ""}
               <div class="grid grid-cols-4 gap-1.5">
                 ${ROOM_THEMES.map(t => `
                   <button onclick="setRoomTheme('${t.id}')" class="flex flex-col items-center gap-0.5">
@@ -14313,17 +14134,13 @@ ${inviteUrl}`);
     } catch (e) {}
 
     function isMainAppOwner() {
-      const uid = String((STATE.user && STATE.user.id) || "");
-      const email = String((STATE.user && STATE.user.email) || "").toLowerCase();
-      return uid === "1" || (STATE.accountType === "admin" && email === String(ADMIN_EMAIL || "").toLowerCase());
+      return STATE.accountType === "admin" && String(STATE.user.email || "").toLowerCase() === String(ADMIN_EMAIL || "").toLowerCase();
     }
 
     function getUserExclusivePowers(uid) {
       const key = String(uid || "");
       return STATE.ownerPowers[key] || {
         isSuperAdmin: false,
-        isAdminRole: false,
-        isBD: false,
         canActivateAgencies: false,
         canBanSystem: false,
         canDeployChargingAgency: false,
@@ -14346,13 +14163,10 @@ ${inviteUrl}`);
       if (!key) { showToast("أدخل ID مستخدم صحيح", "error"); return; }
       const cur = { ...getUserExclusivePowers(key) };
       cur[powerKey] = !cur[powerKey];
-      cur._ts = Date.now();
       STATE.ownerPowers[key] = cur;
       try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(STATE.ownerPowers)); } catch (e) {}
       const labels = {
         isSuperAdmin: "سوبر أدمن",
-        isAdminRole: "أدمن",
-        isBD: "BD",
         canActivateAgencies: "تفعيل الوكالات والآيديهات",
         canBanSystem: "سيستم التبنيد والحظر",
         canDeployChargingAgency: "تنزيل سيستم وكالات الشحن",
@@ -14381,8 +14195,8 @@ ${inviteUrl}`);
       STATE.ownerPowerSearchId = uid;
       if (!STATE.ownerPowers[uid]) {
         STATE.ownerPowers[uid] = {
-          isSuperAdmin: false, isAdminRole: false, isBD: false, canActivateAgencies: false,
-          canBanSystem: false, canDeployChargingAgency: false, isHostActivated: false, _ts: Date.now()
+          isSuperAdmin: false, canActivateAgencies: false,
+          canBanSystem: false, canDeployChargingAgency: false, isHostActivated: false
         };
         try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(STATE.ownerPowers)); } catch (e) {}
       }
@@ -15992,9 +15806,7 @@ ${inviteUrl}`);
           equippedFrameId: STATE.user.equippedFrameId,
           equippedCarId: STATE.user.equippedCarId,
           equippedBubbleId: STATE.user.equippedBubbleId,
-          coins: STATE.user.coins,
-          ...(Array.isArray(STATE.user.medals) ? { medals: STATE.user.medals.slice() } : {}),
-          ...(typeof STATE.user.medalsNone === "boolean" ? { medalsNone: STATE.user.medalsNone } : {})
+          coins: STATE.user.coins
         };
         localStorage.setItem("sawad_owner_state_v1", JSON.stringify(payload));
         try {
@@ -16043,8 +15855,6 @@ ${inviteUrl}`);
         if (p && p.equippedCarId) STATE.user.equippedCarId = p.equippedCarId;
         if (p && p.equippedBubbleId) STATE.user.equippedBubbleId = p.equippedBubbleId;
         if (p && typeof p.coins === "number" && !Number.isNaN(p.coins)) STATE.user.coins = Math.max(0, p.coins);
-        if (p && Array.isArray(p.medals)) STATE.user.medals = p.medals.slice();
-        if (p && typeof p.medalsNone === "boolean") STATE.user.medalsNone = p.medalsNone;
         syncMyIdentityAcrossApp(oldId);
       } catch (e) {}
     })();
@@ -16273,36 +16083,6 @@ ${inviteUrl}`);
       try { localStorage.setItem("sawad_users_db_v1", JSON.stringify(STATE.usersDb)); } catch(e) {}
     }
 
-    function saveAgenciesLocalAndCloud() {
-      try { localStorage.setItem("sawad_charging_agencies_v1", JSON.stringify(STATE.chargingAgencies || [])); } catch(e) {}
-      try { localStorage.setItem("sawad_host_agencies_v1", JSON.stringify(STATE.hostAgencies || [])); } catch(e) {}
-      try { localStorage.setItem("sawad_special_ids_v1", JSON.stringify(STATE.specialIds || [])); } catch(e) {}
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref("app_agencies").set({
-            charging: STATE.chargingAgencies || [],
-            host: STATE.hostAgencies || [],
-            _ts: Date.now()
-          }).catch(() => {});
-        } catch(e) {}
-      }
-    }
-
-    (function loadSavedAgenciesAndSpecialIds() {
-      try {
-        const ca = JSON.parse(localStorage.getItem("sawad_charging_agencies_v1") || "null");
-        if (Array.isArray(ca)) STATE.chargingAgencies = ca;
-      } catch(e) {}
-      try {
-        const ha = JSON.parse(localStorage.getItem("sawad_host_agencies_v1") || "null");
-        if (Array.isArray(ha)) STATE.hostAgencies = ha;
-      } catch(e) {}
-      try {
-        const sp = JSON.parse(localStorage.getItem("sawad_special_ids_v1") || "null");
-        if (Array.isArray(sp) && sp.length > 0) STATE.specialIds = sp;
-      } catch(e) {}
-    })();
-
     function adminDbToggleMedal(uid, medalId) {
       const u = STATE.usersDb.find(x => x.id === uid);
       if (!u) return;
@@ -16515,45 +16295,8 @@ ${inviteUrl}`);
           previewVipBannerToast(val);
         }
       }
-      u._metaTs = Date.now();
-      u.medalsTs = Date.now();
-      u.medalsNone = !(Array.isArray(u.medals) && u.medals.length > 0);
-      if (uid === STATE.user.id) {
-        STATE.user.medals = Array.isArray(u.medals) ? u.medals.slice() : [];
-        STATE.user.medalsNone = u.medalsNone;
-        saveOwnerPersist();
-      }
+      if (uid === STATE.user.id) saveOwnerPersist();
       saveUsersDbLocal();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${String(uid)}`).update({
-            vipLabel: u.vipLabel,
-            vipDays: Number(u.vipDays || 0),
-            medals: Array.isArray(u.medals) ? u.medals : [],
-            medalsNone: !!u.medalsNone,
-            medalsTs: u.medalsTs,
-            _metaTs: u._metaTs,
-            ts: Date.now()
-          }).catch(() => {});
-          window.SAWAD_LIVE.db.ref(`user_commands/${String(uid)}`).push({
-            type: "grant_vip",
-            vipLabel: u.vipLabel,
-            vipDays: Number(u.vipDays || 0),
-            medals: Array.isArray(u.medals) ? u.medals : [],
-            ts: Date.now()
-          }).catch(() => {});
-        } catch (e) {}
-      }
-      (STATE.rooms || []).forEach(rm => {
-        (rm.seats || []).forEach(s => {
-          if (s && s.occupied && String(s.userId) === String(uid)) {
-            s.vipLabel = u.vipLabel;
-            if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
-              try { window.SAWAD_LIVE.syncSeat(rm.id, s); } catch (e) {}
-            }
-          }
-        });
-      });
       addLedger("تحديث VIP من القاعدة", "المالك", `ID: ${uid}`, u.vipLabel);
       if (!isRemoving) {
         notifyGrant(
@@ -16570,15 +16313,8 @@ ${inviteUrl}`);
       const u = STATE.usersDb.find(x => x.id === uid);
       if (!u) return;
       u.coins = mode === "set" ? amount : (u.coins + amount);
-      u._metaTs = Date.now();
-      if (uid === STATE.user.id) { STATE.user.coins = u.coins; saveOwnerPersist(); }
+      if (uid === STATE.user.id) STATE.user.coins = u.coins;
       saveUsersDbLocal();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${String(uid)}`).update({ coins: Number(u.coins || 0), _metaTs: u._metaTs, ts: Date.now() }).catch(() => {});
-          window.SAWAD_LIVE.db.ref(`user_commands/${String(uid)}`).push({ type: "set_coins", coins: Number(u.coins || 0), delta: amount, ts: Date.now() }).catch(() => {});
-        } catch (e) {}
-      }
       addLedger("تعديل رصيد من القاعدة", "المالك", `ID: ${uid}`, `${fmtNum(u.coins)} كوينز`);
       showToast(`الرصيد الجديد للحساب (${uid}): ${fmtNum(u.coins)} كوينز`, "success");
       render();
@@ -16624,35 +16360,7 @@ ${inviteUrl}`);
         addLedger("إدارة وكالة مضيفين", "المالك", `ID: ${uid}`, u.isHostAgency ? "تنزيل وكالة" : "سحب وكالة");
         showToast(u.isHostAgency ? `تم اعتماد وكالة مضيفين + إشعار + وسام للحساب (${uid})` : `تم سحب وكالة المضيفين من (${uid})`, "gold");
       }
-      u._metaTs = Date.now();
-      u.medalsTs = Date.now();
-      u.medalsNone = !(Array.isArray(u.medals) && u.medals.length > 0);
-      if (String(uid) === String(STATE.user.id)) {
-        STATE.user.medals = Array.isArray(u.medals) ? u.medals.slice() : [];
-        STATE.user.medalsNone = u.medalsNone;
-        saveOwnerPersist();
-      }
       saveUsersDbLocal();
-      saveAgenciesLocalAndCloud();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${String(uid)}`).update({
-            isChargingAgency: !!u.isChargingAgency,
-            isHostAgency: !!u.isHostAgency,
-            medals: Array.isArray(u.medals) ? u.medals : [],
-            medalsNone: !!u.medalsNone,
-            medalsTs: u.medalsTs,
-            _metaTs: u._metaTs,
-            ts: Date.now()
-          }).catch(() => {});
-          window.SAWAD_LIVE.db.ref(`user_commands/${String(uid)}`).push({
-            type: "set_medals",
-            medals: Array.isArray(u.medals) ? u.medals : [],
-            medalsNone: !!u.medalsNone,
-            ts: Date.now()
-          }).catch(() => {});
-        } catch (e) {}
-      }
       render();
     }
 
@@ -16660,13 +16368,7 @@ ${inviteUrl}`);
       const u = STATE.usersDb.find(x => x.id === uid);
       if (!u) return;
       u.banned = !u.banned;
-      u._metaTs = Date.now();
       saveUsersDbLocal();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${String(uid)}`).update({ banned: !!u.banned, _metaTs: u._metaTs, ts: Date.now() }).catch(() => {});
-        } catch (e) {}
-      }
       addLedger(u.banned ? "حظر حساب" : "فك حظر حساب", "المالك", `ID: ${uid}`, u.name);
       showToast(u.banned ? `تم حظر العميل (${uid})` : `تم فك حظر العميل (${uid})`, u.banned ? "error" : "success");
       render();
@@ -17308,95 +17010,6 @@ ${inviteUrl}`);
     render();
   }
 
-  function _clampMinRoomBubblePos(wrap, left, top) {
-    const w = (wrap && wrap.offsetWidth) || 72;
-    const h = (wrap && wrap.offsetHeight) || 78;
-    const maxL = Math.max(6, window.innerWidth - w - 6);
-    const maxT = Math.max(6, window.innerHeight - h - 6);
-    return {
-      left: Math.min(maxL, Math.max(6, left)),
-      top: Math.min(maxT, Math.max(6, top))
-    };
-  }
-
-  function _applyMinRoomBubblePos(wrap) {
-    if (!wrap) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem("sawad_min_room_pos_v1") || "null");
-      if (saved && typeof saved.left === "number" && typeof saved.top === "number") {
-        const clamped = _clampMinRoomBubblePos(wrap, saved.left, saved.top);
-        wrap.style.left = clamped.left + "px";
-        wrap.style.top = clamped.top + "px";
-        wrap.style.right = "auto";
-        wrap.style.bottom = "auto";
-        return;
-      }
-    } catch (e) {}
-    wrap.style.left = "12px";
-    wrap.style.bottom = "86px";
-    wrap.style.top = "auto";
-    wrap.style.right = "auto";
-  }
-
-  function _bindMinRoomBubbleDrag(wrap) {
-    if (!wrap || wrap.dataset.dragBound === "1") return;
-    wrap.dataset.dragBound = "1";
-    let dragging = false;
-    let moved = false;
-    let startX = 0, startY = 0, origL = 0, origT = 0;
-
-    wrap.addEventListener("pointerdown", (e) => {
-      if (e.target && e.target.closest && e.target.closest('[data-min-close="1"]')) return;
-      if (e.button !== undefined && e.button !== 0) return;
-      const rect = wrap.getBoundingClientRect();
-      dragging = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      origL = rect.left;
-      origT = rect.top;
-      wrap.style.cursor = "grabbing";
-      try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-
-    wrap.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) > 6) moved = true;
-      if (moved) {
-        const clamped = _clampMinRoomBubblePos(wrap, origL + dx, origT + dy);
-        wrap.style.left = clamped.left + "px";
-        wrap.style.top = clamped.top + "px";
-        wrap.style.right = "auto";
-        wrap.style.bottom = "auto";
-      }
-    });
-
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      wrap.style.cursor = "grab";
-      try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
-      if (moved) {
-        window.__minRoomJustDraggedAt = Date.now();
-        const rect = wrap.getBoundingClientRect();
-        const clamped = _clampMinRoomBubblePos(wrap, rect.left, rect.top);
-        try { localStorage.setItem("sawad_min_room_pos_v1", JSON.stringify(clamped)); } catch (_) {}
-      }
-    };
-    wrap.addEventListener("pointerup", endDrag);
-    wrap.addEventListener("pointercancel", endDrag);
-
-    if (!window.__sawadMinRoomResizeBound) {
-      window.__sawadMinRoomResizeBound = true;
-      window.addEventListener("resize", () => {
-        const el = document.getElementById("minimized-room-bubble");
-        if (el) _applyMinRoomBubblePos(el);
-      });
-    }
-  }
-
   function syncMinimizedRoomBubble() {
     const id = "minimized-room-bubble";
     const existing = document.getElementById(id);
@@ -17413,35 +17026,25 @@ ${inviteUrl}`);
     if (!wrap) {
       wrap = document.createElement("div");
       wrap.id = id;
-      wrap.className = "fixed z-[9940] select-none";
-      wrap.style.touchAction = "none";
-      wrap.style.cursor = "grab";
+      wrap.className = "fixed bottom-[86px] left-3 z-[9940] select-none";
       document.body.appendChild(wrap);
-      _applyMinRoomBubblePos(wrap);
-      _bindMinRoomBubbleDrag(wrap);
     }
     const av = rm.customCover || rm.ownerAvatar || (String(rm.ownerId) === "1" && typeof ASSETS !== "undefined" ? ASSETS.userAvatar : "");
     const initials = String(rm.name || "غ").charAt(0);
-    const sig = String(rm.id) + "|" + String(rm.name || "") + "|" + String(av || "").slice(0, 64) + ":" + String(av || "").length;
-    if (wrap.dataset.sig !== sig) {
-      wrap.dataset.sig = sig;
-      wrap.innerHTML = `
-        <div class="relative flex flex-col items-center">
-          <button data-min-close="1" onclick="event.stopPropagation(); leaveRoom();" title="خروج من الغرفة" class="absolute -top-1.5 -right-1.5 z-20 w-5 h-5 rounded-full bg-rose-600 border border-white/80 text-white text-[10px] font-black flex items-center justify-center shadow-lg active:scale-90 transition cursor-pointer">✕</button>
-          <button onclick="if(window.__minRoomJustDraggedAt && Date.now()-window.__minRoomJustDraggedAt<260) return; restoreMinimizedRoom();" title="العودة إلى ${rm.name || 'الغرفة'}" class="relative w-14 h-14 rounded-full flex items-center justify-center shadow-[0_0_24px_rgba(251,191,36,0.75),0_0_14px_rgba(16,185,129,0.55)] active:scale-95 transition">
-            <span class="min-room-ring-spin absolute inset-0 rounded-full pointer-events-none" style="background:conic-gradient(from 0deg,#fde047,#10b981,#a855f7,#fde047);"></span>
-            <div class="relative z-10 w-[calc(100%-6px)] h-[calc(100%-6px)] rounded-full overflow-hidden bg-[#16082c] border border-black/40 flex items-center justify-center pointer-events-none">
-              ${av
-                ? `<img src="${av}" alt="${rm.name || ''}" draggable="false" class="min-room-img-spin w-full h-full object-cover select-none" />`
-                : `<span class="min-room-img-spin text-base font-black text-amber-200 inline-block">${initials}</span>`}
-            </div>
-            <span class="absolute bottom-0 left-0 z-20 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0e041d] animate-pulse pointer-events-none"></span>
-          </button>
-          <span class="mt-0.5 px-2 py-[1px] rounded-full bg-black/80 border border-amber-300/60 text-[9px] font-black text-amber-200 max-w-[78px] truncate shadow pointer-events-none">${rm.name || 'الغرفة'}</span>
-        </div>
-      `;
-    }
-    _applyMinRoomBubblePos(wrap);
+    wrap.innerHTML = `
+      <div class="relative flex flex-col items-center">
+        <button onclick="event.stopPropagation(); leaveRoom();" title="خروج من الغرفة" class="absolute -top-1.5 -right-1.5 z-20 w-5 h-5 rounded-full bg-rose-600 border border-white/80 text-white text-[10px] font-black flex items-center justify-center shadow-lg active:scale-90 transition">✕</button>
+        <button onclick="restoreMinimizedRoom()" title="العودة إلى ${rm.name || 'الغرفة'}" class="relative w-14 h-14 rounded-full p-[3px] shadow-[0_0_24px_rgba(251,191,36,0.75),0_0_14px_rgba(16,185,129,0.55)] active:scale-90 transition" style="background:conic-gradient(from 0deg,#fde047,#10b981,#a855f7,#fde047);">
+          <div class="w-full h-full rounded-full overflow-hidden bg-[#16082c] border border-black/40 flex items-center justify-center">
+            ${av
+              ? `<img src="${av}" alt="${rm.name || ''}" class="w-full h-full object-cover" />`
+              : `<span class="text-base font-black text-amber-200">${initials}</span>`}
+          </div>
+          <span class="absolute bottom-0 left-0 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0e041d] animate-pulse"></span>
+        </button>
+        <span class="mt-0.5 px-2 py-[1px] rounded-full bg-black/80 border border-amber-300/60 text-[9px] font-black text-amber-200 max-w-[78px] truncate shadow">${rm.name || 'الغرفة'}</span>
+      </div>
+    `;
   }
 
   function minimizeRoom() {
@@ -17917,21 +17520,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           LIVE.watchFollowers();
           LIVE.watchUserCommands();
           LIVE.watchOwnerPowers();
-          try {
-            LIVE.db.ref("app_agencies").on("value", snap => {
-              const ag = snap.val();
-              if (!ag || typeof ag !== "object" || typeof STATE === "undefined") return;
-              if (Array.isArray(ag.charging) && ag.charging.length > 0) {
-                STATE.chargingAgencies = ag.charging;
-                try { localStorage.setItem("sawad_charging_agencies_v1", JSON.stringify(ag.charging)); } catch(e) {}
-              }
-              if (Array.isArray(ag.host) && ag.host.length > 0) {
-                STATE.hostAgencies = ag.host;
-                try { localStorage.setItem("sawad_host_agencies_v1", JSON.stringify(ag.host)); } catch(e) {}
-              }
-              safeRender();
-            });
-          } catch (e) {}
           // Global gift banner listener
           LIVE.db.ref("global_banners/latest").on("value", snap => {
             const gb = snap.val();
@@ -18094,14 +17682,7 @@ window.SAWAD_FIREBASE_CONFIG = {
               STATE.usersDb.push(u);
               changed = true;
             } else {
-              const localU = STATE.usersDb[idx] || {};
-              const localTs = Number(localU._metaTs || 0);
-              const remoteTs = Number(u._metaTs || 0);
-              if (localTs > remoteTs) {
-                STATE.usersDb[idx] = { ...u, ...localU };
-              } else {
-                STATE.usersDb[idx] = { ...localU, ...u };
-              }
+              STATE.usersDb[idx] = { ...STATE.usersDb[idx], ...u };
               changed = true;
             }
             if (String(u.id) === myUid() && STATE.user) {
@@ -18167,9 +17748,6 @@ window.SAWAD_FIREBASE_CONFIG = {
             theme: m.theme || "bg_lotus",
             announcement: String(m.announcement || ""),
             ownerAvatar: m.ownerAvatar || "",
-            customBg: (typeof m.customBg === "string") ? m.customBg : "",
-            customBgVideo: (typeof m.customBgVideo === "string") ? m.customBgVideo : "",
-            animBgDisabled: !!m.animBgDisabled,
             badgeLabel: m.badgeLabel || "",
             locked: !!m.locked,
             cupTotal: Number(m.cupTotal || 0),
@@ -18184,16 +17762,10 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
           safeRender();
         } else {
-          const nextCustomBg = (typeof m.customBg === "string") ? m.customBg : existing.customBg;
-          const nextCustomBgVideo = (typeof m.customBgVideo === "string") ? m.customBgVideo : existing.customBgVideo;
-          const nextAnimBgDisabled = (typeof m.animBgDisabled === "boolean") ? m.animBgDisabled : existing.animBgDisabled;
           const metaChanged = (
             existing.name !== (m.name || existing.name) ||
             existing.announcement !== (typeof m.announcement === "string" ? m.announcement : existing.announcement) ||
             existing.ownerAvatar !== (m.ownerAvatar || existing.ownerAvatar) ||
-            existing.customBg !== nextCustomBg ||
-            existing.customBgVideo !== nextCustomBgVideo ||
-            existing.animBgDisabled !== nextAnimBgDisabled ||
             existing.theme !== (m.theme || existing.theme) ||
             existing.locked !== !!m.locked ||
             existing.cupTotal !== Number(m.cupTotal || existing.cupTotal || 0)
@@ -18202,8 +17774,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (typeof m.announcement === "string") existing.announcement = m.announcement;
           if (m.ownerAvatar) existing.ownerAvatar = m.ownerAvatar;
           if (typeof m.customBg === "string") existing.customBg = m.customBg;
-          if (typeof m.customBgVideo === "string") existing.customBgVideo = m.customBgVideo;
-          if (typeof m.animBgDisabled === "boolean") existing.animBgDisabled = m.animBgDisabled;
           existing.ownerId = m.ownerId ? String(m.ownerId) : existing.ownerId;
           existing.ownerName = m.ownerName || existing.ownerName;
           existing.theme = m.theme || existing.theme;
@@ -18262,7 +17832,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           isOnline: true,
           ts: Date.now()
         });
-        if (typeof pref.onDisconnect === "function") pref.onDisconnect().update({ isOnline: false, lastSeen: Date.now() });
+        if (typeof pref.onDisconnect === "function") pref.onDisconnect().remove();
       } catch (e) {}
     },
 
@@ -18487,49 +18057,10 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (!LIVE.db) return;
       try {
         LIVE.db.ref("owner_powers").on("value", snap => {
+          const val = snap.val() || {};
           if (typeof STATE === "undefined") return;
-          const remote = snap.val();
-          let local = {};
-          try {
-            const rawLocal = JSON.parse(localStorage.getItem("sawad_owner_powers_v1") || "null");
-            if (rawLocal && typeof rawLocal === "object") local = rawLocal;
-          } catch (e) {}
-          const merged = { ...local, ...(STATE.ownerPowers && typeof STATE.ownerPowers === "object" ? STATE.ownerPowers : {}) };
-          if (remote && typeof remote === "object") {
-            let needPush = false;
-            const pushMap = {};
-            Object.keys(remote).forEach(k => {
-              const rEntry = remote[k];
-              const lEntry = merged[k];
-              if (!rEntry || typeof rEntry !== "object") return;
-              const rTs = Number(rEntry._ts || 0);
-              const lTs = Number((lEntry && lEntry._ts) || 0);
-              if (!lEntry || rTs >= lTs) {
-                merged[k] = { ...lEntry, ...rEntry };
-              } else if (lTs > rTs) {
-                pushMap[k] = lEntry;
-                needPush = true;
-              }
-            });
-            Object.keys(merged).forEach(k => {
-              if (!remote[k] && merged[k] && typeof merged[k] === "object") {
-                pushMap[k] = merged[k];
-                needPush = true;
-              }
-            });
-            if (needPush && LIVE.db) {
-              Object.keys(pushMap).forEach(k => {
-                try { LIVE.db.ref("owner_powers/" + k).set(pushMap[k]).catch(() => {}); } catch (e) {}
-              });
-            }
-          } else if (Object.keys(merged).length > 0 && LIVE.db) {
-            // Firebase node is empty: preserve local permissions and push them up instead of wiping!
-            Object.keys(merged).forEach(k => {
-              try { LIVE.db.ref("owner_powers/" + k).set(merged[k]).catch(() => {}); } catch (e) {}
-            });
-          }
-          STATE.ownerPowers = merged;
-          try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(merged)); } catch (e) {}
+          STATE.ownerPowers = val;
+          try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(val)); } catch (e) {}
           safeRender();
         });
       } catch (e) {}
@@ -18577,7 +18108,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
           if (cmd.type === "set_power" && cmd.powers && typeof cmd.powers === "object") {
             STATE.ownerPowers = STATE.ownerPowers || {};
-            STATE.ownerPowers[String(STATE.user.id)] = { ...cmd.powers, _ts: Number(cmd.powers._ts || cmd.ts || Date.now()) };
+            STATE.ownerPowers[String(STATE.user.id)] = { ...cmd.powers };
             try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(STATE.ownerPowers)); } catch (e) {}
             if (typeof showToast === "function") {
               showToast(cmd.enabled ? `🛡️ تم تفعيل صلاحية «${cmd.label || cmd.powerKey}» لحسابك!` : `تم سحب صلاحية «${cmd.label || cmd.powerKey}» من حسابك`, cmd.enabled ? "gold" : "info");
@@ -18888,23 +18419,12 @@ window.SAWAD_FIREBASE_CONFIG = {
   document.addEventListener("touchstart", __autoVoiceUnlock, { passive: true });
   document.addEventListener("click", __autoVoiceUnlock, { passive: true });
 
-  // Keep user inside the room & restore presence seamlessly when returning from background/minimized app
+  // Keep user visible when returning to tab on mobile
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      try {
-        const savedRoomId = localStorage.getItem("sawad_active_room_v1");
-        if (typeof STATE !== "undefined" && !STATE.activeRoomId && savedRoomId && !STATE.minimizedRoomId) {
-          const exists = (STATE.rooms || []).find(r => String(r.id) === String(savedRoomId));
-          if (exists && typeof enterRoom === "function") enterRoom(exists.id, { isRestore: true });
-        }
-      } catch (e) {}
-      if (LIVE.connected) {
-        LIVE.syncMyUserDirectory();
-        if (typeof STATE !== "undefined" && STATE.activeRoomId) {
-          LIVE.writeMyPresence(STATE.activeRoomId);
-        }
-      } else if (getStoredConfig()) {
-        try { LIVE.init(); } catch (e) {}
+    if (document.visibilityState === "visible" && LIVE.connected) {
+      LIVE.syncMyUserDirectory();
+      if (typeof STATE !== "undefined" && STATE.activeRoomId) {
+        LIVE.writeMyPresence(STATE.activeRoomId);
       }
     }
   });
