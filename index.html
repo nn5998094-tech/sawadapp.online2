@@ -11287,9 +11287,9 @@ ${inviteUrl}`);
       return `
         <div onclick="if(event.target.id==='chat-prof-bg'){STATE.viewingChatProfile=null;render()}" id="chat-prof-bg" class="absolute inset-0 z-50 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
-            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[48px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
-            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-11 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[64px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar
@@ -11301,8 +11301,8 @@ ${inviteUrl}`);
 
             ${_renderCardBgLayer(customCardBg, bgVid)}
 
-              <div class="relative z-10 px-3 pt-14 pb-1.5 space-y-0.5 text-center" dir="rtl">
-                <div class="flex items-center justify-between mt-3 mb-2 px-0.5">
+              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center" dir="rtl">
+                <div class="flex items-center justify-between mt-2 mb-5 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room ? room.name : 'سواد أونلاين'}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -12477,10 +12477,10 @@ ${inviteUrl}`);
         <div onclick="if(event.target.id==='seat-profile-backdrop'){STATE.selectedSeatProfile=null;render()}" id="seat-profile-backdrop" class="absolute inset-0 z-40 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
             <!-- Animated Winged Crown Banner ONLY for VIP1+ or Owner (ID: 1) — clean plain card for VIP0 clients -->
-            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[48px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
             <!-- Centered Overlapping Avatar with Complete Unclipped Animated VIP Frame -->
-            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-11 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[64px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar ? `<img src="${seatAvatar}" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover"/><span style="display:none;" class="w-full h-full items-center justify-center text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>` : `<span class="text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>`}
@@ -12495,9 +12495,9 @@ ${inviteUrl}`);
               return _renderCardBgLayer(customCardBg, bgVid);
             })()}
 
-              <div class="relative z-10 px-3 pt-14 pb-1.5 space-y-0.5 text-center">
+              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center">
                 <!-- Corner Controls Row pushed cleanly BELOW the animated winged crown bar -->
-                <div class="flex items-center justify-between mt-3 mb-2 px-0.5">
+                <div class="flex items-center justify-between mt-2 mb-5 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room.name}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -19349,8 +19349,8 @@ window.SAWAD_FIREBASE_CONFIG = {
               const isMutedMe = (isMeKey && typeof STATE !== "undefined" && STATE.user && STATE.user.isMicMuted);
               const _seatObj = (_activeRm && Array.isArray(_activeRm.seats)) ? _activeRm.seats.find(s => s && s.occupied && String(s.userId) === String(k)) : null;
               const isSeatMuted = isMutedMe || !!(_seatObj && _seatObj.muted);
-              const musicPulse = isMeKey && _mp3Playing && !isSeatMuted;
-              const speaking = !isSeatMuted && (avg > 7 || musicPulse);
+              const musicPulse = isMeKey && _mp3Playing;
+              const speaking = (!isSeatMuted && avg > 7) || musicPulse;
               document.querySelectorAll(`[data-seat-uid="${k}"]`).forEach(el => {
                 if (speaking) el.classList.add("mic-speaking-active");
                 else el.classList.remove("mic-speaking-active");
@@ -19383,8 +19383,52 @@ window.SAWAD_FIREBASE_CONFIG = {
     return String((typeof STATE !== "undefined" && STATE.user && STATE.user.id) || "");
   }
 
+  // Track active finger taps so background Firebase updates NEVER rip the DOM out mid-tap!
+  (function initSawadTapGuard() {
+    if (window.__sawadTapGuardInit) return;
+    window.__sawadTapGuardInit = true;
+    window.__sawadTouchActive = false;
+    window.__sawadPendingSafeRender = false;
+    let _tapClearTimer = null;
+    const _flushIfPending = () => {
+      if (window.__sawadPendingSafeRender && !window.__sawadTouchActive) {
+        window.__sawadPendingSafeRender = false;
+        try { if (typeof render === "function") render(); } catch (e) {}
+      }
+    };
+    document.addEventListener("touchstart", () => {
+      window.__sawadTouchActive = true;
+      clearTimeout(_tapClearTimer);
+      _tapClearTimer = setTimeout(() => { window.__sawadTouchActive = false; _flushIfPending(); }, 480);
+    }, { passive: true, capture: true });
+    document.addEventListener("touchend", () => {
+      clearTimeout(_tapClearTimer);
+      _tapClearTimer = setTimeout(() => { window.__sawadTouchActive = false; _flushIfPending(); }, 190);
+    }, { passive: true, capture: true });
+    document.addEventListener("touchcancel", () => {
+      clearTimeout(_tapClearTimer);
+      window.__sawadTouchActive = false;
+      _flushIfPending();
+    }, { passive: true, capture: true });
+  })();
+
+  let __sawadSafeRenderTimer = null;
   function safeRender() {
-    try { if (typeof render === "function") render(); } catch (e) {}
+    if (window.__sawadTouchActive) {
+      window.__sawadPendingSafeRender = true;
+      return;
+    }
+    if (__sawadSafeRenderTimer) return;
+    __sawadSafeRenderTimer = setTimeout(() => {
+      __sawadSafeRenderTimer = null;
+      if (window.__sawadTouchActive) {
+        window.__sawadPendingSafeRender = true;
+        return;
+      }
+      requestAnimationFrame(() => {
+        try { if (typeof render === "function") render(); } catch (e) {}
+      });
+    }, 110);
   }
 
   function getStoredConfig() {
@@ -20845,25 +20889,29 @@ window.SAWAD_FIREBASE_CONFIG = {
 <input id="sawad-mp3-file-input" type="file" accept="*/*" multiple style="display:none;" />
 <audio id="sawad-mp3-audio" preload="metadata" playsinline></audio>
 
-<div id="sawad-mp3-mini" dir="rtl" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:99400;width:min(312px,92vw);touch-action:none;user-select:none;">
-  <div id="sawad-mp3-mini-card" style="display:flex;flex-direction:column;gap:5px;padding:7px 10px 7px 9px;border-radius:20px;background:linear-gradient(125deg,rgba(24,9,50,0.96) 0%,rgba(68,20,112,0.94) 55%,rgba(110,45,14,0.94) 100%);border:1.5px solid rgba(253,224,71,0.58);box-shadow:0 10px 30px rgba(0,0,0,0.72),0 0 16px rgba(236,72,153,0.28);">
-    <!-- Top row: drag handle + spinning disc + title + full controls -->
+<div id="sawad-mp3-mini" dir="rtl" style="display:none;position:fixed;top:116px;left:10px;z-index:99400;touch-action:none;user-select:none;">
+  <!-- Collapsed Spinning Vinyl Disc Bubble (tap to expand controls!) -->
+  <div id="sawad-mp3-disc-bubble" onclick="if(window.__mp3WasDragged){window.__mp3WasDragged=false;return;} window.toggleSawadMp3MiniExpand(true);" style="position:relative;width:48px;height:48px;border-radius:9999px;padding:3px;background:linear-gradient(135deg,#fde047,#ec4899,#9333ea);box-shadow:0 8px 24px rgba(0,0,0,0.65),0 0 18px rgba(251,191,36,0.45);cursor:pointer;">
+    <div id="sawad-mp3-mini-disc" class="sawad-disc-spin sawad-disc-paused" style="width:100%;height:100%;border-radius:9999px;background:repeating-radial-gradient(circle at center,#180830 0px,#180830 3px,#3b1566 4px,#180830 5px);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+      <div style="width:18px;height:18px;border-radius:9999px;background:linear-gradient(135deg,#fde047,#f59e0b);border:2px solid #14072b;display:flex;align-items:center;justify-content:center;font-size:9px;color:#14072b;font-weight:900;">♪</div>
+    </div>
+  </div>
+
+  <!-- Expanded Sleek Controls Card (hidden until disc is tapped) -->
+  <div id="sawad-mp3-mini-card" style="display:none;width:min(300px,90vw);flex-direction:column;gap:6px;padding:8px 10px;border-radius:20px;background:linear-gradient(125deg,rgba(24,9,50,0.97) 0%,rgba(68,20,112,0.95) 55%,rgba(110,45,14,0.95) 100%);border:1.5px solid rgba(253,224,71,0.62);box-shadow:0 12px 32px rgba(0,0,0,0.78),0 0 18px rgba(236,72,153,0.3);">
     <div id="sawad-mp3-mini-drag" style="display:flex;align-items:center;gap:6px;cursor:grab;">
-      <div onclick="event.stopPropagation();window.openSawadMp3Player()" title="فتح المشغل الكامل" id="sawad-mp3-mini-disc" class="sawad-disc-spin sawad-disc-paused" style="width:28px;height:28px;border-radius:9999px;background:conic-gradient(#fde047,#9333ea,#ec4899,#fde047);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 10px rgba(253,224,71,0.5);">
-        <div style="width:12px;height:12px;border-radius:9999px;background:#14072b;border:1.5px solid #fff;"></div>
-      </div>
-      <div onclick="event.stopPropagation();window.openSawadMp3Player()" style="flex:1;min-width:0;display:flex;flex-direction:column;">
+      <button type="button" onclick="event.stopPropagation();window.toggleSawadMp3MiniExpand(false);" title="تصغير إلى دايرة" style="width:24px;height:24px;border-radius:9999px;background:rgba(255,255,255,0.12);border:1px solid rgba(253,224,71,0.45);color:#fde68a;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;">—</button>
+      <div onclick="event.stopPropagation();window.openSawadMp3Player()" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer;">
         <span id="sawad-mp3-mini-title" style="font-size:10.5px;font-weight:900;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">MP3</span>
-        <span style="font-size:8px;color:rgba(216,180,254,0.85);font-weight:700;">اسحب لتحريك المشغل ⇄</span>
+        <span style="font-size:8px;color:rgba(216,180,254,0.85);font-weight:700;">اضغط لفتح القائمة كاملة</span>
       </div>
       <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Prev)window.sawadMp3Prev();" title="السابق" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏮</button>
-        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3TogglePlay)window.sawadMp3TogglePlay();" id="sawad-mp3-mini-play" title="تشغيل/إيقاف" style="width:26px;height:26px;border-radius:9999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#0f172a;font-size:11px;font-weight:900;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(251,191,36,0.6);cursor:pointer;">▶</button>
-        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Next)window.sawadMp3Next();" title="التالي" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏭</button>
-        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3StopAndHide)window.sawadMp3StopAndHide();" title="إغلاق وفصل الأغنية" style="width:22px;height:22px;border-radius:9999px;background:rgba(225,29,72,0.45);color:#fecdd3;font-size:10px;font-weight:900;border:1px solid rgba(251,113,133,0.45);display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Prev)window.sawadMp3Prev();" title="السابق" style="width:24px;height:24px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏮</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3TogglePlay)window.sawadMp3TogglePlay();" id="sawad-mp3-mini-play" title="تشغيل/إيقاف" style="width:28px;height:28px;border-radius:9999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#0f172a;font-size:11px;font-weight:900;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(251,191,36,0.6);cursor:pointer;">▶</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Next)window.sawadMp3Next();" title="التالي" style="width:24px;height:24px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏭</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3StopAndHide)window.sawadMp3StopAndHide();" title="إغلاق وفصل الأغنية" style="width:24px;height:24px;border-radius:9999px;background:rgba(225,29,72,0.5);color:#fecdd3;font-size:10px;font-weight:900;border:1px solid rgba(251,113,133,0.5);display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
       </div>
     </div>
-    <!-- Bottom slim volume row -->
     <div style="display:flex;align-items:center;gap:6px;padding:0 2px;">
       <button type="button" onclick="event.stopPropagation();var el=document.getElementById('sawad-mp3-mini-vol');var a=document.getElementById('sawad-mp3-audio');if(a){var nv=a.volume>0?0:0.8;a.volume=nv;if(el)el.value=Math.round(nv*100);var mv=document.getElementById('sawad-mp3-vol');if(mv)mv.value=Math.round(nv*100);}" style="background:none;border:none;color:#fde68a;font-size:11px;padding:0;cursor:pointer;">🔊</button>
       <input id="sawad-mp3-mini-vol" type="range" min="0" max="100" value="85" oninput="event.stopPropagation();var v=Number(this.value)/100;var a=document.getElementById('sawad-mp3-audio');if(a)a.volume=v;var mv=document.getElementById('sawad-mp3-vol');if(mv)mv.value=this.value;" style="flex:1;height:4px;accent-color:#fbbf24;cursor:pointer;" />
@@ -21272,6 +21320,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   <div class="sb-content">
     <div class="sb-title">سواد أونلاين</div>
     <div class="sb-spinner"></div>
+    <div id="sawad-boot-status" style="margin-top:8px;font-size:11.5px;font-weight:700;color:rgba(254,243,199,0.88);text-shadow:0 2px 8px rgba(0,0,0,0.85);">جاري تحميل الغرف والبيانات...</div>
   </div>
 </div>
 
@@ -21293,12 +21342,46 @@ window.SAWAD_FIREBASE_CONFIG = {
     }
     var minDone = false;
     var readyDone = (document.readyState === "complete" || document.readyState === "interactive");
-    setTimeout(function(){ minDone = true; if (readyDone) hideSplash(); }, 950);
-    if (!readyDone) {
-      window.addEventListener("DOMContentLoaded", function(){ readyDone = true; if (minDone) hideSplash(); }, { once: true });
-      window.addEventListener("load", function(){ readyDone = true; if (minDone) hideSplash(); }, { once: true });
+    var dataReady = !!window.__sawadRoomsReady;
+    var statusEl = document.getElementById("sawad-boot-status");
+    function tryHide() {
+      if (minDone && readyDone && dataReady) {
+        if (statusEl) statusEl.textContent = "جاهز! أهلاً بك ✨";
+        if (typeof render === "function") { try { render(); } catch(e) {} }
+        setTimeout(hideSplash, 180);
+      }
     }
-    setTimeout(hideSplash, 1750);
+    window.__markSawadRoomsLoaded = function() {
+      dataReady = true;
+      window.__sawadRoomsReady = true;
+      tryHide();
+    };
+    setTimeout(function(){ minDone = true; tryHide(); }, 1000);
+    if (!readyDone) {
+      window.addEventListener("DOMContentLoaded", function(){ readyDone = true; tryHide(); }, { once: true });
+      window.addEventListener("load", function(){ readyDone = true; tryHide(); }, { once: true });
+    }
+    // Wait for Firebase initial rooms snapshot so all rooms appear together at once!
+    var _dbWaitTries = 0;
+    var _dbWaitInt = setInterval(function(){
+      _dbWaitTries++;
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && window.SAWAD_LIVE.connected) {
+        clearInterval(_dbWaitInt);
+        Promise.all([
+          window.SAWAD_LIVE.db.ref("rooms").once("value").catch(function(){ return null; }),
+          window.SAWAD_LIVE.db.ref("users_dir").once("value").catch(function(){ return null; })
+        ]).then(function(){
+          setTimeout(function(){ window.__markSawadRoomsLoaded(); }, 220);
+        }).catch(function(){
+          window.__markSawadRoomsLoaded();
+        });
+      } else if (_dbWaitTries > 16) {
+        clearInterval(_dbWaitInt);
+        window.__markSawadRoomsLoaded();
+      }
+    }, 200);
+    // Hard safety cap (4.5s) so slow/offline users never get stuck
+    setTimeout(function(){ dataReady = true; readyDone = true; minDone = true; hideSplash(); }, 4500);
   }
 })();
 </script>
@@ -22075,8 +22158,13 @@ window.SAWAD_FIREBASE_CONFIG = {
 
 <script>
 (function() {
-  function sawadAppKillCleanup() {
+  // Keep user inside the room when switching apps (e.g. WhatsApp/Facebook)!
+  // Only clean up seat & presence on TRUE unload (not BFCache/backgrounding) —
+  // Firebase onDisconnect() handles real swipe-kill from Android Recents for everyone.
+  function sawadAppKillCleanup(ev) {
     try {
+      if (ev && ev.persisted) return;
+      if (document.visibilityState === "hidden") return;
       if (typeof STATE === "undefined" || !STATE.activeRoomId || !window.SAWAD_LIVE || !window.SAWAD_LIVE.db) return;
       var rid = String(STATE.activeRoomId);
       var myId = String((STATE.user && STATE.user.id) || "");
@@ -22096,7 +22184,6 @@ window.SAWAD_FIREBASE_CONFIG = {
       try { window.SAWAD_LIVE.db.ref("rooms/" + rid + "/presence/" + myId).remove(); } catch (e) {}
     } catch (e) {}
   }
-  window.addEventListener("pagehide", sawadAppKillCleanup);
   window.addEventListener("beforeunload", sawadAppKillCleanup);
 })();
 </script>
@@ -22495,6 +22582,56 @@ window.SAWAD_FIREBASE_CONFIG = {
     resetTimer();
   };
   resetTimer();
+})();
+</script>
+
+
+<script>
+(function(){
+  window.toggleSawadMp3MiniExpand = function(open) {
+    var bubble = document.getElementById("sawad-mp3-disc-bubble");
+    var card = document.getElementById("sawad-mp3-mini-card");
+    if (!bubble || !card) return;
+    if (open) {
+      bubble.style.display = "none";
+      card.style.display = "flex";
+    } else {
+      card.style.display = "none";
+      bubble.style.display = "block";
+    }
+  };
+
+  var mini = document.getElementById("sawad-mp3-mini");
+  var bubble = document.getElementById("sawad-mp3-disc-bubble");
+  if (mini && bubble) {
+    var dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function startD(cx, cy) {
+      var r = mini.getBoundingClientRect();
+      dragging = true; moved = false;
+      mini.style.transform = "none";
+      mini.style.left = r.left + "px";
+      mini.style.top = r.top + "px";
+      sx = cx; sy = cy; ox = r.left; oy = r.top;
+    }
+    function moveD(cx, cy) {
+      if (!dragging) return;
+      if (Math.abs(cx - sx) > 5 || Math.abs(cy - sy) > 5) moved = true;
+      var nx = Math.max(4, Math.min(window.innerWidth - mini.offsetWidth - 4, ox + (cx - sx)));
+      var ny = Math.max(6, Math.min(window.innerHeight - mini.offsetHeight - 6, oy + (cy - sy)));
+      mini.style.left = nx + "px";
+      mini.style.top = ny + "px";
+    }
+    function endD() {
+      if (dragging && moved) window.__mp3WasDragged = true;
+      dragging = false;
+    }
+    bubble.addEventListener("touchstart", function(e){ if (e.touches && e.touches[0]) startD(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    document.addEventListener("touchmove", function(e){ if (dragging && e.touches && e.touches[0]) moveD(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    document.addEventListener("touchend", endD);
+    bubble.addEventListener("mousedown", function(e){ startD(e.clientX, e.clientY); });
+    document.addEventListener("mousemove", function(e){ moveD(e.clientX, e.clientY); });
+    document.addEventListener("mouseup", endD);
+  }
 })();
 </script>
 
