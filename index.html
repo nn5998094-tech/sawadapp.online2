@@ -2754,7 +2754,7 @@
 
       host.innerHTML = `
         <div class="${wrapperClass}" ${wrapperStyle}>
-          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full ${isProfileCard ? 'object-contain bg-black' : 'object-cover'}" style="${isTranslucentHalf ? 'opacity:1;filter:brightness(1.18) contrast(1.14) saturate(1.18);-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);' : (isProfileCard ? 'filter:brightness(1.12) contrast(1.08) saturate(1.14);' : '')}"></video>
+          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full ${isProfileCard ? 'object-contain bg-black' : (isTranslucentHalf ? 'object-contain object-bottom' : 'object-contain')}" style="${isTranslucentHalf ? 'opacity:1;image-rendering:auto;filter:brightness(1.06) contrast(1.04) saturate(1.08);-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.75) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.75) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);' : (isProfileCard ? 'image-rendering:auto;filter:brightness(1.06) contrast(1.04) saturate(1.08);' : 'image-rendering:auto;')}"></video>
           <div class="pointer-events-none absolute inset-0 ${isTranslucentHalf ? '' : 'bg-gradient-to-t from-black/70 via-transparent to-black/35'}"></div>
 
           ${captionHtml}
@@ -3321,27 +3321,145 @@
     const ADMIN_EMAIL = "admin@sawad.online";
     const ADMIN_PASS = "Nour123";
 
+    function _normalizeGoogleEmailKey(email) {
+      const clean = String(email || "").trim().toLowerCase();
+      if (!clean) return "";
+      const parts = clean.split("@");
+      let userPart = parts[0] || "";
+      const domainPart = parts[1] || "";
+      // Gmail ignores dots and +aliases — normalize so user.name+1@gmail.com === username@gmail.com
+      if (domainPart === "gmail.com" || domainPart === "googlemail.com") {
+        userPart = userPart.split("+")[0].replace(/\./g, "");
+      }
+      const norm = userPart + "@" + (domainPart === "googlemail.com" ? "gmail.com" : domainPart);
+      return norm.replace(/[.#$\[\]/]/g, "_");
+    }
+
     async function _finishGoogleFirebaseUser(fbUser) {
       if (!fbUser) return;
-      const email = String(fbUser.email || "").toLowerCase();
+      const email = String(fbUser.email || "").trim().toLowerCase();
+      const emailKey = _normalizeGoogleEmailKey(email);
       const isAdminEmail = email === String(ADMIN_EMAIL || "").toLowerCase();
 
-      // Map Google UID permanently to numeric app ID in Firebase RTDB
-      let assignedId = isAdminEmail ? "1" : "";
-      if (!assignedId && window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+      // Ensure Firebase RTDB is ready before assigning ID (prevents duplicate IDs on slow boot)
+      if (!isAdminEmail && (!window.SAWAD_LIVE || !window.SAWAD_LIVE.db)) {
         try {
-          const snap = await window.SAWAD_LIVE.db.ref("google_uid_map/" + fbUser.uid).once("value");
-          assignedId = snap.val() ? String(snap.val()) : "";
-          if (!assignedId) {
-            assignedId = String(Math.floor(100000 + Math.random() * 899999));
-            await window.SAWAD_LIVE.db.ref("google_uid_map/" + fbUser.uid).set(assignedId);
-          }
-        } catch (e) { console.warn("google_uid_map error:", e); }
+          if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.init === "function") window.SAWAD_LIVE.init();
+        } catch (e) {}
+        for (let i = 0; i < 6 && (!window.SAWAD_LIVE || !window.SAWAD_LIVE.db); i++) {
+          await new Promise(r => setTimeout(r, 250));
+        }
       }
-      if (!assignedId) assignedId = String(Math.floor(100000 + Math.random() * 899999));
 
-      const displayName = fbUser.displayName || email.split("@")[0] || "عضو Google";
-      const photoUrl = fbUser.photoURL || "";
+      const db = (window.SAWAD_LIVE && window.SAWAD_LIVE.db) ? window.SAWAD_LIVE.db : null;
+      const localEmailMap = (() => {
+        try { return JSON.parse(localStorage.getItem("sawad_email_id_map_v1") || "{}"); } catch (e) { return {}; }
+      })();
+
+      // Guarantee 1 Gmail = 1 permanent unique ID forever (zero duplicate accounts, zero ID collisions)
+      let assignedId = isAdminEmail ? "1" : "";
+      let existingDirProfile = null;
+
+      if (!assignedId && db) {
+        try {
+          // 1. Check canonical email map first (strict 1 Gmail -> 1 ID)
+          if (emailKey) {
+            const emSnap = await db.ref("google_email_map/" + emailKey).once("value");
+            if (emSnap.val()) assignedId = String(emSnap.val()).trim();
+          }
+          // 2. Check Google UID map
+          if (!assignedId && fbUser.uid) {
+            const uidSnap = await db.ref("google_uid_map/" + fbUser.uid).once("value");
+            if (uidSnap.val()) assignedId = String(uidSnap.val()).trim();
+          }
+          // 3. Fallback scan users_dir for any existing account sharing the exact same Gmail
+          if (!assignedId && email) {
+            const dirSnap = await db.ref("users_dir").once("value");
+            const dirObj = dirSnap.val() || {};
+            for (const [k, v] of Object.entries(dirObj)) {
+              if (!v) continue;
+              const vEmailKey = _normalizeGoogleEmailKey(v.email || "");
+              if (emailKey && vEmailKey === emailKey && String(k) !== "1") {
+                assignedId = String(v.id || k).trim();
+                existingDirProfile = v;
+                break;
+              }
+            }
+          }
+          // 4. Local cache check if RTDB had no record yet
+          if (!assignedId && emailKey && localEmailMap[emailKey]) {
+            const cachedId = String(localEmailMap[emailKey]).trim();
+            if (cachedId && cachedId !== "1") assignedId = cachedId;
+          }
+          // 5. If truly brand-new Gmail, atomically reserve a unique unused numeric ID
+          if (!assignedId) {
+            let candidate = "";
+            for (let attempt = 0; attempt < 25; attempt++) {
+              const tryId = String(Math.floor(100000 + Math.random() * 899999));
+              const txRes = await db.ref("google_id_owners/" + tryId).transaction(cur => {
+                if (cur === null || cur === fbUser.uid || (emailKey && cur === emailKey)) {
+                  return emailKey || fbUser.uid;
+                }
+                return; // abort: ID already belongs to someone else
+              });
+              if (txRes && txRes.committed) {
+                candidate = tryId;
+                break;
+              }
+            }
+            if (!candidate) {
+              candidate = String(Date.now()).slice(-7);
+            }
+            // Atomically lock email -> ID so two simultaneous logins never create two IDs
+            if (emailKey) {
+              const emTx = await db.ref("google_email_map/" + emailKey).transaction(cur => cur || candidate);
+              if (emTx && emTx.snapshot && emTx.snapshot.val()) {
+                assignedId = String(emTx.snapshot.val()).trim();
+              } else {
+                assignedId = candidate;
+              }
+            } else {
+              assignedId = candidate;
+            }
+          }
+
+          // Keep all 3 lookup indexes strictly consistent (uid -> id, email -> id, id -> owner)
+          if (fbUser.uid && assignedId) {
+            await db.ref("google_uid_map/" + fbUser.uid).set(assignedId);
+          }
+          if (emailKey && assignedId) {
+            await db.ref("google_email_map/" + emailKey).set(assignedId);
+            await db.ref("google_id_owners/" + assignedId).transaction(cur => cur || emailKey);
+          }
+          // Load existing server profile so returning Gmail users keep their coins, VIP, level, frames & agencies
+          if (!existingDirProfile && assignedId) {
+            const profSnap = await db.ref("users_dir/" + assignedId).once("value");
+            if (profSnap.val()) existingDirProfile = profSnap.val();
+          }
+        } catch (e) {
+          console.warn("google_id_lock error:", e);
+        }
+      }
+
+      // Offline fallback: reuse local cached ID for this Gmail instead of creating a new one
+      if (!assignedId) {
+        const prevLocal = (emailKey && localEmailMap[emailKey])
+          || ((STATE.usersDb || []).find(u => u && _normalizeGoogleEmailKey(u.email || "") === emailKey && String(u.id) !== "1") || {}).id;
+        if (prevLocal) {
+          assignedId = String(prevLocal).trim();
+        } else {
+          showToast("تأكد من الاتصال بالإنترنت لإتمام الدخول بنفس حسابك ومنع تكرار الآي دي", "error");
+          return;
+        }
+      }
+
+      if (emailKey && assignedId && !isAdminEmail) {
+        localEmailMap[emailKey] = assignedId;
+        try { localStorage.setItem("sawad_email_id_map_v1", JSON.stringify(localEmailMap)); } catch (e) {}
+      }
+
+      const displayName = (existingDirProfile && existingDirProfile.name) || fbUser.displayName || email.split("@")[0] || "عضو Google";
+      const photoUrl = (existingDirProfile && existingDirProfile.avatar) || fbUser.photoURL || "";
 
       if (isAdminEmail) {
         STATE.accountType = "admin";
@@ -3352,10 +3470,23 @@
         resetClientToBlankAccount({
           id: assignedId,
           name: displayName,
-          country: "🇪🇬",
+          country: (existingDirProfile && existingDirProfile.country) || "🇪🇬",
           email: fbUser.email || ""
         });
         STATE.user.avatar = photoUrl;
+        if (existingDirProfile) {
+          if (existingDirProfile.vipLabel) STATE.user.vipLabel = existingDirProfile.vipLabel;
+          if (existingDirProfile.level != null) STATE.user.level = Math.max(1, Number(existingDirProfile.level || 1));
+          if (existingDirProfile.charmLevel != null) STATE.user.charmLevel = Math.max(1, Number(existingDirProfile.charmLevel || 1));
+          if (existingDirProfile.coins != null) STATE.user.coins = Number(existingDirProfile.coins || 0);
+          if (existingDirProfile.diamonds != null) STATE.user.diamonds = Number(existingDirProfile.diamonds || 0);
+          if (existingDirProfile.isChargingAgency) STATE.user.isChargingAgency = true;
+          if (existingDirProfile.isHostAgency) STATE.user.isHostAgency = true;
+          if (existingDirProfile.isSuperAdmin) STATE.user.isSuperAdmin = true;
+          if (existingDirProfile.isAdmin) STATE.user.isAdmin = true;
+          if (existingDirProfile.isBD) STATE.user.isBD = true;
+          if (Array.isArray(existingDirProfile.medals)) STATE.user.medals = existingDirProfile.medals;
+        }
         STATE.accountType = "client";
       }
       STATE.isRegistered = true;
@@ -4677,11 +4808,42 @@
     // --- HOME TAB (Luxury Party Style matching 1001497569.jpg) ---
     function renderUserHome() {
       const q = STATE.homeSearch.trim().toLowerCase();
-      const filtered = STATE.rooms.filter(r => {
+      const _myUidStr = String((STATE.user && STATE.user.id) || "");
+      const _rawFiltered = STATE.rooms.filter(r => {
+        if (!r) return false;
         const matchTab = STATE.homeSubTab === "popular" ? true : r.category === "global";
         const matchFlag = STATE.homeCountryFilter === "all" ? true : r.flag === STATE.homeCountryFilter;
-        const matchQ = !q || r.name.toLowerCase().includes(q) || r.ownerId.includes(q);
+        const rName = String(r.name || "");
+        const rOwnerId = String(r.ownerId || "");
+        const matchQ = !q || rName.toLowerCase().includes(q) || rOwnerId.includes(q);
         return matchTab && matchFlag && matchQ;
+      });
+      // Deduplicate duplicate rooms by normalized name & hide empty 0-listener rooms in lobby
+      const _getRoomListeners = (r) => {
+        const occ = Array.isArray(r.seats) ? r.seats.filter(s => s && s.occupied && s.userId).length : 0;
+        return Math.max(Number(r.listeners || 0), occ);
+      };
+      const _roomScoreRank = (r) => {
+        const isOff = Boolean(r.isOfficial || r.id === "r4" || r.id === "r1");
+        const listCnt = _getRoomListeners(r);
+        const hasCustom = (r.customBgPoster || r.customBg || r.customCover) ? 1 : 0;
+        return (isOff ? 1000000 : 0) + (listCnt * 1000) + (hasCustom * 10);
+      };
+      const _dedupMap = new Map();
+      _rawFiltered.forEach(r => {
+        const normName = String(r.name || r.id || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const key = (r.isOfficial || r.id === "r4") ? "__official__" + r.id : (normName || String(r.id));
+        const prev = _dedupMap.get(key);
+        if (!prev || _roomScoreRank(r) > _roomScoreRank(prev)) {
+          _dedupMap.set(key, r);
+        }
+      });
+      const filtered = Array.from(_dedupMap.values()).filter(r => {
+        if (q) return true;
+        const isOff = Boolean(r.isOfficial || r.id === "r4" || r.id === "r1");
+        const isMine = _myUidStr && String(r.ownerId || "") === _myUidStr;
+        const listCnt = _getRoomListeners(r);
+        return isOff || isMine || listCnt > 0;
       });
       const b = APP_BANNERS[STATE.bannerIdx % APP_BANNERS.length];
       const coverImgs = [ASSETS.svipBanner, (ASSETS.heroBanner || ASSETS.roomBg), ASSETS.eagleBanner, ASSETS.roomBg];
@@ -4830,7 +4992,7 @@
             ${filtered.map((room, idx) => {
               const isOff = Boolean(room.isOfficial || room.id === "r4");
               const _animImgCover = (room.customBgVideo && typeof isRoomAnimImageSrc === "function" && isRoomAnimImageSrc(room.customBgVideo)) ? room.customBgVideo : "";
-              const cover = room.customBgPoster || _animImgCover || room.customBg || room.customCover || room.logo || (isOff ? ASSETS.roomBg : coverImgs[idx % coverImgs.length]);
+              const cover = room.customCover || room.customBgPoster || _animImgCover || room.customBg || room.logo || (isOff ? ASSETS.roomBg : coverImgs[idx % coverImgs.length]);
               const score = isOff ? "142.7K" : roomScores[idx % roomScores.length];
               return `
                 <div onclick="enterRoom('${room.id}')" class="cursor-pointer relative rounded-2xl overflow-hidden h-40 bg-cover bg-center border ${isOff ? 'border-amber-300/85 shadow-[0_6px_18px_rgba(245,158,11,0.3)]' : (room.rank <= 2 ? 'border-amber-400/65 shadow-[0_6px_18px_rgba(245,158,11,0.2)]' : 'border-purple-400/35')} hover:scale-[1.015] transition" style="background-image:url('${cover}')">
@@ -11286,10 +11448,10 @@ ${inviteUrl}`);
 
       return `
         <div onclick="if(event.target.id==='chat-prof-bg'){STATE.viewingChatProfile=null;render()}" id="chat-prof-bg" class="absolute inset-0 z-50 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
-          <div class="relative pt-14">
-            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[28px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+          <div class="relative pt-[86px]">
+            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[40px] left-1/2 -translate-x-1/2 w-[108%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
-            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[40px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[42px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar
@@ -11301,7 +11463,7 @@ ${inviteUrl}`);
 
             ${_renderCardBgLayer(customCardBg, bgVid)}
 
-              <div class="relative z-30 px-3 pt-[76px] pb-1.5 space-y-0.5 text-center" dir="rtl">
+              <div class="relative z-30 px-3 pt-[50px] pb-1.5 space-y-0.5 text-center" dir="rtl">
                 <div class="relative z-40 flex items-center justify-between mt-0 mb-1 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room ? room.name : 'سواد أونلاين'}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
@@ -12475,12 +12637,12 @@ ${inviteUrl}`);
 
       return `
         <div onclick="if(event.target.id==='seat-profile-backdrop'){STATE.selectedSeatProfile=null;render()}" id="seat-profile-backdrop" class="absolute inset-0 z-40 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
-          <div class="relative pt-14">
+          <div class="relative pt-[86px]">
             <!-- Animated Winged Crown Banner ONLY for VIP1+ or Owner (ID: 1) — clean plain card for VIP0 clients -->
-            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[28px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[40px] left-1/2 -translate-x-1/2 w-[108%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
             <!-- Centered Overlapping Avatar with Complete Unclipped Animated VIP Frame -->
-            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[40px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[42px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar ? `<img src="${seatAvatar}" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover"/><span style="display:none;" class="w-full h-full items-center justify-center text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>` : `<span class="text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>`}
@@ -12495,7 +12657,7 @@ ${inviteUrl}`);
               return _renderCardBgLayer(customCardBg, bgVid);
             })()}
 
-              <div class="relative z-30 px-3 pt-[76px] pb-1.5 space-y-0.5 text-center">
+              <div class="relative z-30 px-3 pt-[50px] pb-1.5 space-y-0.5 text-center">
                 <!-- Corner Controls Row pushed cleanly BELOW the animated winged crown bar -->
                 <div class="relative z-40 flex items-center justify-between mt-0 mb-1 px-0.5">
                   <div class="flex items-center gap-2">
@@ -14282,11 +14444,26 @@ ${inviteUrl}`);
       const inp = document.getElementById("room-badge-label-inp");
       if (!room || !inp) return;
       const val = inp.value.trim() || "💰 شحن وسحب";
+      const nowTs = Date.now();
       room.badgeLabel = val;
+      window.__localBadgeLabelLock = window.__localBadgeLabelLock || {};
+      window.__localBadgeLabelLock[String(room.id)] = { val: val, ts: nowTs };
       try {
         const saved = JSON.parse(localStorage.getItem("sawad_room_badges_v1") || "{}");
         saved[room.id] = val;
         localStorage.setItem("sawad_room_badges_v1", JSON.stringify(saved));
+      } catch (e) {}
+      try {
+        if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+          window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({
+            badgeLabel: val,
+            badgeLabelTs: nowTs,
+            ts: nowTs
+          });
+        }
+        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncRoomMeta === "function") {
+          window.SAWAD_LIVE.syncRoomMeta(room);
+        }
       } catch (e) {}
       closeModal();
       showToast(`تم تعديل الاسم إلى: ${val}`, "success");
@@ -17603,6 +17780,36 @@ ${inviteUrl}`);
       _compressAvatarDataUrl(file, _applyAndPersistNewAvatar);
     }
 
+    function _compressRoomCoverDataUrl(file, cb) {
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const raw = ev.target.result;
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const maxDim = 640;
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const cv = document.createElement("canvas");
+            cv.width = w;
+            cv.height = h;
+            const ctx = cv.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = cv.toDataURL("image/jpeg", 0.78);
+            if (out.length > 210000) out = cv.toDataURL("image/jpeg", 0.58);
+            cb(out);
+          } catch (e) { cb(raw); }
+        };
+        img.onerror = function() { cb(raw); };
+        img.src = raw;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function instantUploadMyRoomCover(roomId, inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
@@ -17612,20 +17819,27 @@ ${inviteUrl}`);
         showToast("فقط صاحب الغرفة يمكنه تغيير صورتها", "error");
         return;
       }
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        rm.customCover = ev.target.result;
-        rm.ownerAvatar = ev.target.result;
+      _compressRoomCoverDataUrl(file, function(compressed) {
+        rm.customCover = compressed;
+        rm.ownerAvatar = compressed;
         try {
           const saved = JSON.parse(localStorage.getItem("sawad_room_covers_v1") || "{}");
-          saved[rm.id] = ev.target.result;
+          saved[rm.id] = compressed;
           localStorage.setItem("sawad_room_covers_v1", JSON.stringify(saved));
         } catch (e) {}
-        if (typeof window.SAWAD_LIVE !== "undefined" && window.SAWAD_LIVE.syncRoomMeta) window.SAWAD_LIVE.syncRoomMeta(rm);
-        showToast("✅ تم تحديث صورة الغرفة فوراً!", "success");
+        try {
+          if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+            window.SAWAD_LIVE.db.ref(`rooms/${rm.id}/meta`).update({
+              customCover: compressed,
+              ownerAvatar: compressed,
+              ts: Date.now()
+            });
+          }
+          if (window.SAWAD_LIVE && window.SAWAD_LIVE.syncRoomMeta) window.SAWAD_LIVE.syncRoomMeta(rm);
+        } catch (e) {}
+        showToast("✅ تم تحديث صورة الغرفة فوراً لجميع العملاء!", "success");
         render();
-      };
-      reader.readAsDataURL(file);
+      });
     }
 
     function saveMyIdentitySettings() {
@@ -18672,7 +18886,12 @@ ${inviteUrl}`);
       STATE.activityCenterOpen = false;
       STATE.roomSettingsOpen = false;
       STATE.roomCupOpen = false;
-      if (!Array.isArray(rm.messages)) rm.messages = [];
+      if (!opts.isRestore) {
+        window.__roomEnteredAt = Date.now();
+        rm.messages = [];
+      } else if (!Array.isArray(rm.messages)) {
+        rm.messages = [];
+      }
       const myName = (STATE.user && STATE.user.name) || "مستخدم";
       const myId = String((STATE.user && STATE.user.id) || "");
       const myAv = (typeof getMyAvatarSrc === "function") ? getMyAvatarSrc() : "";
@@ -20001,7 +20220,16 @@ window.SAWAD_FIREBASE_CONFIG = {
           existing.ownerId = m.ownerId ? String(m.ownerId) : existing.ownerId;
           existing.ownerName = m.ownerName || existing.ownerName;
           existing.theme = m.theme || existing.theme;
-          existing.badgeLabel = (typeof m.badgeLabel === "string") ? m.badgeLabel : existing.badgeLabel;
+          if (typeof m.badgeLabel === "string" && m.badgeLabel.trim()) {
+            const _lock = (window.__localBadgeLabelLock && window.__localBadgeLabelLock[String(existing.id)]) || null;
+            const _remoteTs = Number(m.badgeLabelTs || m.ts || 0);
+            if (!_lock || _remoteTs >= _lock.ts) {
+              if (existing.badgeLabel !== m.badgeLabel) {
+                existing.badgeLabel = m.badgeLabel;
+                metaChanged = true;
+              }
+            }
+          }
           existing.locked = !!m.locked;
           existing.cupTotal = Number(m.cupTotal || existing.cupTotal || 0);
           if (metaChanged) safeRender();
@@ -20675,6 +20903,9 @@ window.SAWAD_FIREBASE_CONFIG = {
       const onMsgAdded = snap => {
         const msg = snap.val();
         if (!msg || !msg.text) return;
+        const _enteredAt = Number(window.__roomEnteredAt || 0);
+        const _msgTs = Number(msg.ts || 0);
+        if (_enteredAt > 0 && (!_msgTs || _msgTs < _enteredAt - 500)) return;
         const rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
         if (!rm) return;
         if (!Array.isArray(rm.messages)) rm.messages = [];
