@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sawad-online-v2026-12-22v';
+const CACHE_NAME = 'sawad-online-v2026-12-22y';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

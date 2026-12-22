@@ -11033,6 +11033,15 @@ ${inviteUrl}`);
       if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
         try { window.SAWAD_LIVE.syncSeat(room.id, seat); } catch (e) {}
       }
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && seat.num) {
+        try {
+          window.SAWAD_LIVE.db.ref(`rooms/${room.id}/seats/${seat.num}`).update({
+            muted: !!seat.muted,
+            disconnectedAt: null,
+            ts: Date.now()
+          });
+        } catch (e) {}
+      }
       STATE.selectedEmptySeat = null;
       render();
     }
@@ -11116,20 +11125,12 @@ ${inviteUrl}`);
     }
 
     function toggleMyMic() {
-      STATE.user.isMicMuted = !STATE.user.isMicMuted;
-      const room = STATE.rooms.find(r => r.id === STATE.activeRoomId);
-      if (room) {
-        const seat = room.seats.find(s => String(s.userId) === String(STATE.user.id));
-        if (seat) {
-          seat.muted = STATE.user.isMicMuted;
-          if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
-            try { window.SAWAD_LIVE.syncSeat(room.id, seat); } catch (e) {}
-          }
-        }
-      }
-      const _myRoomT = STATE.rooms.find(r => String(r.id) === String(STATE.activeRoomId));
-      const _mySeatT = _myRoomT && (_myRoomT.seats || []).find(s => s && s.occupied && String(s.userId) === String(STATE.user.id));
-      if (!_mySeatT && !STATE.user.isMicMuted) {
+      const room = STATE.rooms.find(r => String(r.id) === String(STATE.activeRoomId || STATE.minimizedRoomId));
+      const mySeat = room && Array.isArray(room.seats)
+        ? room.seats.find(s => s && s.occupied && String(s.userId) === String(STATE.user.id))
+        : null;
+      const nextMuted = !STATE.user.isMicMuted;
+      if (!mySeat && !nextMuted) {
         STATE.user.isMicMuted = true;
         if (typeof stopRealMic === "function") stopRealMic();
         if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.stopMic === "function") window.SAWAD_LIVE.stopMic();
@@ -11137,13 +11138,30 @@ ${inviteUrl}`);
         render();
         return;
       }
-      if (STATE.user.isMicMuted) {
+      STATE.user.isMicMuted = nextMuted;
+      if (mySeat) {
+        mySeat.muted = nextMuted;
+        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+          try { window.SAWAD_LIVE.syncSeat(room.id, mySeat); } catch (e) {}
+        }
+        if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+          try {
+            window.SAWAD_LIVE.db.ref(`rooms/${room.id}/seats/${mySeat.num}`).update({
+              muted: nextMuted,
+              disconnectedAt: null,
+              ts: Date.now()
+            });
+          } catch (e) {}
+        }
+      }
+      const _hasLiveRtc = !!(window.SAWAD_LIVE && window.SAWAD_LIVE.db);
+      if (nextMuted) {
         if (typeof stopRealMic === "function") stopRealMic();
         if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.setMicMuted === "function") window.SAWAD_LIVE.setMicMuted(true);
       } else {
-        if (typeof startRealMic === "function") startRealMic();
-        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.startMic === "function") window.SAWAD_LIVE.startMic();
+        if (!_hasLiveRtc && typeof startRealMic === "function") startRealMic();
         if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.setMicMuted === "function") window.SAWAD_LIVE.setMicMuted(false);
+        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.startMic === "function") window.SAWAD_LIVE.startMic();
       }
       render();
     }
@@ -15101,19 +15119,27 @@ ${inviteUrl}`);
         return;
       }
       const targetSeat = seatNum || (room.seats.find(s => !s.occupied && !s.locked) || {}).num || null;
-      room.micRequests.push({
-        id: "mrq_" + Date.now(),
-        userId: STATE.user.id,
-        name: STATE.user.name,
-        avatar: getMyAvatarSrc(),
+      const _avReq = getMyAvatarSrc() || "";
+      const _reqObj = {
+        id: "mrq_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        userId: String(STATE.user.id),
+        name: STATE.user.name || "عضو",
+        avatar: (typeof _avReq === "string" && _avReq.length < 240000) ? _avReq : "",
         seatNum: targetSeat,
         ts: Date.now()
-      });
-      room.messages.push({
+      };
+      room.micRequests.push(_reqObj);
+      const _sysReqMsg = {
         id: "m_req_" + Date.now(),
         type: "system",
-        text: `✋ ${STATE.user.name} طلب الصعود على المايك${targetSeat ? " No." + targetSeat : ""} — بانتظار الموافقة`
-      });
+        text: `✋ ${STATE.user.name} طلب الصعود على المايك${targetSeat ? " No." + targetSeat : ""} — بانتظار الموافقة`,
+        ts: Date.now()
+      };
+      room.messages.push(_sysReqMsg);
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+        try { window.SAWAD_LIVE.db.ref(`rooms/${room.id}/mic_requests/${_reqObj.id}`).set(_reqObj); } catch (e) {}
+        try { if (typeof window.SAWAD_LIVE.sendRoomMessage === "function") window.SAWAD_LIVE.sendRoomMessage(room.id, _sysReqMsg); } catch (e) {}
+      }
       showToast("تم إرسال طلب المايك — بانتظار موافقة المالك أو الأدمن", "gold");
       render();
     }
@@ -15121,7 +15147,13 @@ ${inviteUrl}`);
     function cancelMyMicRequest() {
       const room = STATE.rooms.find(r => r.id === STATE.activeRoomId);
       if (!room || !room.micRequests) return;
-      room.micRequests = room.micRequests.filter(req => req.userId !== STATE.user.id);
+      const mine = room.micRequests.filter(req => String(req.userId) === String(STATE.user.id));
+      room.micRequests = room.micRequests.filter(req => String(req.userId) !== String(STATE.user.id));
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+        mine.forEach(req => {
+          try { window.SAWAD_LIVE.db.ref(`rooms/${room.id}/mic_requests/${req.id}`).remove(); } catch (e) {}
+        });
+      }
       showToast("تم إلغاء طلب المايك", "info");
       render();
     }
@@ -15142,22 +15174,33 @@ ${inviteUrl}`);
         return;
       }
 
-      if (req.userId === STATE.user.id) {
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+        try { window.SAWAD_LIVE.db.ref(`rooms/${room.id}/mic_requests/${reqId}`).remove(); } catch (e) {}
+      }
+      if (String(req.userId) === String(STATE.user.id)) {
         takeSeatNow(seat.num);
       } else {
         seat.occupied = true;
         seat.locked = false;
         seat.muted = false;
-        seat.userId = req.userId;
+        seat.userId = String(req.userId);
         seat.name = req.name;
         seat.avatar = req.avatar || "";
         seat.charisma = seat.charisma || 0;
+        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+          try { window.SAWAD_LIVE.syncSeat(room.id, seat); } catch (e) {}
+        }
       }
-      room.messages.push({
+      const _sysAppMsg = {
         id: "m_app_" + Date.now(),
         type: "system",
-        text: `✅ تمت الموافقة على صعود ${req.name} على المايك No.${seat.num}`
-      });
+        text: `✅ تمت الموافقة على صعود ${req.name} على المايك No.${seat.num}`,
+        ts: Date.now()
+      };
+      room.messages.push(_sysAppMsg);
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.sendRoomMessage === "function") {
+        try { window.SAWAD_LIVE.sendRoomMessage(room.id, _sysAppMsg); } catch (e) {}
+      }
       showToast(`تمت الموافقة على ${req.name} (مايك No.${seat.num})`, "gold");
       render();
     }
@@ -15167,6 +15210,9 @@ ${inviteUrl}`);
       if (!room || !room.micRequests) return;
       const req = room.micRequests.find(x => x.id === reqId);
       room.micRequests = room.micRequests.filter(x => x.id !== reqId);
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+        try { window.SAWAD_LIVE.db.ref(`rooms/${room.id}/mic_requests/${reqId}`).remove(); } catch (e) {}
+      }
       if (req) showToast(`تم رفض طلب ${req.name}`, "info");
       render();
     }
@@ -20670,14 +20716,16 @@ window.SAWAD_FIREBASE_CONFIG = {
         LIVE.stopMic();
         return null;
       }
-      const s = await ensureLocalMic(false);
-      if (s && activeLiveRoomId) {
+      const s = await ensureLocalMic(true);
+      const _smRid = activeLiveRoomId || getVoiceRoomId();
+      if (s && _smRid) {
+        s.getAudioTracks().forEach(t => { if (t.readyState === "live") t.enabled = true; });
         // Renegotiate with all peers so they hear my mic immediately
-        const roomPres = LIVE.presence[activeLiveRoomId] || {};
+        const roomPres = LIVE.presence[_smRid] || {};
         const uid = myUid();
         for (const pid of Object.keys(roomPres)) {
           if (pid && pid !== uid) {
-            const pc = await getOrCreatePeer(activeLiveRoomId, pid, false);
+            const pc = await getOrCreatePeer(_smRid, pid, false);
             if (pc) {
               try {
                 const _hadAudio = (pc.getSenders ? pc.getSenders() : []).some(sd => sd.track && sd.track.kind === "audio" && sd.track.readyState === "live");
@@ -20686,7 +20734,7 @@ window.SAWAD_FIREBASE_CONFIG = {
                 if ((!isConnected || !_hadAudio) && pc.signalingState === "stable") {
                   const offer = await pc.createOffer({ offerToReceiveAudio: true });
                   await pc.setLocalDescription(offer);
-                  sendSignal(activeLiveRoomId, pid, { type: "offer", data: { type: offer.type, sdp: offer.sdp } });
+                  sendSignal(_smRid, pid, { type: "offer", data: { type: offer.type, sdp: offer.sdp } });
                 }
               } catch (e) {}
             }
@@ -21645,11 +21693,21 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (_prevSig !== _nextSig) changed = true;
         });
         if (getVoiceRoomId() === String(roomId)) {
-          if (rm.__liveHydrated && !isMeOnActiveSeat()) {
+          const _myLiveSeat = (rm.seats || []).find(s => s && s.occupied && String(s.userId) === myUid());
+          if (rm.__liveHydrated && !_myLiveSeat) {
             STATE.user.isMicMuted = true;
             LIVE.stopMic();
-          } else if (isMeSeatMuted()) {
-            LIVE.setMicMuted(true);
+          } else if (_myLiveSeat) {
+            const _prevMuted = !!STATE.user.isMicMuted;
+            const _remoteMuted = !!_myLiveSeat.muted;
+            STATE.user.isMicMuted = _remoteMuted;
+            if (_remoteMuted) {
+              LIVE.setMicMuted(true);
+            } else if (_prevMuted || !(localStream && localStream.getAudioTracks && localStream.getAudioTracks().some(t => t.readyState === "live"))) {
+              // Unmuted! Immediately reopen live mic & broadcast to every peer
+              LIVE.setMicMuted(false);
+              LIVE.startMic();
+            }
           }
           LIVE.unlockAllAudio();
         }
@@ -21760,7 +21818,42 @@ window.SAWAD_FIREBASE_CONFIG = {
         roomListeners.push({ ref: banRef, ev: "value", fn: onBanVal });
       }
 
-      // 7. Live Room Cup Sync (permanent wealth & charm rankings from real gifts!)
+      // 6b. Live Mic Requests Sync + Instant Alert Banner for Owner & Room Admins!
+      const micReqRef = LIVE.db.ref(`rooms/${roomId}/mic_requests`);
+      const onMicReqVal = snap => {
+        const val = snap.val() || {};
+        const rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
+        if (!rm) return;
+        const list = Object.values(val).filter(x => x && x.id && x.userId).sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+        const prevIds = new Set((rm.micRequests || []).map(x => String(x.id)));
+        const seenMap = window.__seenMicReqIds || (window.__seenMicReqIds = {});
+        rm.micRequests = list;
+
+        const myId = myUid();
+        const isOwnerOrAdmin = myId === "1" || String(rm.ownerId) === myId || (Array.isArray(rm.adminIds) && rm.adminIds.map(String).includes(myId));
+        const newFromOthers = list.filter(x => String(x.userId) !== myId && !seenMap[x.id] && !prevIds.has(String(x.id)));
+        list.forEach(x => { seenMap[x.id] = true; });
+
+        if (isOwnerOrAdmin && newFromOthers.length > 0 && typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
+          const latest = newFromOthers[newFromOthers.length - 1];
+          try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+          if (typeof showToast === "function") {
+            showToast(`✋ ${latest.name} طالب مايك${latest.seatNum ? " رقم " + latest.seatNum : ""}!`, "gold");
+          }
+          if (typeof window.__showMicReqBanner === "function") {
+            window.__showMicReqBanner(latest, list.length);
+          }
+        } else if (list.length === 0 && typeof window.__hideMicReqBanner === "function") {
+          window.__hideMicReqBanner();
+        }
+        if (typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
+          safeRender();
+        }
+      };
+      micReqRef.on("value", onMicReqVal);
+      roomListeners.push({ ref: micReqRef, ev: "value", fn: onMicReqVal });
+
+            // 7. Live Room Cup Sync (permanent wealth & charm rankings from real gifts!)
       const cupRef = LIVE.db.ref(`rooms/${roomId}/cup`);
       const onCupVal = snap => {
         const val = snap.val() || {};
@@ -21974,6 +22067,51 @@ window.SAWAD_FIREBASE_CONFIG = {
   };
 
   setInterval(_checkVoiceHealthAndAlert, 4500);
+
+  // === Instant Floating Mic Request Banner for Owner/Admin ===
+  window.__hideMicReqBanner = function() {
+    const el = document.getElementById("sawad-mic-req-banner");
+    if (el) el.style.display = "none";
+  };
+
+  window.__showMicReqBanner = function(req, totalCount) {
+    if (!req || !req.id) return;
+    let el = document.getElementById("sawad-mic-req-banner");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "sawad-mic-req-banner";
+      el.dir = "rtl";
+      el.style.cssText = [
+        "position:fixed",
+        "top:118px",
+        "left:50%",
+        "transform:translateX(-50%)",
+        "z-index:99986",
+        "display:none",
+        "align-items:center",
+        "gap:8px",
+        "max-width:94vw",
+        "padding:8px 10px",
+        "border-radius:16px",
+        "background:linear-gradient(135deg,rgba(46,16,101,0.97),rgba(15,23,42,0.97))",
+        "border:1.5px solid rgba(52,211,153,0.75)",
+        "box-shadow:0 12px 30px rgba(0,0,0,0.6),0 0 18px rgba(52,211,153,0.28)",
+        "backdrop-filter:blur(10px)",
+        "color:#fff"
+      ].join(";");
+      document.body.appendChild(el);
+    }
+    const safeName = String(req.name || "عضو").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const seatTxt = req.seatNum ? ` • مايك ${req.seatNum}` : "";
+    const countTxt = totalCount > 1 ? ` (${totalCount})` : "";
+    el.innerHTML = [
+      `<div style="font-size:11.5px;font-weight:900;color:#fde68a;white-space:nowrap;">✋ ${safeName} طالب مايك${seatTxt}${countTxt}</div>`,
+      `<button type="button" onclick="window.__hideMicReqBanner(); if(typeof approveMicRequest==='function') approveMicRequest('${req.id}');" style="padding:5px 10px;border-radius:9999px;background:#10b981;color:#fff;font-size:10.5px;font-weight:900;border:none;cursor:pointer;white-space:nowrap;">قبول</button>`,
+      `<button type="button" onclick="window.__hideMicReqBanner(); if(typeof rejectMicRequest==='function') rejectMicRequest('${req.id}');" style="padding:5px 10px;border-radius:9999px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:900;border:none;cursor:pointer;white-space:nowrap;">رفض</button>`,
+      `<button type="button" onclick="window.__hideMicReqBanner();" aria-label="إغلاق" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.14);color:#fde68a;font-size:13px;font-weight:900;border:none;line-height:1;cursor:pointer;">×</button>`
+    ].join("");
+    el.style.display = "flex";
+  };
 
   window.SAWAD_LIVE = LIVE;
   // Auto-unlock incoming audio & mic stream on first user gesture (Chrome Android autoplay policy)
