@@ -2145,7 +2145,7 @@
       lastGiftSent: null,
       accountType: "client", // client | admin
       cupTypeTab: "رتبة الجاذبية",
-      cupPeriodTab: "جميع الرتب",
+      cupPeriodTab: "الرتبة اليومية",
       roomCupRanks: {
         charm: [],
         wealth: []
@@ -2676,31 +2676,48 @@
       if (btn) btn.textContent = v.muted ? "🔇 تشغيل الصوت" : "🔊 كتم";
     }
 
-    function playPersistentRoomVideo({ src, poster, label, icon, borderColor = "#fbbf24", fallbackMs = 18000, isFullScreen = false, userName = "", subLabel = "", hideProgress = false, forceShow = false }) {
+    function playPersistentRoomVideo({ src, poster, label, icon, borderColor = "#fbbf24", fallbackMs = 18000, isFullScreen = false, userName = "", subLabel = "", hideProgress = false, forceShow = false, isProfileCard = false }) {
       closePersistentVideo();
       if (!hideProgress && !forceShow && (typeof STATE === "undefined" || !STATE.activeRoomId)) return;
       const host = document.createElement("div");
       host.id = "persistent-video-stage";
       // Entrance videos blend seamlessly across the lower 68% of the screen (clear, bright dragon with soft top edge)
-      const isTranslucentHalf = !hideProgress;
-      host.className = isTranslucentHalf
-        ? "fixed inset-x-0 bottom-0 h-[68vh] z-[9998] flex items-end justify-center pointer-events-none overflow-hidden"
-        : (isFullScreen
-          ? "fixed inset-0 z-[9998] flex items-center justify-center p-0 bg-black/90"
-          : "fixed inset-0 z-[9998] flex items-center justify-center p-3");
-      if (!isFullScreen && !isTranslucentHalf) host.style.backgroundColor = "rgba(4, 1, 10, 0.78)";
-      if (isTranslucentHalf) host.style.backgroundColor = "transparent";
+      const isTranslucentHalf = !hideProgress && !isProfileCard;
+      host.className = isProfileCard
+        ? "fixed inset-x-0 top-[11vh] z-[9998] flex items-start justify-center pointer-events-none px-4"
+        : (isTranslucentHalf
+          ? "fixed inset-x-0 bottom-0 h-[68vh] z-[9998] flex items-end justify-center pointer-events-none overflow-hidden"
+          : (isFullScreen
+            ? "fixed inset-0 z-[9998] flex items-center justify-center p-0 bg-black/90"
+            : "fixed inset-0 z-[9998] flex items-center justify-center p-3"));
+      if (!isFullScreen && !isTranslucentHalf && !isProfileCard) host.style.backgroundColor = "rgba(4, 1, 10, 0.78)";
+      if (isTranslucentHalf || isProfileCard) host.style.backgroundColor = "transparent";
 
-      const wrapperClass = isTranslucentHalf
-        ? "relative w-full h-full overflow-hidden flex items-end justify-center"
-        : (isFullScreen
-          ? "relative w-full h-full overflow-hidden bg-black/85 flex items-center justify-center"
-          : "relative w-full max-w-[400px] h-[54vh] max-h-[480px] rounded-[26px] overflow-hidden border-2 shadow-[0_0_50px_rgba(245,158,11,0.55)] bg-black/85 flex items-center justify-center");
-      const wrapperStyle = isTranslucentHalf
-        ? `style="background:transparent;"`
-        : (isFullScreen ? "" : `style="border-color:${borderColor};"`);
+      const wrapperClass = isProfileCard
+        ? "pointer-events-auto relative w-full max-w-[350px] h-[250px] rounded-[24px] overflow-hidden border-2 bg-black/90 flex items-center justify-center"
+        : (isTranslucentHalf
+          ? "relative w-full h-full overflow-hidden flex items-end justify-center"
+          : (isFullScreen
+            ? "relative w-full h-full overflow-hidden bg-black/85 flex items-center justify-center"
+            : "relative w-full max-w-[400px] h-[54vh] max-h-[480px] rounded-[26px] overflow-hidden border-2 shadow-[0_0_50px_rgba(245,158,11,0.55)] bg-black/85 flex items-center justify-center"));
+      const wrapperStyle = isProfileCard
+        ? `style="border-color:${borderColor}; box-shadow: 0 0 0 1px rgba(251,191,36,0.35), 0 14px 44px rgba(0,0,0,0.72), 0 0 38px rgba(245,158,11,0.52), 0 0 60px rgba(168,85,247,0.32); animation: sawadPopIn 0.35s cubic-bezier(0.22,1,0.36,1);"`
+        : (isTranslucentHalf
+          ? `style="background:transparent;"`
+          : (isFullScreen ? "" : `style="border-color:${borderColor};"`));
 
-      const captionHtml = hideProgress ? "" : (isFullScreen && userName
+      const captionHtml = hideProgress ? "" : (isProfileCard
+        ? `
+          <button type="button" onclick="closePersistentVideo(true)" class="absolute top-2.5 left-2.5 z-30 w-7 h-7 rounded-full bg-black/55 border border-amber-300/60 text-amber-100 text-xs font-black flex items-center justify-center">×</button>
+          <div class="pointer-events-none absolute bottom-2.5 inset-x-3 z-20 flex items-center justify-center">
+            <div class="px-3.5 py-1.5 rounded-full border border-amber-300/75 text-amber-100 text-[11px] font-black shadow-xl flex items-center gap-1.5 max-w-full" style="background:linear-gradient(90deg, rgba(28,8,54,0.92), rgba(76,29,149,0.88), rgba(28,8,54,0.92)); box-shadow:0 0 16px rgba(251,191,36,0.4);">
+              <span class="shrink-0">${icon || '👑'}</span>
+              <span class="truncate">${userName || label || ''}</span>
+              ${subLabel ? `<span class="text-[9.5px] font-bold text-amber-200/90 truncate">• ${subLabel}</span>` : ''}
+            </div>
+          </div>
+        `
+        : (isFullScreen && userName
         ? `
           <div class="pointer-events-none absolute bottom-2 inset-x-2 flex flex-col items-center gap-1 z-20 scale-[0.86] origin-bottom">
             <!-- Animated Purple & Gold Tiger Banner sliding from LEFT -->
@@ -2733,11 +2750,11 @@
             </div>
 
           </div>
-        `);
+        `));
 
       host.innerHTML = `
         <div class="${wrapperClass}" ${wrapperStyle}>
-          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full object-cover" style="${isTranslucentHalf ? 'opacity:1;filter:brightness(1.18) contrast(1.14) saturate(1.18);-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);' : ''}"></video>
+          <video id="pv-player" src="${src}" poster="${poster || ''}" autoplay playsinline webkit-playsinline preload="auto" class="w-full h-full ${isProfileCard ? 'object-contain bg-black' : 'object-cover'}" style="${isTranslucentHalf ? 'opacity:1;filter:brightness(1.18) contrast(1.14) saturate(1.18);-webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 6%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 100%);' : (isProfileCard ? 'filter:brightness(1.12) contrast(1.08) saturate(1.14);' : '')}"></video>
           <div class="pointer-events-none absolute inset-0 ${isTranslucentHalf ? '' : 'bg-gradient-to-t from-black/70 via-transparent to-black/35'}"></div>
 
           ${captionHtml}
@@ -2974,7 +2991,8 @@
           icon: car.icon || "👑",
           borderColor: "#f59e0b",
           fallbackMs: 22000,
-          isFullScreen: true,
+          isFullScreen: !opts.isProfileVisit,
+          isProfileCard: !!opts.isProfileVisit,
           forceShow: !!opts.forceShow
         });
         return;
@@ -4448,7 +4466,7 @@
       } catch (e) {}
       if (typeof closeModal === "function") closeModal();
       render();
-      // Play target user's equipped entrance ONCE per profile visit (synchronously so audio plays!)
+      // Play target user's equipped entrance ONCE per profile visit (for owner AND every client!)
       try {
         window.__lastProfileVisitEnt = window.__lastProfileVisitEnt || {};
         const _nowEnt = Date.now();
@@ -4456,17 +4474,37 @@
         if ((_nowEnt - _prevEnt) > 1200) {
           const isMeProf = String((STATE.user && STATE.user.id) || "") === targetId;
           const dbTarget = (STATE.usersDb || []).find(u => String(u.id) === targetId) || {};
-          const eqCarId = isMeProf ? (STATE.user && STATE.user.equippedCarId) : (dbTarget.equippedCarId || "");
-          const targetCar = eqCarId ? (STATE.storeItems || []).find(i => String(i.id) === String(eqCarId)) : null;
-          if (targetCar && typeof triggerEntranceEffect === "function") {
-            window.__lastProfileVisitEnt[targetId] = _nowEnt;
-            triggerEntranceEffect(targetCar, {
-              userName: (isMeProf ? STATE.user.name : dbTarget.name) || "عضو",
-              vipLabel: (isMeProf ? STATE.user.vipLabel : dbTarget.vipLabel) || "VIP0",
-              forceShow: true,
-              isProfileVisit: true,
-              skipBroadcast: true
-            });
+          let eqCarId = isMeProf ? (STATE.user && STATE.user.equippedCarId) : (dbTarget.equippedCarId || "");
+          if (!eqCarId) {
+            try {
+              const _exAll = JSON.parse(localStorage.getItem("sawad_personal_extras_v1") || "{}");
+              if (_exAll[targetId] && _exAll[targetId].equippedCarId) eqCarId = _exAll[targetId].equippedCarId;
+            } catch (e) {}
+          }
+          const _playFor = (carId, nameVal, vipVal) => {
+            const targetCar = carId ? (STATE.storeItems || []).find(i => String(i.id) === String(carId)) : null;
+            if (targetCar && typeof triggerEntranceEffect === "function") {
+              window.__lastProfileVisitEnt[targetId] = Date.now();
+              triggerEntranceEffect(targetCar, {
+                userName: nameVal || "عضو",
+                vipLabel: vipVal || "VIP0",
+                forceShow: true,
+                isProfileVisit: true,
+                skipBroadcast: true
+              });
+              return true;
+            }
+            return false;
+          };
+          const playedLocal = _playFor(eqCarId, isMeProf ? STATE.user.name : dbTarget.name, isMeProf ? STATE.user.vipLabel : dbTarget.vipLabel);
+          if (!playedLocal && window.SAWAD_LIVE && window.SAWAD_LIVE.db && targetId) {
+            window.SAWAD_LIVE.db.ref(`users_dir/${targetId}`).once("value").then(s => {
+              const u = s && s.val();
+              if (!u || !u.equippedCarId) return;
+              if (STATE.userSubPage === "public_profile" && String(STATE.viewingPublicUserId) === targetId) {
+                _playFor(u.equippedCarId, u.name || dbTarget.name, u.vipLabel || dbTarget.vipLabel);
+              }
+            }).catch(() => {});
           }
         }
       } catch (e) {}
@@ -4704,36 +4742,41 @@
           ` : ""}
         </div>
 
-        <!-- Official Administrative Hero Banners Carousel -->
-        <div class="relative rounded-2xl overflow-hidden h-[142px] border border-amber-300/60 shadow-[0_10px_28px_rgba(0,0,0,0.65)]">
-          <img id="home-banner-img" src="${b.img}" alt="banner" class="w-full h-full object-cover profile-hero-drift transition duration-500" />
-          <div class="home-banner-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-200/25 to-transparent"></div>
-          <!-- Rich dark-royal administrative scrim for razor-sharp readability -->
-          <div onclick="bClick('${b.action}')" class="cursor-pointer absolute inset-0 p-3 flex flex-col justify-between" style="background:linear-gradient(180deg, rgba(16,6,34,0.42) 0%, rgba(12,4,28,0.62) 48%, rgba(8,2,20,0.94) 100%);">
+        <!-- Official Administrative Hero Banners Carousel (Swipeable + Auto-Play) -->
+        <div id="home-banner-carousel"
+             ontouchstart="window.__bnStartX=(event.touches&&event.touches[0])?event.touches[0].clientX:0; window.__bnMoved=false;"
+             ontouchend="var _ex=(event.changedTouches&&event.changedTouches[0])?event.changedTouches[0].clientX:0; var _dx=_ex-(window.__bnStartX||0); if(Math.abs(_dx)>32){ window.__bnMoved=true; window.sawadGoBanner(_dx<0 ? 1 : -1, true); }"
+             onmousedown="window.__bnStartX=event.clientX; window.__bnMoved=false;"
+             onmouseup="var _dx=event.clientX-(window.__bnStartX||0); if(Math.abs(_dx)>38){ window.__bnMoved=true; window.sawadGoBanner(_dx<0 ? 1 : -1, true); }"
+             class="relative rounded-[22px] overflow-hidden h-[152px] border border-amber-300/55 shadow-[0_12px_32px_rgba(0,0,0,0.68),0_0_0_1px_rgba(251,191,36,0.14)_inset] select-none touch-pan-y">
+          <img id="home-banner-img" src="${b.img}" alt="banner" class="w-full h-full object-cover profile-hero-drift transition-opacity duration-300" draggable="false" />
+          <div class="home-banner-sheen pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-200/20 to-transparent"></div>
+          <!-- Rich dark-royal scrim for crisp luxury readability -->
+          <div onclick="if(window.__bnMoved){window.__bnMoved=false;return;} var _cur=APP_BANNERS[STATE.bannerIdx%APP_BANNERS.length]; if(_cur) bClick(_cur.action);" class="cursor-pointer absolute inset-0 p-3.5 flex flex-col justify-between" style="background:linear-gradient(180deg, rgba(16,6,34,0.34) 0%, rgba(12,4,28,0.52) 45%, rgba(7,2,18,0.92) 100%);">
             <!-- Top Row: Official Admin Seal -->
             <div class="flex items-center justify-between gap-2">
-              <span id="home-banner-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black border border-amber-300/80 shadow-md" style="background:linear-gradient(90deg,rgba(120,53,15,0.92),rgba(180,83,9,0.92));color:#fef3c7;">
+              <span id="home-banner-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black border border-amber-300/75 shadow-md" style="background:linear-gradient(90deg,rgba(120,53,15,0.92),rgba(180,83,9,0.92));color:#fef3c7;">
                 ${b.badge}
               </span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black text-amber-200 bg-black/55 border border-amber-300/45 backdrop-blur-sm">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black text-amber-200 bg-black/50 border border-amber-300/40 backdrop-blur-sm">
                 ✓ إدارة معتمدة
               </span>
             </div>
-            <!-- Bottom Row: Bold Headline, Subtitle & Action Pill -->
-            <div class="flex items-end justify-between gap-2 pb-2">
-              <div class="min-w-0 flex-1 text-right">
-                <div id="home-banner-title" class="text-[14.5px] font-black text-white leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] truncate">${b.title}</div>
-                <div id="home-banner-sub" class="text-[10px] font-bold text-amber-200/95 line-clamp-1 mt-0.5 drop-shadow">${b.sub}</div>
+            <!-- Bottom Row: Headline, Subtitle & CTA Pill -->
+            <div class="flex items-end justify-between gap-2.5 pb-2.5">
+              <div class="min-w-0 flex-1 text-right transition-all duration-300" id="home-banner-text-wrap">
+                <div id="home-banner-title" class="text-[15px] font-black text-white leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] truncate">${b.title}</div>
+                <div id="home-banner-sub" class="text-[10.5px] font-bold text-amber-200/95 line-clamp-1 mt-0.5 drop-shadow">${b.sub}</div>
               </div>
-              <span class="shrink-0 px-2.5 py-1 rounded-full gold-gradient text-slate-950 text-[9.5px] font-black shadow-lg">عرض ❮</span>
+              <span class="shrink-0 px-3 py-1 rounded-full gold-gradient text-slate-950 text-[10px] font-black shadow-[0_4px_14px_rgba(245,158,11,0.45)]">عرض ❮</span>
             </div>
           </div>
-          <!-- Sleek Navigation Arrows -->
-          <button onclick="STATE.bannerIdx=(STATE.bannerIdx+1)%APP_BANNERS.length; render()" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/50 border border-white/20 text-amber-200 flex items-center justify-center backdrop-blur-sm hover:bg-black/75 transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
-          <button onclick="STATE.bannerIdx=(STATE.bannerIdx-1+APP_BANNERS.length)%APP_BANNERS.length; render()" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/50 border border-white/20 text-amber-200 flex items-center justify-center backdrop-blur-sm hover:bg-black/75 transition"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
-          <!-- Progress Dots -->
-          <div class="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5 pointer-events-none">
-            ${APP_BANNERS.map((_, i) => `<span class="h-1.5 rounded-full transition-all ${i === STATE.bannerIdx ? 'w-5 bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.85)]' : 'w-1.5 bg-white/35'}"></span>`).join("")}
+          <!-- Subtle Edge Arrows -->
+          <button onclick="event.stopPropagation(); window.sawadGoBanner(1, true)" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/35 border border-white/15 text-amber-200/90 flex items-center justify-center hover:bg-black/65 active:scale-90 transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+          <button onclick="event.stopPropagation(); window.sawadGoBanner(-1, true)" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/35 border border-white/15 text-amber-200/90 flex items-center justify-center hover:bg-black/65 active:scale-90 transition"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+          <!-- Clickable Progress Dots -->
+          <div id="home-banner-dots" class="absolute bottom-2 inset-x-0 flex justify-center gap-1.5 z-10">
+            ${APP_BANNERS.map((_, i) => `<button type="button" onclick="event.stopPropagation(); window.sawadGoBannerIdx(${i})" class="h-1.5 rounded-full transition-all duration-300 ${i === (STATE.bannerIdx % APP_BANNERS.length) ? 'w-6 bg-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.9)]' : 'w-1.5 bg-white/40 hover:bg-white/65'}"></button>`).join("")}
           </div>
         </div>
 
@@ -6698,50 +6741,62 @@
           <span class="pointer-events-none absolute bottom-12 left-6 text-[7px] text-amber-100 prof-twinkle" style="animation-duration:4.0s;animation-delay:0.4s;">✧</span>
           <span class="pointer-events-none absolute bottom-16 right-16 text-[6px] text-fuchsia-200 prof-twinkle" style="animation-duration:3.3s;animation-delay:1.9s;">●</span>
 
-          <!-- Top Row: Avatar (Right) + Identity (Middle) + Chevron (Left) -->
-          <div class="relative z-10 flex items-center justify-between gap-3 pt-2">
-            <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onclick="openSubPage('public_profile')">
-              <!-- Crisp Avatar Circle -->
-              <div class="relative shrink-0">
-                <div class="relative ${hasVip ? 'w-[68px] h-[68px]' : 'w-[78px] h-[78px]'} flex items-center justify-center shrink-0">
-                  <div class="${hasVip ? 'w-[68px] h-[68px] ' + getEquippedFrameClass(STATE.user.vipLabel) : 'absolute z-10'} rounded-full overflow-hidden" style="${hasVip ? '' : 'left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;'}">
-                    ${myAvatarSrc ? `<img src="${myAvatarSrc}" alt="avatar" class="w-full h-full rounded-full object-cover object-center block" />` : `<div class="w-full h-full rounded-full bg-gradient-to-br from-purple-800 to-indigo-950 flex items-center justify-center text-base font-black text-amber-200">${String(STATE.user.name || "س").charAt(0)}</div>`}
-                  </div>
-                  ${!hasVip ? `<img src="${getLevelTierSet(STATE.user.level || 1).frame}" class="pointer-events-none absolute inset-0 w-full h-full wolf-frame-alive object-contain z-20" />` : ''}
-                </div>
-                <label onclick="event.stopPropagation();" class="cursor-pointer absolute -bottom-0.5 -left-0.5 w-5 h-5 rounded-full bg-amber-400 border-2 border-[#140d21] text-slate-950 flex items-center justify-center text-[10px] shadow" title="تغيير الصورة الشخصية">
-                  📷
-                  <input type="file" accept="image/*" class="hidden" onchange="instantUploadMyAvatar(this)" />
-                </label>
-              </div>
-
-              <!-- Name + ID + Sleek Mini Pills -->
-              <div class="min-w-0 flex-1 text-right space-y-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[17px] font-black text-white truncate leading-tight">${STATE.user.name}</span>
-                  <span class="text-xs">${STATE.user.country || "🇪🇬"}</span>
-                  <button onclick="event.stopPropagation(); openSettingsModal()" class="p-0.5 rounded bg-white/10 hover:bg-white/20 text-white/75" title="تعديل"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                </div>
-                <button onclick="event.stopPropagation(); copyText('${STATE.user.id}')" class="inline-flex items-center gap-1 text-[11px] font-bold text-white/65 hover:text-amber-200 transition">
-                  <span>ID: ${STATE.user.id}</span>
-                  <i data-lucide="copy" class="w-2.5 h-2.5"></i>
-                </button>
-                <div class="flex items-center gap-1 flex-wrap pt-0.5">
-                  ${!hasVip ? `<img src="${getLevelTierSet(STATE.user.level || 1).badge}" class="wolf-badge-alive w-6 h-6 object-contain shrink-0" title="شارة المستوى Lv.${STATE.user.level}" />` : ''}
-                  <span class="px-1.5 py-[2px] rounded-full text-[8.5px] font-black text-white bg-gradient-to-r from-fuchsia-600 to-purple-500 leading-none">Lv.${STATE.user.level}</span>
-                  <span class="px-1.5 py-[2px] rounded-full text-[8.5px] font-black text-white bg-gradient-to-r from-indigo-500 to-violet-600 leading-none">💎 ${STATE.user.charmLevel || 1}</span>
-                  ${hasVip ? `<span class="px-1.5 py-[2px] rounded-full text-[8.5px] font-black text-slate-950 bg-gradient-to-r from-amber-300 to-yellow-500 leading-none">👑 ${STATE.user.vipLabel}</span>` : ''}
-                  ${getAgencyBadgesHtml(STATE.user.id, true)}
-                </div>
-              </div>
-            </div>
-
-            <button onclick="openSubPage('public_profile')" class="w-8 h-8 rounded-full hover:bg-white/10 text-white/60 flex items-center justify-center shrink-0" title="عرض البروفايل">
-              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          <!-- Royal Organized Top Action Bar -->
+          <div class="relative z-10 flex items-center justify-between pt-0.5 pb-1">
+            <button onclick="openSettingsModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-white/85 active:scale-95 transition" title="تعديل الحساب">
+              <i data-lucide="pencil" class="w-3 h-3 text-amber-300"></i>
+              <span>تعديل</span>
+            </button>
+            <button onclick="openSubPage('public_profile')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-[10.5px] font-bold text-amber-200 active:scale-95 transition" title="عرض البروفايل">
+              <span>ملفي العام</span>
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
             </button>
           </div>
 
-          <!-- Clean 5-Column Stats Row (including الأصدقاء with live pending requests badge) -->
+          <!-- Centered Identity Hero (Zero Frame Overlap!) -->
+          <div class="relative z-10 flex flex-col items-center text-center pt-1 pb-2 cursor-pointer" onclick="openSubPage('public_profile')">
+            <div class="relative mb-2.5 mt-1">
+              <div class="relative w-[82px] h-[82px] flex items-center justify-center shrink-0">
+                <div class="${hasVip ? 'w-[70px] h-[70px] ' + getEquippedFrameClass(STATE.user.vipLabel) : 'absolute z-10'} rounded-full overflow-hidden" style="${hasVip ? 'box-shadow:0 0 22px rgba(251,191,36,0.45);' : 'left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;'}">
+                  ${myAvatarSrc ? `<img src="${myAvatarSrc}" alt="avatar" class="w-full h-full rounded-full object-cover object-center block" />` : `<div class="w-full h-full rounded-full bg-gradient-to-br from-purple-800 to-indigo-950 flex items-center justify-center text-lg font-black text-amber-200">${String(STATE.user.name || "س").charAt(0)}</div>`}
+                </div>
+                ${!hasVip ? `<img src="${getLevelTierSet(STATE.user.level || 1).frame}" class="pointer-events-none absolute inset-0 w-full h-full wolf-frame-alive object-contain z-20" />` : ''}
+              </div>
+              <label onclick="event.stopPropagation();" class="cursor-pointer absolute bottom-0 -left-1 z-30 w-6 h-6 rounded-full bg-amber-400 border-2 border-[#140d21] text-slate-950 flex items-center justify-center text-[11px] shadow-lg" title="تغيير الصورة الشخصية">
+                📷
+                <input type="file" accept="image/*" class="hidden" onchange="instantUploadMyAvatar(this)" />
+              </label>
+            </div>
+
+            <!-- Name + Flag -->
+            <div class="flex items-center justify-center gap-1.5 max-w-[90%]">
+              <span class="text-[19px] font-black text-white truncate leading-tight" style="text-shadow:0 2px 10px rgba(0,0,0,0.6);">${STATE.user.name}</span>
+              <span class="text-sm shrink-0">${STATE.user.country || "🇪🇬"}</span>
+            </div>
+
+            <!-- ID Copy Pill -->
+            <button onclick="event.stopPropagation(); copyText('${STATE.user.id}')" class="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/35 border border-amber-300/30 text-[11px] font-bold text-amber-200 hover:bg-black/50 active:scale-95 transition">
+              <span>ID: ${STATE.user.id}</span>
+              <i data-lucide="copy" class="w-2.5 h-2.5 text-amber-300"></i>
+            </button>
+
+            <!-- Row 1: Core Status Pills (Level / Charm / VIP) -->
+            <div class="flex items-center justify-center gap-1.5 flex-wrap mt-2">
+              ${!hasVip ? `<img src="${getLevelTierSet(STATE.user.level || 1).badge}" class="wolf-badge-alive w-5 h-5 object-contain shrink-0" title="شارة المستوى Lv.${STATE.user.level}" />` : ''}
+              <span class="px-2 py-[3px] rounded-full text-[9.5px] font-black text-white bg-gradient-to-r from-fuchsia-600 to-purple-500 leading-none shadow-sm">Lv.${STATE.user.level}</span>
+              <span class="px-2 py-[3px] rounded-full text-[9.5px] font-black text-white bg-gradient-to-r from-indigo-500 to-violet-600 leading-none shadow-sm">💎 ${STATE.user.charmLevel || 1}</span>
+              ${hasVip ? `<span class="px-2.5 py-[3px] rounded-full text-[9.5px] font-black text-slate-950 bg-gradient-to-r from-amber-300 to-yellow-500 leading-none shadow-[0_0_12px_rgba(251,191,36,0.45)]">👑 ${STATE.user.vipLabel}</span>` : ''}
+            </div>
+
+            <!-- Row 2: Cleanly Organized Roles & Permissions Tray -->
+            ${(() => {
+              const _roleHtml = getAgencyBadgesHtml(STATE.user.id, true);
+              if (!_roleHtml || !_roleHtml.trim()) return '';
+              return `<div class="mt-2 w-full rounded-2xl bg-black/25 border border-white/10 px-2.5 py-2 flex items-center justify-center gap-1.5 flex-wrap">${_roleHtml}</div>`;
+            })()}
+          </div>
+
+          <!-- Clean Framed 5-Column Stats Bar (with subtle hairline dividers) -->
           ${(() => {
             const _frAll = Array.isArray(STATE.friendRequests) ? STATE.friendRequests : [];
             const _friendsCount = _frAll.filter(x => x && x.status === "accepted").length;
@@ -6750,29 +6805,29 @@
             const _followingCount = Math.max(Number(STATE.user.following || 0), Array.isArray(STATE.user.followingList) ? STATE.user.followingList.length : 0);
             const _visitorsCount = Math.max(Number(STATE.user.visitors || 0), Array.isArray(STATE.visitors) ? STATE.visitors.length : 0);
             return `
-          <div class="relative z-10 grid grid-cols-5 text-center pt-5 pb-1 gap-0.5">
+          <div class="relative z-10 mt-2 rounded-2xl bg-black/30 border border-white/10 grid grid-cols-5 text-center py-2.5 px-1 divide-x divide-x-reverse divide-white/10">
             <button onclick="openFollowersModal('المعجبين')" class="flex flex-col items-center active:scale-95 transition">
-              <span class="text-[15.5px] font-black text-white leading-tight">${fmtNum(_fansCount)}</span>
-              <span class="text-[9.5px] font-semibold text-white/55 mt-0.5">متابعون</span>
+              <span class="text-[14.5px] font-black text-white leading-tight">${fmtNum(_fansCount)}</span>
+              <span class="text-[9.5px] font-semibold text-white/60 mt-0.5">متابعون</span>
             </button>
             <button onclick="openFollowersModal('يتابعون')" class="flex flex-col items-center active:scale-95 transition">
-              <span class="text-[15.5px] font-black text-white leading-tight">${fmtNum(_followingCount)}</span>
-              <span class="text-[9.5px] font-semibold text-white/55 mt-0.5">متابعة</span>
+              <span class="text-[14.5px] font-black text-white leading-tight">${fmtNum(_followingCount)}</span>
+              <span class="text-[9.5px] font-semibold text-white/60 mt-0.5">متابعة</span>
             </button>
             <button onclick="openFollowersModal('الأصدقاء')" class="relative flex flex-col items-center active:scale-95 transition">
-              <span class="relative inline-flex items-center justify-center text-[15.5px] font-black text-amber-200 leading-tight">
+              <span class="relative inline-flex items-center justify-center text-[14.5px] font-black text-amber-200 leading-tight">
                 ${fmtNum(_friendsCount)}
                 ${_pendingCount > 0 ? `<span class="absolute -top-2 -left-3.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 border border-white text-[9px] font-black text-white flex items-center justify-center shadow">${_pendingCount}</span>` : ""}
               </span>
               <span class="text-[9.5px] font-bold text-amber-200/85 mt-0.5">الأصدقاء</span>
             </button>
             <button onclick="openWalletModal()" class="flex flex-col items-center active:scale-95 transition">
-              <span class="text-[15.5px] font-black text-white leading-tight">${fmtNum(STATE.user.diamonds)}</span>
-              <span class="text-[9.5px] font-semibold text-white/55 mt-0.5">الهدايا</span>
+              <span class="text-[14.5px] font-black text-white leading-tight">${fmtNum(STATE.user.diamonds)}</span>
+              <span class="text-[9.5px] font-semibold text-white/60 mt-0.5">الهدايا</span>
             </button>
             <button onclick="openFollowersModal('الزائرون')" class="flex flex-col items-center active:scale-95 transition">
-              <span class="text-[15.5px] font-black text-white leading-tight">${fmtNum(_visitorsCount)}</span>
-              <span class="text-[9.5px] font-semibold text-white/55 mt-0.5">الزوار</span>
+              <span class="text-[14.5px] font-black text-white leading-tight">${fmtNum(_visitorsCount)}</span>
+              <span class="text-[9.5px] font-semibold text-white/60 mt-0.5">الزوار</span>
             </button>
           </div>`;
           })()}
@@ -10395,7 +10450,7 @@ ${inviteUrl}`);
               </button>
               <div class="flex items-center gap-1.5">
                 ${room.locked ? '<span class="px-2 py-0.5 rounded-full bg-rose-600/80 text-[10px] font-bold text-white">🔒 مقفولة</span>' : ''}
-                <button onclick="STATE.roomCupOpen=true; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.activityCenterOpen=false; STATE.rocketOpen=false; render()" class="px-2.5 py-0.5 rounded-full bg-black/55 border border-amber-400/40 text-xs font-bold text-amber-300 hover:bg-amber-500/20 transition">🏆 ${fmtNum(room.cupTotal || 0)}</button>
+                <button onclick="STATE.roomCupOpen=true; STATE.cupPeriodTab='الرتبة اليومية'; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.activityCenterOpen=false; STATE.rocketOpen=false; render()" class="px-2.5 py-0.5 rounded-full bg-black/55 border border-amber-400/50 text-xs font-black text-amber-300 hover:bg-amber-500/20 transition shadow-sm" dir="ltr">🏆 ${(room.cupTotal || 0) > 0 ? '+' + fmtCompact(room.cupTotal || 0) : '0'}</button>
               </div>
             </div>
 
@@ -10590,9 +10645,9 @@ ${inviteUrl}`);
 
           <!-- Bottom Room Controls (Transparent Floating Over Full-Screen Background) -->
           <div class="safe-bottom-bar relative z-10 px-2 pt-1.5 bg-transparent flex items-center gap-1.5">
-            <button id="live-mic-badge" onclick="toggleMyMic()" class="w-8 h-8 rounded-full transition-all border border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${STATE.user.isMicMuted ? 'bg-rose-500/85' : 'bg-emerald-500/85'} backdrop-blur-sm flex items-center justify-center shrink-0 active:scale-90">
+            ${(room && Array.isArray(room.seats) && room.seats.some(s => s && s.occupied && String(s.userId) === String(STATE.user.id))) ? `<button id="live-mic-badge" onclick="toggleMyMic()" class="w-8 h-8 rounded-full transition-all border border-white/25 shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${STATE.user.isMicMuted ? 'bg-rose-500/85' : 'bg-emerald-500/85'} backdrop-blur-sm flex items-center justify-center shrink-0 active:scale-90">
               <i data-lucide="${STATE.user.isMicMuted ? 'mic-off' : 'mic'}" class="w-3.5 h-3.5 text-white"></i>
-            </button>
+            </button>` : ''}
             <div class="relative flex-1 min-w-0 h-8 flex items-center bg-black/25 backdrop-blur-md border border-white/25 rounded-full pl-1 pr-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.22)] focus-within:border-amber-300/80 transition">
               <input id="room-chat-input" type="text" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendRoomChat();}" placeholder="${room.chatOpen ? 'قل مرحبا...' : 'الدردشة مغلقة'}" ${room.chatOpen ? '' : 'disabled'} class="flex-1 min-w-0 bg-transparent py-0.5 text-[11px] text-white placeholder-white/75 focus:outline-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
               <button type="button" onclick="sendRoomChat()" ${room.chatOpen ? '' : 'disabled'} title="إرسال رسالة" class="shrink-0 w-6 h-6 rounded-full gold-gradient text-slate-950 flex items-center justify-center shadow hover:brightness-110 active:scale-90 transition disabled:opacity-40">
@@ -10793,33 +10848,26 @@ ${inviteUrl}`);
       if (!seat || seat.occupied) return "";
       const statusTxt = seat.locked ? "محظور (مقفل)" : (seat.muted ? "مكتوم" : "متاح");
       const statusCls = seat.locked ? "text-rose-300 bg-rose-500/20 border-rose-400/40" : (seat.muted ? "text-amber-200 bg-amber-500/20 border-amber-400/40" : "text-emerald-200 bg-emerald-500/20 border-emerald-400/40");
+      const _isPrivSeat = (isCurrentUserAdmin() || (STATE.activeRoomId && String((STATE.rooms.find(r=>r.id===STATE.activeRoomId)||{}).ownerId) === String(STATE.user.id)));
       return `
-        <div onclick="if(event.target.id==='empty-seat-backdrop'){STATE.selectedEmptySeat=null;render()}" id="empty-seat-backdrop" class="absolute inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div class="w-full max-w-[218px] rounded-[22px] bg-[#1b0b38]/95 border border-amber-300/60 shadow-[0_14px_40px_rgba(0,0,0,0.85)] overflow-hidden">
-            <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-black text-white">مايك ${seat.num}</span>
-                <span class="px-1.5 py-[1px] rounded-full border text-[8.5px] font-black leading-tight ${statusCls}">${statusTxt}</span>
-              </div>
-              <button onclick="STATE.selectedEmptySeat=null; render()" class="w-5 h-5 rounded-full bg-white/10 text-white/75 hover:bg-white/20 flex items-center justify-center">
-                <i data-lucide="x" class="w-3 h-3"></i>
-              </button>
-            </div>
-            <div class="p-2 grid ${(isCurrentUserAdmin() || (STATE.activeRoomId && String((STATE.rooms.find(r=>r.id===STATE.activeRoomId)||{}).ownerId) === String(STATE.user.id))) ? 'grid-cols-3' : 'grid-cols-1'} gap-1.5 text-center">
-              <button onclick="takeSeatNow(${seat.num})" class="flex flex-col items-center gap-1 py-2 px-1 rounded-2xl bg-emerald-500/15 border border-emerald-300/45 text-emerald-200 hover:bg-emerald-500/25 active:scale-95 transition">
-                <i data-lucide="mic" class="w-4 h-4"></i>
-                <span class="text-[9.5px] font-black">أخذ مايك</span>
-              </button>
-              ${(isCurrentUserAdmin() || (STATE.activeRoomId && String((STATE.rooms.find(r=>r.id===STATE.activeRoomId)||{}).ownerId) === String(STATE.user.id))) ? `
-              <button onclick="toggleSingleSeatMute(${seat.num})" class="flex flex-col items-center gap-1 py-2 px-1 rounded-2xl bg-amber-500/12 border border-amber-300/40 ${seat.muted ? 'text-sky-200' : 'text-amber-200'} hover:bg-amber-500/20 active:scale-95 transition">
-                <i data-lucide="${seat.muted ? 'mic' : 'mic-off'}" class="w-4 h-4"></i>
-                <span class="text-[9.5px] font-black">${seat.muted ? 'فتح' : 'كتم'}</span>
-              </button>
-              <button onclick="toggleSingleSeatLock(${seat.num})" class="flex flex-col items-center gap-1 py-2 px-1 rounded-2xl bg-rose-500/12 border border-rose-300/40 ${seat.locked ? 'text-emerald-300' : 'text-rose-200'} hover:bg-rose-500/20 active:scale-95 transition">
-                <i data-lucide="${seat.locked ? 'unlock' : 'lock'}" class="w-4 h-4"></i>
-                <span class="text-[9.5px] font-black">${seat.locked ? 'فك' : 'قفل'}</span>
-              </button>` : ''}
-            </div>
+        <div onclick="if(event.target.id==='empty-seat-backdrop'){STATE.selectedEmptySeat=null;render()}" id="empty-seat-backdrop" class="fixed inset-0 z-[10005] flex items-start justify-center pt-[47vh] px-3" style="background:rgba(4,1,12,0.28);">
+          <div class="relative flex items-center gap-1.5 px-2 py-2 rounded-full bg-[#17092f]/95 border border-amber-300/65 shadow-[0_12px_34px_rgba(0,0,0,0.85),0_0_22px_rgba(251,191,36,0.22)]" style="animation: sawadPopIn 0.2s cubic-bezier(0.22,1,0.36,1);">
+            <button onclick="takeSeatNow(${seat.num})" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-500/20 border border-emerald-300/50 text-emerald-200 hover:bg-emerald-500/30 active:scale-95 transition">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+              <span class="text-[11.5px] font-black whitespace-nowrap">أخذ مايك</span>
+            </button>
+            ${_isPrivSeat ? `
+            <button onclick="toggleSingleSeatMute(${seat.num})" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-500/18 border border-amber-300/45 ${seat.muted ? 'text-sky-200' : 'text-amber-200'} hover:bg-amber-500/28 active:scale-95 transition">
+              <i data-lucide="${seat.muted ? 'mic' : 'mic-off'}" class="w-3.5 h-3.5"></i>
+              <span class="text-[11.5px] font-black whitespace-nowrap">${seat.muted ? 'فتح' : 'كتم'}</span>
+            </button>
+            <button onclick="toggleSingleSeatLock(${seat.num})" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-rose-500/18 border border-rose-300/45 ${seat.locked ? 'text-emerald-300' : 'text-rose-200'} hover:bg-rose-500/28 active:scale-95 transition">
+              <i data-lucide="${seat.locked ? 'unlock' : 'lock'}" class="w-3.5 h-3.5"></i>
+              <span class="text-[11.5px] font-black whitespace-nowrap">${seat.locked ? 'فك' : 'قفل'}</span>
+            </button>` : ''}
+            <button onclick="STATE.selectedEmptySeat=null; render()" class="w-7 h-7 rounded-full bg-white/10 border border-white/15 text-white/80 hover:bg-white/20 flex items-center justify-center shrink-0" title="إغلاق">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
         </div>
       `;
@@ -11239,9 +11287,9 @@ ${inviteUrl}`);
       return `
         <div onclick="if(event.target.id==='chat-prof-bg'){STATE.viewingChatProfile=null;render()}" id="chat-prof-bg" class="absolute inset-0 z-50 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
-            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
-            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-5 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-11 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar
@@ -11253,8 +11301,8 @@ ${inviteUrl}`);
 
             ${_renderCardBgLayer(customCardBg, bgVid)}
 
-              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center" dir="rtl">
-                <div class="flex items-center justify-between mt-1.5 mb-1 px-0.5">
+              <div class="relative z-10 px-3 pt-14 pb-1.5 space-y-0.5 text-center" dir="rtl">
+                <div class="flex items-center justify-between mt-3 mb-2 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room ? room.name : 'سواد أونلاين'}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -11270,7 +11318,7 @@ ${inviteUrl}`);
                   </div>
                 </div>
 
-                <div class="flex items-center justify-center gap-1.5 -mt-2">
+                <div class="flex items-center justify-center gap-1.5 mt-1">
                   <span class="font-black text-[15px] text-white tracking-wide" style="text-shadow:0 2px 6px rgba(0,0,0,0.95);">${seatDisplayName}</span>
                   <span class="text-sm">${flag}</span>
                 </div>
@@ -12429,10 +12477,10 @@ ${inviteUrl}`);
         <div onclick="if(event.target.id==='seat-profile-backdrop'){STATE.selectedSeatProfile=null;render()}" id="seat-profile-backdrop" class="absolute inset-0 z-40 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
             <!-- Animated Winged Crown Banner ONLY for VIP1+ or Owner (ID: 1) — clean plain card for VIP0 clients -->
-            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
             <!-- Centered Overlapping Avatar with Complete Unclipped Animated VIP Frame -->
-            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-5 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-11 left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar ? `<img src="${seatAvatar}" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover"/><span style="display:none;" class="w-full h-full items-center justify-center text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>` : `<span class="text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>`}
@@ -12447,9 +12495,9 @@ ${inviteUrl}`);
               return _renderCardBgLayer(customCardBg, bgVid);
             })()}
 
-              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center">
+              <div class="relative z-10 px-3 pt-14 pb-1.5 space-y-0.5 text-center">
                 <!-- Corner Controls Row pushed cleanly BELOW the animated winged crown bar -->
-                <div class="flex items-center justify-between mt-1.5 mb-1 px-0.5">
+                <div class="flex items-center justify-between mt-3 mb-2 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room.name}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -12466,7 +12514,7 @@ ${inviteUrl}`);
                 </div>
 
                 <!-- Centered User Name directly underneath the lowered frame -->
-                <div class="flex items-center justify-center gap-1.5 -mt-2">
+                <div class="flex items-center justify-center gap-1.5 mt-1">
                   <span class="font-black text-[15px] text-white tracking-wide" style="text-shadow:0 2px 6px rgba(0,0,0,0.95);">${seatDisplayName}</span>
                   <span class="text-sm">${flag}</span>
                 </div>
@@ -14048,7 +14096,7 @@ ${inviteUrl}`);
 
             <!-- Period Tabs Row -->
             <div class="relative z-20 grid grid-cols-3 gap-2 px-5 pt-3.5 pb-1 text-[11px] font-bold">
-              ${["جميع الرتب", "الرتبة الأسبوعية", "الرتبة اليومية"].map(p => {
+              ${["الرتبة اليومية", "الرتبة الأسبوعية", "جميع الرتب"].map(p => {
                 const active = STATE.cupPeriodTab === p;
                 return `<button onclick="STATE.cupPeriodTab='${p}'; render()" class="py-1.5 rounded-full transition ${active ? 'text-white border border-purple-200/80 shadow-[0_0_12px_rgba(168,85,247,0.65)]' : 'text-purple-100/80 hover:text-white'}" style="${active ? 'background:linear-gradient(90deg,#6366f1 0%,#9333ea 100%);' : ''}">${p}</button>`;
               }).join("")}
@@ -15085,12 +15133,12 @@ ${inviteUrl}`);
               <span class="text-[8.5px] font-bold text-white/80 leading-tight">قفل الروم</span>
             </button>
 
-            <button onclick="toggleSubSetting('showCharisma')" class="flex flex-col items-center gap-1 active:scale-95 transition">
-              <div class="relative w-9 h-9 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center">
+            <button onclick="STATE.roomCharismaPanelOpen=!STATE.roomCharismaPanelOpen; STATE.roomMicCountOpen=false; STATE.roomMicStyleOpen=false; STATE.roomBgFolderOpen=false; render()" class="flex flex-col items-center gap-1 active:scale-95 transition">
+              <div class="relative w-9 h-9 rounded-2xl bg-white/[0.06] border ${STATE.roomCharismaPanelOpen ? 'border-pink-400/75 shadow-[0_0_12px_rgba(244,114,182,0.3)]' : 'border-white/10'} flex items-center justify-center">
                 <i data-lucide="heart" class="w-4 h-4 ${showCharisma ? 'text-pink-400 fill-pink-400' : 'text-slate-400'}"></i>
                 <div class="absolute -bottom-1 -right-1">${pill(showCharisma)}</div>
               </div>
-              <span class="text-[8.5px] font-bold text-white/80 leading-tight">الجاذبية</span>
+              <span class="text-[8.5px] font-bold ${STATE.roomCharismaPanelOpen ? 'text-pink-200' : 'text-white/80'} leading-tight">الجاذبية</span>
             </button>
 
             <button onclick="toggleMicQueueSetting()" class="flex flex-col items-center gap-1 active:scale-95 transition">
@@ -15148,16 +15196,24 @@ ${inviteUrl}`);
             </button>
           </div>
 
-          <button onclick="STATE.roomSettingsOpen=false; if(window.openSawadMp3Player) window.openSawadMp3Player(); render();" class="w-full py-2.5 px-3 rounded-xl border border-amber-300/60 text-amber-100 text-[11.5px] font-black flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(168,85,247,0.35)] active:scale-[0.98] transition" style="background:linear-gradient(95deg,rgba(107,33,168,0.75) 0%,rgba(190,24,93,0.65) 55%,rgba(180,83,9,0.75) 100%);">
-            <span class="text-sm">🎵</span>
-            <span>مشغل MP3 — أغاني من تليفونك</span>
-          </button>
-
-          ${isRoomPrivileged(room) ? `
-            <button onclick="resetRoomCharisma('${room.id}')" class="w-full py-2 px-3 rounded-xl border border-pink-400/45 bg-pink-500/15 hover:bg-pink-500/25 text-pink-200 text-[11px] font-black flex items-center justify-center gap-2 active:scale-[0.98] transition">
-              <span>💗</span>
-              <span>تصفير الجاذبية (الكاريزما)</span>
-            </button>
+          <!-- Expandable Sub-Panel: Charisma Controls (inside الجاذبية icon) -->
+          ${STATE.roomCharismaPanelOpen ? `
+            <div class="p-2.5 rounded-2xl bg-pink-950/35 border border-pink-400/35 space-y-2">
+              <div class="flex items-center justify-between text-[10px] font-black text-pink-200">
+                <span>💗 إعدادات الجاذبية (الكاريزما)</span>
+                <button onclick="STATE.roomCharismaPanelOpen=false; render()" class="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold text-white/80">إغلاق</button>
+              </div>
+              <div class="grid ${isRoomPrivileged(room) ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5">
+                <button onclick="toggleSubSetting('showCharisma')" class="py-2 px-2.5 rounded-xl border ${showCharisma ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200' : 'border-white/15 bg-white/5 text-white/75'} text-[10.5px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <span>${showCharisma ? '👁️ إظهار مفعّل' : '🙈 مخفية'}</span>
+                </button>
+                ${isRoomPrivileged(room) ? `
+                  <button onclick="resetRoomCharisma('${room.id}')" class="py-2 px-2.5 rounded-xl border border-pink-400/55 bg-pink-500/20 hover:bg-pink-500/30 text-pink-100 text-[10.5px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <span>🔄 تصفير الجاذبية</span>
+                  </button>
+                ` : ""}
+              </div>
+            </div>
           ` : ""}
 
           <!-- Expandable Sub-Panel: Mic Count (10 / 15 / 20 / 25 / 30) -->
@@ -15357,6 +15413,17 @@ ${inviteUrl}`);
               ["giftVibrate",  "اهتزاز",        "vibrate"]
             ].map(([k, label, ico]) => {
               const isOn = !!room.settings[k];
+              if (k === "music") {
+                return `
+                  <button onclick="STATE.roomSettingsOpen=false; if(window.openSawadMp3Player) window.openSawadMp3Player(); render();" class="flex flex-col items-center gap-1 active:scale-95 transition min-w-0" title="مشغل MP3">
+                    <div class="relative w-7 h-7 rounded-xl bg-gradient-to-br from-purple-600/55 via-fuchsia-600/45 to-amber-500/45 border border-amber-300/60 flex items-center justify-center shadow-[0_0_10px_rgba(251,191,36,0.28)]">
+                      <i data-lucide="music" class="w-3.5 h-3.5 text-amber-200"></i>
+                      <span class="absolute -top-1 -left-1 px-1 rounded-full bg-amber-400 text-[#1c0f00] text-[6px] font-black leading-tight">MP3</span>
+                    </div>
+                    <span class="text-[7.5px] font-black text-amber-200 leading-tight truncate w-full">موسيقى</span>
+                  </button>
+                `;
+              }
               return `
                 <button onclick="toggleSubSetting('${k}')" class="flex flex-col items-center gap-1 active:scale-95 transition min-w-0">
                   <div class="relative w-7 h-7 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center">
@@ -22373,6 +22440,61 @@ window.SAWAD_FIREBASE_CONFIG = {
   } else {
     setTimeout(maybeAutoShowPerms, 900);
   }
+})();
+</script>
+
+
+<script>
+(function(){
+  function applyBanner(idx) {
+    if (typeof APP_BANNERS === "undefined" || !APP_BANNERS.length || typeof STATE === "undefined") return;
+    var n = APP_BANNERS.length;
+    STATE.bannerIdx = ((idx % n) + n) % n;
+    var b = APP_BANNERS[STATE.bannerIdx];
+    var img = document.getElementById("home-banner-img");
+    var badge = document.getElementById("home-banner-badge");
+    var title = document.getElementById("home-banner-title");
+    var sub = document.getElementById("home-banner-sub");
+    var dots = document.getElementById("home-banner-dots");
+    if (!img || !title) return;
+    img.style.opacity = "0.25";
+    setTimeout(function() {
+      img.src = b.img;
+      if (badge) badge.textContent = b.badge || "";
+      if (title) title.textContent = b.title || "";
+      if (sub) sub.textContent = b.sub || "";
+      img.style.opacity = "1";
+    }, 120);
+    if (dots) {
+      dots.querySelectorAll("button").forEach(function(btn, i) {
+        if (i === STATE.bannerIdx) {
+          btn.className = "h-1.5 rounded-full transition-all duration-300 w-6 bg-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.9)]";
+        } else {
+          btn.className = "h-1.5 rounded-full transition-all duration-300 w-1.5 bg-white/40 hover:bg-white/65";
+        }
+      });
+    }
+  }
+
+  function resetTimer() {
+    if (window.__sawadBannerTimer) clearInterval(window.__sawadBannerTimer);
+    window.__sawadBannerTimer = setInterval(function() {
+      if (document.visibilityState !== "visible") return;
+      if (!document.getElementById("home-banner-carousel")) return;
+      applyBanner((typeof STATE !== "undefined" ? STATE.bannerIdx : 0) + 1);
+    }, 4200);
+  }
+
+  window.sawadGoBanner = function(delta, reset) {
+    var cur = (typeof STATE !== "undefined" && typeof STATE.bannerIdx === "number") ? STATE.bannerIdx : 0;
+    applyBanner(cur + delta);
+    if (reset) resetTimer();
+  };
+  window.sawadGoBannerIdx = function(i) {
+    applyBanner(i);
+    resetTimer();
+  };
+  resetTimer();
 })();
 </script>
 
