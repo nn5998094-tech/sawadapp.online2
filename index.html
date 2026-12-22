@@ -414,8 +414,6 @@
       100% { transform: scale(1.02) translate(0, 0); }
     }
     .profile-hero-drift { animation: profileHeroDrift 14s ease-in-out infinite; will-change: transform; }
-    /* Public profile: keep the cover hidden above the royal frame; retain the original frame dimensions. */
-    .profile-public-cover { opacity: 0 !important; visibility: hidden !important; }
 
     @keyframes entranceKenBurns {
       0% { transform: scale(1.08) translateX(4%); }
@@ -2993,8 +2991,8 @@
           icon: car.icon || "👑",
           borderColor: "#f59e0b",
           fallbackMs: 22000,
-          isFullScreen: !opts.isProfileVisit,
-          isProfileCard: !!opts.isProfileVisit,
+          isFullScreen: true,
+          isProfileCard: false,
           forceShow: !!opts.forceShow
         });
         return;
@@ -7747,7 +7745,7 @@
         <div class="flex-1 overflow-y-auto pb-8 bg-[#120309]">
           <!-- 1) Animated Full-Bleed Top Hero Backdrop -->
           <div class="relative h-[196px] overflow-hidden bg-[#120526]">
-            <img src="${pCover}" alt="hero" class="profile-hero-drift profile-public-cover pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-0" />
+            <img src="${pCover}" alt="hero" class="profile-hero-drift pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-90" />
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-[#1a0514]/20 to-[#56060b]/95"></div>
             <span class="lucky-gem-twinkle pointer-events-none absolute top-10 left-12 w-2 h-2 rounded-full bg-yellow-200 shadow-[0_0_12px_3px_rgba(253,224,71,0.9)]"></span>
             <span class="lucky-gem-twinkle pointer-events-none absolute top-16 right-20 w-1.5 h-1.5 rounded-full bg-rose-200 shadow-[0_0_10px_3px_rgba(244,63,94,0.9)]" style="animation-delay:0.6s"></span>
@@ -7774,7 +7772,7 @@
             `}
 
             <!-- Avatar + CP Partner Side-by-Side -->
-            <div class="relative z-30 -mt-[58px] mb-2.5 flex items-end justify-start gap-1.5 pr-1">
+            <div class="relative z-30 -mt-[70px] mb-2.5 flex items-end justify-start gap-1.5 pr-1">
               <div class="relative shrink-0">
                 <div class="relative ${hasVip ? 'w-[66px] h-[66px]' : 'w-[80px] h-[80px]'} flex items-center justify-center shrink-0">
                   <div class="${hasVip ? 'w-[66px] h-[66px] ' + frameCls : 'absolute z-10'} rounded-full overflow-hidden" style="${hasVip ? '' : 'left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;'}">
@@ -11289,9 +11287,9 @@ ${inviteUrl}`);
       return `
         <div onclick="if(event.target.id==='chat-prof-bg'){STATE.viewingChatProfile=null;render()}" id="chat-prof-bg" class="absolute inset-0 z-50 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
-            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[48px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(isSeatOwner || vipNum >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[28px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
-            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[64px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}','${safeName}','${safeAv}','${safeVip}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[40px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar
@@ -11303,8 +11301,8 @@ ${inviteUrl}`);
 
             ${_renderCardBgLayer(customCardBg, bgVid)}
 
-              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center" dir="rtl">
-                <div class="flex items-center justify-between mt-2 mb-5 px-0.5">
+              <div class="relative z-30 px-3 pt-[76px] pb-1.5 space-y-0.5 text-center" dir="rtl">
+                <div class="relative z-40 flex items-center justify-between mt-0 mb-1 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room ? room.name : 'سواد أونلاين'}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -12479,10 +12477,10 @@ ${inviteUrl}`);
         <div onclick="if(event.target.id==='seat-profile-backdrop'){STATE.selectedSeatProfile=null;render()}" id="seat-profile-backdrop" class="absolute inset-0 z-40 flex flex-col justify-end" style="background-color:rgba(0,0,0,0.42);">
           <div class="relative pt-14">
             <!-- Animated Winged Crown Banner ONLY for VIP1+ or Owner (ID: 1) — clean plain card for VIP0 clients -->
-            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[48px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
+            ${(String(seat.userId) === "1" || getVipNumber(vipTxt) >= 1) ? `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[28px] left-1/2 -translate-x-1/2 w-[106%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />` : ""}
 
             <!-- Centered Overlapping Avatar with Complete Unclipped Animated VIP Frame -->
-            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[64px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
+            <div onclick="event.stopPropagation(); openPublicProfile('${seat.userId}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[40px] left-1/2 -translate-x-1/2 z-30" title="زيارة الصفحة الشخصية">
               <div class="w-[70px] h-[70px] ${frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar ? `<img src="${seatAvatar}" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover"/><span style="display:none;" class="w-full h-full items-center justify-center text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>` : `<span class="text-2xl font-black text-amber-200">${(seatDisplayName || '؟').charAt(0)}</span>`}
@@ -12497,9 +12495,9 @@ ${inviteUrl}`);
               return _renderCardBgLayer(customCardBg, bgVid);
             })()}
 
-              <div class="relative z-10 px-3 pt-10 pb-1.5 space-y-0.5 text-center">
+              <div class="relative z-30 px-3 pt-[76px] pb-1.5 space-y-0.5 text-center">
                 <!-- Corner Controls Row pushed cleanly BELOW the animated winged crown bar -->
-                <div class="flex items-center justify-between mt-2 mb-5 px-0.5">
+                <div class="relative z-40 flex items-center justify-between mt-0 mb-1 px-0.5">
                   <div class="flex items-center gap-2">
                     <button onclick="showToast('غرفة ${room.name}', 'info')" class="w-7 h-7 rounded-full border border-amber-200/60 flex items-center justify-center text-amber-100 hover:bg-black/35" style="background-color:rgba(40,0,8,0.45);">
                       <i data-lucide="home" class="w-3.5 h-3.5"></i>
@@ -15612,21 +15610,6 @@ ${inviteUrl}`);
       render();
     }
 
-    // Durable entitlement helpers: grants remain until explicit admin revoke or expiry.
-    function sawadPersistUserGrant(uid, patch, command) {
-      const key = String(uid || "");
-      if (!key) return;
-      const user = (STATE.usersDb || []).find(x => String(x.id) === key);
-      if (user) Object.assign(user, patch || {});
-      saveUsersDbLocal();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${key}`).update({ ...(patch || {}), grantsUpdatedAt: Date.now(), ts: Date.now() }).catch(() => {});
-          if (command) window.SAWAD_LIVE.db.ref(`user_commands/${key}`).push({ ...command, ts: Date.now() }).catch(() => {});
-        } catch (e) {}
-      }
-    }
-
     function adminGrantVipToLookedUp(tier) {
       const target = getAdminLookedUpUser();
       if (!target) { showToast("ابحث عن مستخدم صالح بالـ ID أولاً", "error"); return; }
@@ -15634,8 +15617,6 @@ ${inviteUrl}`);
       const days = Math.max(1, Number(daysEl ? daysEl.value : 30) || 30);
       target.vipLabel = tier;
       target.vipDays = days;
-      target.vipGrantedAt = Date.now();
-      target.vipExpiresAt = Date.now() + days * 86400000;
       if (String(target.id) === String(STATE.user.id)) {
         STATE.user.vipLabel = tier;
         STATE.user.vipDays = days;
@@ -15644,8 +15625,8 @@ ${inviteUrl}`);
       }
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${target.id}`).update({ vipLabel: tier, vipDays: days, vipGrantedAt: target.vipGrantedAt, vipExpiresAt: target.vipExpiresAt, ts: Date.now() });
-          window.SAWAD_LIVE.db.ref(`user_commands/${target.id}`).push({ type: "grant_vip", vipLabel: tier, vipDays: days, vipGrantedAt: target.vipGrantedAt, vipExpiresAt: target.vipExpiresAt, ts: Date.now() });
+          window.SAWAD_LIVE.db.ref(`users_dir/${target.id}`).update({ vipLabel: tier, vipDays: days, ts: Date.now() });
+          window.SAWAD_LIVE.db.ref(`user_commands/${target.id}`).push({ type: "grant_vip", vipLabel: tier, vipDays: days, ts: Date.now() });
         } catch (e) {}
       }
       saveUsersDbLocal();
@@ -15659,8 +15640,6 @@ ${inviteUrl}`);
       if (!target) { showToast("ابحث عن مستخدم صالح بالـ ID أولاً", "error"); return; }
       const it = (STATE.storeItems || []).find(x => x.id === itemId);
       if (!it) return;
-      if (!Array.isArray(target.grantedItems)) target.grantedItems = [];
-      if (!target.grantedItems.some(x => String(x.itemId) === String(it.id))) target.grantedItems.push({ itemId: it.id, cat: it.cat, name: it.name, grantedAt: Date.now(), expiresAt: 0 });
       if (String(target.id) === String(STATE.user.id)) {
         it.owned = true;
         if (it.cat === "سيارة") STATE.user.equippedCarId = it.id;
@@ -15669,7 +15648,7 @@ ${inviteUrl}`);
       }
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         try {
-          const patch = { grantedItems: target.grantedItems, ts: Date.now() };
+          const patch = { ts: Date.now() };
           if (it.cat === "سيارة") patch.equippedCarId = it.id;
           else if (it.cat === "إطار" || it.cat === "إطارة") patch.equippedFrameId = it.id;
           window.SAWAD_LIVE.db.ref(`users_dir/${target.id}`).update(patch);
@@ -17728,14 +17707,7 @@ ${inviteUrl}`);
         u.medals.push(medalId);
         showToast(`تم منح «${medal ? medal.name : medalId}» للعميل ID: ${uid} 🏅`, "success");
       }
-      u.medalsTs = Date.now();
       saveUsersDbLocal();
-      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
-        try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${uid}`).update({ medals: u.medals, medalsTs: u.medalsTs, ts: Date.now() }).catch(() => {});
-          window.SAWAD_LIVE.db.ref(`user_commands/${uid}`).push({ type: "set_medals", medals: u.medals, medalsTs: u.medalsTs, ts: Date.now() }).catch(() => {});
-        } catch (e) {}
-      }
       render();
     }
 
@@ -17769,7 +17741,7 @@ ${inviteUrl}`);
       if (sel) sel.value = tier;
       const u = STATE.usersDb.find(x => x.id === uid);
       if (!u) { showToast(`الحساب ID: ${uid} غير موجود`, "error"); return; }
-      u.vipLabel = tier; u.vipDays = 30; u.vipGrantedAt = Date.now(); u.vipExpiresAt = Date.now() + 30 * 86400000;
+      u.vipLabel = tier; u.vipDays = 30;
       if (!Array.isArray(u.medals)) u.medals = [];
       const tierNum = parseInt(String(tier).replace(/\D/g, ""), 10) || 1;
       const autoBadges = ["role_official"];
@@ -17787,8 +17759,8 @@ ${inviteUrl}`);
       }
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         try {
-          window.SAWAD_LIVE.db.ref(`users_dir/${uid}`).update({ vipLabel: tier, vipDays: 30, vipGrantedAt: u.vipGrantedAt, vipExpiresAt: u.vipExpiresAt, medals: u.medals || [], medalsTs: Date.now(), ts: Date.now() });
-          window.SAWAD_LIVE.db.ref(`user_commands/${uid}`).push({ type: "grant_vip", vipLabel: tier, vipDays: 30, vipGrantedAt: u.vipGrantedAt, vipExpiresAt: u.vipExpiresAt, medals: u.medals || [], ts: Date.now() });
+          window.SAWAD_LIVE.db.ref(`users_dir/${uid}`).update({ vipLabel: tier, vipDays: 30, medals: u.medals || [], ts: Date.now() });
+          window.SAWAD_LIVE.db.ref(`user_commands/${uid}`).push({ type: "grant_vip", vipLabel: tier, vipDays: 30, medals: u.medals || [], ts: Date.now() });
         } catch (e) {}
       }
       saveUsersDbLocal();
@@ -19784,9 +19756,10 @@ window.SAWAD_FIREBASE_CONFIG = {
             const pc = await getOrCreatePeer(activeLiveRoomId, pid, false);
             if (pc) {
               try {
+                const _hadAudio = (pc.getSenders ? pc.getSenders() : []).some(sd => sd.track && sd.track.kind === "audio" && sd.track.readyState === "live");
                 attachLocalAudioToPeer(pc);
                 const isConnected = (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed" || pc.connectionState === "connected");
-                if (!isConnected && pc.signalingState === "stable") {
+                if ((!isConnected || !_hadAudio) && pc.signalingState === "stable") {
                   const offer = await pc.createOffer({ offerToReceiveAudio: true });
                   await pc.setLocalDescription(offer);
                   sendSignal(activeLiveRoomId, pid, { type: "offer", data: { type: offer.type, sdp: offer.sdp } });
@@ -19855,11 +19828,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           avatar: (isValidAvatarSrc(av) && av.length < 240000) ? av : "",
           vipLabel: STATE.user.vipLabel || "VIP0",
           vipDays: Number(STATE.user.vipDays || 0),
-          vipGrantedAt: Number(STATE.user.vipGrantedAt || 0),
-          vipExpiresAt: Number(STATE.user.vipExpiresAt || 0),
           medals: Array.isArray(STATE.user.medals) ? STATE.user.medals : [],
-          medalsTs: Number(STATE.user.medalsTs || 0),
-          grantedItems: Array.isArray(STATE.user.grantedItems) ? STATE.user.grantedItems : [],
           equippedFrameId: STATE.user.equippedFrameId || "",
           equippedCarId: STATE.user.equippedCarId || "",
           coins: Number(STATE.user.coins || 0),
@@ -19899,12 +19868,15 @@ window.SAWAD_FIREBASE_CONFIG = {
               const localU = STATE.usersDb[idx] || {};
               const localTs = Number(localU._metaTs || 0);
               const remoteTs = Number(u._metaTs || 0);
+              const prevSig = `${localU.name}|${localU.avatar}|${localU.vipLabel}|${localU.level}|${localU.equippedCarId}|${localU.equippedFrameId}|${localU.banned}|${(localU.medals||[]).length}`;
               if (localTs > remoteTs) {
                 STATE.usersDb[idx] = { ...u, ...localU };
               } else {
                 STATE.usersDb[idx] = { ...localU, ...u };
               }
-              changed = true;
+              const nextU = STATE.usersDb[idx];
+              const nextSig = `${nextU.name}|${nextU.avatar}|${nextU.vipLabel}|${nextU.level}|${nextU.equippedCarId}|${nextU.equippedFrameId}|${nextU.banned}|${(nextU.medals||[]).length}`;
+              if (nextSig !== prevSig) changed = true;
             }
             if (String(u.id) === myUid() && STATE.user) {
               if (u.banned || u.isBanned) {
@@ -19915,28 +19887,20 @@ window.SAWAD_FIREBASE_CONFIG = {
                   if (typeof showToast === "function") showToast("⛔ تم حظر حسابك — تم إخراجك من الروم تلقائياً", "error");
                 }
               }
-              if (u.vipLabel && u.vipLabel !== "VIP0") {
-                const exp = Number(u.vipExpiresAt || 0);
-                if (exp && exp <= Date.now()) {
-                  STATE.user.vipLabel = "VIP0"; STATE.user.vipDays = 0; STATE.user.vipExpiresAt = exp;
-                } else {
-                  STATE.user.vipLabel = u.vipLabel;
-                  STATE.user.vipDays = Number(u.vipDays || STATE.user.vipDays || 30);
-                  STATE.user.vipGrantedAt = Number(u.vipGrantedAt || 0);
-                  STATE.user.vipExpiresAt = exp;
-                }
+              if (u.vipLabel && u.vipLabel !== "VIP0" && STATE.user.vipLabel !== u.vipLabel) {
+                STATE.user.vipLabel = u.vipLabel;
+                STATE.user.vipDays = Number(u.vipDays || STATE.user.vipDays || 30);
               }
-              if (Array.isArray(u.medals) && Number(u.medalsTs || 0) >= Number(STATE.user.medalsTs || 0)) {
-                STATE.user.medals = u.medals.slice(); STATE.user.medalsTs = Number(u.medalsTs || 0);
+              if (Array.isArray(u.medals) && (u.medalsTs || u.medals.length > (Array.isArray(STATE.user.medals) ? STATE.user.medals.length : 0))) {
+                STATE.user.medals = u.medals.slice();
               }
-              if (Array.isArray(u.grantedItems)) STATE.user.grantedItems = u.grantedItems.slice();
-              if (u.equippedFrameId) STATE.user.equippedFrameId = u.equippedFrameId;
-              if (u.equippedCarId) STATE.user.equippedCarId = u.equippedCarId;
+              if (u.equippedFrameId && !STATE.user.equippedFrameId) STATE.user.equippedFrameId = u.equippedFrameId;
+              if (u.equippedCarId && !STATE.user.equippedCarId) STATE.user.equippedCarId = u.equippedCarId;
               if (isValidAvatarSrc(u.avatar) && !isValidAvatarSrc(STATE.user.avatar)) STATE.user.avatar = u.avatar.trim();
               if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
             }
           });
-          if (changed) safeRender();
+          if (changed && !STATE.activeRoomId) safeRender();
         });
       } catch (e) { usersDirWatching = false; }
     },
@@ -19959,10 +19923,17 @@ window.SAWAD_FIREBASE_CONFIG = {
           theme: room.theme || "bg_lotus",
           badgeLabel: room.badgeLabel || "",
           locked: !!room.locked,
+          micCount: Number(room.micCount || 15),
           cupTotal: Number(room.cupTotal || 0),
           ts: Date.now()
         };
         if (_rAv && _rAv.length < 240000) _metaPatch.ownerAvatar = _rAv;
+        const _rCov = String(room.customCover || "");
+        if (_rCov && _rCov.length < 240000) _metaPatch.customCover = _rCov;
+        const _rBg = String(room.customBg || "");
+        if (_rBg && _rBg.length < 240000) _metaPatch.customBg = _rBg;
+        const _rPost = String(room.customBgPoster || "");
+        if (_rPost && _rPost.length < 240000) _metaPatch.customBgPoster = _rPost;
         LIVE.db.ref(`rooms/${room.id}/meta`).update(_metaPatch);
       } catch (e) {}
     },
@@ -19986,9 +19957,12 @@ window.SAWAD_FIREBASE_CONFIG = {
             theme: m.theme || "bg_lotus",
             announcement: String(m.announcement || ""),
             ownerAvatar: m.ownerAvatar || "",
+            customCover: (typeof m.customCover === "string") ? m.customCover : "",
             customBg: (typeof m.customBg === "string") ? m.customBg : "",
+            customBgPoster: (typeof m.customBgPoster === "string") ? m.customBgPoster : "",
             customBgVideo: (typeof m.customBgVideo === "string") ? m.customBgVideo : "",
             animBgDisabled: !!m.animBgDisabled,
+            micCount: Number(m.micCount || 15),
             badgeLabel: m.badgeLabel || "",
             locked: !!m.locked,
             cupTotal: Number(m.cupTotal || 0),
@@ -20018,6 +19992,9 @@ window.SAWAD_FIREBASE_CONFIG = {
           existing.name = m.name || existing.name;
           if (typeof m.announcement === "string") existing.announcement = m.announcement;
           if (m.ownerAvatar) existing.ownerAvatar = m.ownerAvatar;
+          if (typeof m.customCover === "string" && m.customCover) { if (existing.customCover !== m.customCover) { existing.customCover = m.customCover; metaChanged = true; } }
+          if (typeof m.customBgPoster === "string" && m.customBgPoster) { if (existing.customBgPoster !== m.customBgPoster) { existing.customBgPoster = m.customBgPoster; metaChanged = true; } }
+          if (m.micCount && Number(m.micCount) >= 10 && Number(existing.micCount || 15) !== Number(m.micCount)) { existing.micCount = Number(m.micCount); metaChanged = true; }
           if (typeof m.customBg === "string") existing.customBg = m.customBg;
           if (typeof m.customBgVideo === "string") existing.customBgVideo = m.customBgVideo;
           if (typeof m.animBgDisabled === "boolean") existing.animBgDisabled = m.animBgDisabled;
@@ -20339,29 +20316,32 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (remote && typeof remote === "object") {
             let needPush = false;
             const pushMap = {};
+            const _iAmOwner = (typeof isMainAppOwner === "function") && isMainAppOwner();
             Object.keys(remote).forEach(k => {
               const rEntry = remote[k];
               const lEntry = merged[k];
               if (!rEntry || typeof rEntry !== "object") return;
               const rTs = Number(rEntry._ts || 0);
               const lTs = Number((lEntry && lEntry._ts) || 0);
-              if (!lEntry || rTs >= lTs) {
-                merged[k] = { ...lEntry, ...rEntry };
-              } else if (lTs > rTs) {
+              if (!_iAmOwner || !lEntry || rTs >= lTs) {
+                merged[k] = { ...(lEntry || {}), ...rEntry };
+              } else if (_iAmOwner && lTs > rTs) {
                 pushMap[k] = lEntry;
                 needPush = true;
               }
             });
-            Object.keys(merged).forEach(k => {
-              if (!remote[k] && merged[k] && typeof merged[k] === "object") {
-                pushMap[k] = merged[k];
-                needPush = true;
-              }
-            });
-            if (needPush && LIVE.db) {
-              Object.keys(pushMap).forEach(k => {
-                try { LIVE.db.ref("owner_powers/" + k).set(pushMap[k]).catch(() => {}); } catch (e) {}
+            if (_iAmOwner) {
+              Object.keys(merged).forEach(k => {
+                if (!remote[k] && merged[k] && typeof merged[k] === "object") {
+                  pushMap[k] = merged[k];
+                  needPush = true;
+                }
               });
+              if (needPush && LIVE.db) {
+                Object.keys(pushMap).forEach(k => {
+                  try { LIVE.db.ref("owner_powers/" + k).set(pushMap[k]).catch(() => {}); } catch (e) {}
+                });
+              }
             }
           } else if (Object.keys(merged).length > 0 && LIVE.db) {
             // Firebase node is empty: preserve local permissions and push them up instead of wiping!
@@ -20369,9 +20349,11 @@ window.SAWAD_FIREBASE_CONFIG = {
               try { LIVE.db.ref("owner_powers/" + k).set(merged[k]).catch(() => {}); } catch (e) {}
             });
           }
+          const _prevOpStr = JSON.stringify(STATE.ownerPowers || {});
+          const _nextOpStr = JSON.stringify(merged);
           STATE.ownerPowers = merged;
-          try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(merged)); } catch (e) {}
-          safeRender();
+          try { localStorage.setItem("sawad_owner_powers_v1", _nextOpStr); } catch (e) {}
+          if (_prevOpStr !== _nextOpStr) safeRender();
         });
       } catch (e) {}
     },
@@ -20388,8 +20370,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (cmd.type === "grant_vip" && cmd.vipLabel) {
             STATE.user.vipLabel = String(cmd.vipLabel);
             STATE.user.vipDays = Number(cmd.vipDays || 30);
-            STATE.user.vipGrantedAt = Number(cmd.vipGrantedAt || Date.now());
-            STATE.user.vipExpiresAt = Number(cmd.vipExpiresAt || (Date.now() + STATE.user.vipDays * 86400000));
             if (Array.isArray(cmd.medals)) {
               if (!Array.isArray(STATE.user.medals)) STATE.user.medals = [];
               cmd.medals.forEach(m => { if (!STATE.user.medals.includes(m)) STATE.user.medals.push(m); });
@@ -20410,7 +20390,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
           if (cmd.type === "set_medals" && Array.isArray(cmd.medals)) {
             STATE.user.medals = cmd.medals.slice();
-            STATE.user.medalsTs = Number(cmd.medalsTs || Date.now());
             const _dbMeM = (STATE.usersDb || []).find(x => String(x.id) === String(STATE.user.id));
             if (_dbMeM) _dbMeM.medals = cmd.medals.slice();
             if (typeof saveOwnerPersist === "function") saveOwnerPersist();
@@ -20432,8 +20411,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (cmd.type === "grant_item" && cmd.itemId) {
             const it = (STATE.storeItems || []).find(x => x.id === cmd.itemId);
             if (it) it.owned = true;
-            if (!Array.isArray(STATE.user.grantedItems)) STATE.user.grantedItems = [];
-            if (!STATE.user.grantedItems.some(x => String(x.itemId) === String(cmd.itemId))) STATE.user.grantedItems.push({ itemId: cmd.itemId, cat: cmd.cat || "", name: cmd.name || "", grantedAt: Number(cmd.ts || Date.now()), expiresAt: 0 });
             if (cmd.cat === "سيارة") STATE.user.equippedCarId = cmd.itemId;
             else if (cmd.cat === "إطار" || cmd.cat === "إطارة") STATE.user.equippedFrameId = cmd.itemId;
             if (typeof saveOwnerPersist === "function") saveOwnerPersist();
@@ -20537,7 +20514,7 @@ window.SAWAD_FIREBASE_CONFIG = {
             if (el && el.srcObject && el.paused) el.play().catch(() => {});
           });
         }
-      }, 8000);
+      }, 15000);
 
       // 1. Live Presence + Auto WebRTC Audio Peer Discovery
       const presListRef = LIVE.db.ref(`rooms/${roomId}/presence`);
@@ -20639,20 +20616,11 @@ window.SAWAD_FIREBASE_CONFIG = {
           changed = true;
         });
         if (STATE.activeRoomId === roomId) {
-          // Keep the local mute flag aligned with the authoritative Firebase seat record.
-          // Joining a seat must not inherit a stale muted flag from the previous no-seat state.
-          const mySeat = rm.seats.find(s => s && s.occupied && String(s.userId) === String(uid));
-          if (!mySeat) {
+          if (!isMeOnActiveSeat()) {
             STATE.user.isMicMuted = true;
             LIVE.stopMic();
-          } else {
-            STATE.user.isMicMuted = !!mySeat.muted;
-            if (mySeat.muted) {
-              LIVE.setMicMuted(true);
-            } else {
-              // Capture starts only after Firebase confirms the user owns an unmuted seat.
-              LIVE.startMic().catch(e => console.warn("Sawad room mic start:", e));
-            }
+          } else if (isMeSeatMuted()) {
+            LIVE.setMicMuted(true);
           }
           LIVE.unlockAllAudio();
           if (changed) safeRender();
