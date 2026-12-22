@@ -673,7 +673,10 @@
       box-sizing: border-box !important;
     }
     .safe-bottom-bar {
-      padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 16px) + 4px) !important;
+      padding-bottom: max(50px, calc(env(safe-area-inset-bottom, 0px) + 14px)) !important;
+    }
+    body.sawad-kb-open .safe-bottom-bar {
+      padding-bottom: 8px !important;
     }
     .safe-sheet-pad {
       padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 22px) + 6px) !important;
@@ -1050,6 +1053,7 @@
     backface-visibility: hidden;
   }
   @media (max-width: 767px) {
+    [class*="backdrop-blur"],
     #active-room-shell [class*="backdrop-blur"] {
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
@@ -3117,7 +3121,9 @@
       try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.
       lucide.createIcons(); } catch (e) {}
       const chatScrollEl = document.getElementById("room-chat-scroll");
-      if (chatScrollEl) chatScrollEl.scrollTop = chatScrollEl.scrollHeight;
+      if (chatScrollEl && !(window.__roomChatUserScrolledUp && String(window.__roomChatSavedRoomId || "") === String(STATE.activeRoomId))) {
+        chatScrollEl.scrollTop = chatScrollEl.scrollHeight;
+      }
       hydrateVipFrames();
     }
 
@@ -3208,7 +3214,12 @@
       if (!el) return;
       if (open) {
         el.classList.remove("hidden");
-        try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+        if (!window.__sawadLucRaf) {
+        window.__sawadLucRaf = requestAnimationFrame(() => {
+          window.__sawadLucRaf = 0;
+          try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+        });
+      }
       } else {
         el.classList.add("hidden");
       }
@@ -4099,6 +4110,15 @@
     }
 
     function render() {
+      try {
+        const _prevCs = document.getElementById("room-chat-scroll");
+        if (_prevCs && STATE.activeRoomId) {
+          const _dist = _prevCs.scrollHeight - _prevCs.scrollTop - _prevCs.clientHeight;
+          window.__roomChatUserScrolledUp = _dist > 85;
+          window.__roomChatSavedTop = _prevCs.scrollTop;
+          window.__roomChatSavedRoomId = STATE.activeRoomId;
+        }
+      } catch (e) {}
       // Keep the current selection/navigation stable across accidental reloads or app resumes.
       try {
         if (typeof saveSawadNavState === "function" && typeof STATE !== "undefined") saveSawadNavState();
@@ -4126,7 +4146,12 @@
       }
       if (STATE.authScreenOpen) {
         root.innerHTML = renderAuthScreen();
-        try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+        if (!window.__sawadLucRaf) {
+        window.__sawadLucRaf = requestAnimationFrame(() => {
+          window.__sawadLucRaf = 0;
+          try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+        });
+      }
         return;
       }
 
@@ -4147,7 +4172,12 @@
           if (el) { el.scrollTop = s.top; el.scrollLeft = s.left; }
         });
       }
-      try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+      if (!window.__sawadLucRaf) {
+        window.__sawadLucRaf = requestAnimationFrame(() => {
+          window.__sawadLucRaf = 0;
+          try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {}
+        });
+      }
       (function syncUniversalBackBtn() {
         let btn = document.getElementById("universal-back-btn");
         const hasRoomDrawerOpen = !!(STATE.activeRoomId && (STATE.roomSettingsOpen || STATE.roomCupOpen || STATE.giftsDrawerOpen || STATE.emojiDrawerOpen || STATE.micQueueDrawerOpen || STATE.activityCenterOpen || STATE.rocketOpen || STATE.selectedSeatProfile || STATE.viewingChatProfile));
@@ -4182,7 +4212,23 @@
       if (typeof syncLuckyWinPortal === "function") syncLuckyWinPortal();
       if (STATE.activeRoomId) {
         const chatSc = document.getElementById("room-chat-scroll");
-        if (chatSc) chatSc.scrollTop = chatSc.scrollHeight;
+        if (chatSc) {
+          if (window.__roomChatUserScrolledUp && String(window.__roomChatSavedRoomId || "") === String(STATE.activeRoomId)) {
+            chatSc.scrollTop = Number(window.__roomChatSavedTop || 0);
+          } else {
+            chatSc.scrollTop = chatSc.scrollHeight;
+            window.__roomChatUserScrolledUp = false;
+          }
+          if (!chatSc.dataset.scrollGuardBound) {
+            chatSc.dataset.scrollGuardBound = "1";
+            chatSc.addEventListener("scroll", () => {
+              const _d = chatSc.scrollHeight - chatSc.scrollTop - chatSc.clientHeight;
+              window.__roomChatUserScrolledUp = _d > 85;
+              window.__roomChatSavedTop = chatSc.scrollTop;
+              window.__roomChatSavedRoomId = STATE.activeRoomId;
+            }, { passive: true });
+          }
+        }
       }
     }
 
@@ -4699,7 +4745,8 @@
           <div class="grid grid-cols-2 gap-2.5">
             ${filtered.map((room, idx) => {
               const isOff = Boolean(room.isOfficial || room.id === "r4");
-              const cover = isOff ? ASSETS.roomBg : coverImgs[idx % coverImgs.length];
+              const _animImgCover = (room.customBgVideo && typeof isRoomAnimImageSrc === "function" && isRoomAnimImageSrc(room.customBgVideo)) ? room.customBgVideo : "";
+              const cover = room.customBgPoster || _animImgCover || room.customBg || room.customCover || room.logo || (isOff ? ASSETS.roomBg : coverImgs[idx % coverImgs.length]);
               const score = isOff ? "142.7K" : roomScores[idx % roomScores.length];
               return `
                 <div onclick="enterRoom('${room.id}')" class="cursor-pointer relative rounded-2xl overflow-hidden h-40 bg-cover bg-center border ${isOff ? 'border-amber-300/85 shadow-[0_6px_18px_rgba(245,158,11,0.3)]' : (room.rank <= 2 ? 'border-amber-400/65 shadow-[0_6px_18px_rgba(245,158,11,0.2)]' : 'border-purple-400/35')} hover:scale-[1.015] transition" style="background-image:url('${cover}')">
@@ -4729,7 +4776,7 @@
                   <div class="absolute bottom-1.5 inset-x-2 flex flex-col gap-0.5">
                     <div class="flex items-center justify-between gap-1">
                       <div class="flex items-center gap-1 min-w-0">
-                        <span class="text-xs shrink-0">${room.flag}</span>
+                        ${room.flag ? `<span class="text-xs shrink-0">${room.flag}</span>` : ""}
                         <span class="text-[11px] font-black text-white truncate drop-shadow">${room.name || (isOff ? 'الإدارة الرسمية' : 'غرفة')}</span>
                       </div>
                       <div class="flex items-center gap-1 text-[10px] font-black text-pink-300 shrink-0">
@@ -10411,88 +10458,66 @@ ${inviteUrl}`);
             </div>
           </div>
 
-          <!-- Royal Floating Side Dock: PK + Rocket + Games -->
-          <div class="absolute bottom-[104px] left-2 z-20 flex flex-col items-center gap-2.5">
+          <!-- Classic Compact Floating Side Dock: PK + Rocket + Games -->
+          <div class="absolute bottom-[122px] left-2 z-20 flex flex-col items-center gap-2">
             ${(() => {
-              const _occ = (room.seats || []).filter(s => s && s.occupied);
-              const _pA = _occ[0] || { name: "أزرق", avatar: "" };
-              const _pB = _occ[1] || { name: "أحمر", avatar: "" };
+              const _pk = (STATE.user && STATE.user.pkData) || null;
+              const _pkOn = !!(STATE.user && STATE.user.pkActive && _pk && _pk.bId);
               const _scA = Number((STATE.user && STATE.user.pkScoreA) || 0);
               const _scB = Number((STATE.user && STATE.user.pkScoreB) || 0);
               const _tot = Math.max(1, _scA + _scB);
-              const _pctA = Math.max(15, Math.min(85, Math.round((_scA / _tot) * 100)));
-              const _miniCard = STATE.user.pkActive ? `
-                <div class="absolute left-[54px] top-0.5 flex items-center gap-1 px-2 py-1 rounded-2xl border border-rose-300/60 shadow-[0_6px_22px_rgba(0,0,0,0.65)] pointer-events-none" style="background:linear-gradient(90deg,rgba(14,116,144,0.88) 0%,rgba(30,10,56,0.92) 50%,rgba(190,18,60,0.88) 100%);min-width:118px;">
-                  <div class="w-7 h-7 rounded-full overflow-hidden border-[1.5px] border-sky-300 bg-[#0d1f3a] flex items-center justify-center text-[10px] font-black text-sky-100 shrink-0">
-                    ${_pA.avatar ? `<img src="${_pA.avatar}" class="w-full h-full object-cover" />` : String(_pA.name || "أ").charAt(0)}
+              const _pctA = Math.max(12, Math.min(88, Math.round((_scA / _tot) * 100)));
+              const _miniCard = _pkOn ? `
+                <button onclick="if(window.openSawadPkModal) window.openSawadPkModal('${room.id}');" class="absolute left-[44px] top-0.5 flex items-center gap-1 px-1.5 py-1 rounded-full border border-amber-300/55 shadow-[0_4px_16px_rgba(0,0,0,0.68)] active:scale-95 transition" style="background:linear-gradient(90deg,rgba(15,23,42,0.92) 0%,rgba(24,10,46,0.94) 50%,rgba(69,10,30,0.92) 100%);min-width:104px;">
+                  <div class="w-6 h-6 rounded-full overflow-hidden border border-sky-300/85 bg-[#0d1f3a] flex items-center justify-center text-[9px] font-black text-sky-100 shrink-0">
+                    ${_pk.aAvatar ? `<img src="${_pk.aAvatar}" class="w-full h-full object-cover" />` : String(_pk.aName || "أ").charAt(0)}
                   </div>
-                  <div class="flex-1 min-w-0 flex flex-col items-center">
-                    <span class="text-[8.5px] font-black italic text-amber-200 leading-none">VS</span>
-                    <div class="w-full h-1 rounded-full bg-rose-500/80 overflow-hidden mt-1">
+                  <div class="flex-1 min-w-[28px] flex flex-col items-center">
+                    <span class="text-[7.5px] font-black italic text-amber-200 leading-none">VS</span>
+                    <div class="w-full h-1 rounded-full bg-rose-500/80 overflow-hidden mt-0.5">
                       <div class="h-full bg-sky-300" style="width:${_pctA}%;"></div>
                     </div>
                   </div>
-                  <div class="w-7 h-7 rounded-full overflow-hidden border-[1.5px] border-rose-300 bg-[#3a0d1f] flex items-center justify-center text-[10px] font-black text-rose-100 shrink-0">
-                    ${_pB.avatar ? `<img src="${_pB.avatar}" class="w-full h-full object-cover" />` : String(_pB.name || "ب").charAt(0)}
+                  <div class="w-6 h-6 rounded-full overflow-hidden border border-rose-300/85 bg-[#3a0d1f] flex items-center justify-center text-[9px] font-black text-rose-100 shrink-0">
+                    ${_pk.bAvatar ? `<img src="${_pk.bAvatar}" class="w-full h-full object-cover" />` : String(_pk.bName || "ب").charAt(0)}
                   </div>
-                </div>
+                </button>
               ` : "";
               return `
                 <div class="relative flex flex-col items-center">
                   ${_miniCard}
-                  <button onclick="STATE.user.pkActive=!STATE.user.pkActive; render()" title="تحدي PK" class="flex flex-col items-center active:scale-95 transition">
-                    <div class="relative w-[48px] h-[48px] rounded-full border-[1.5px] ${STATE.user.pkActive ? 'border-amber-300 shadow-[0_0_20px_rgba(244,63,94,0.85)]' : 'border-rose-300/75 shadow-[0_4px_16px_rgba(244,63,94,0.55)]'} flex items-center justify-center overflow-hidden" style="background:linear-gradient(135deg,rgba(14,165,233,0.92) 0%,rgba(59,7,100,0.95) 50%,rgba(225,29,72,0.92) 100%);">
-                      <span class="relative text-[15px] font-black italic tracking-tighter text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">PK</span>
+                  <button onclick="if(window.openSawadPkModal) window.openSawadPkModal('${room.id}');" title="تحدي PK" class="flex flex-col items-center active:scale-95 transition">
+                    <div class="w-[38px] h-[38px] rounded-full border ${_pkOn ? 'border-amber-300 shadow-[0_0_12px_rgba(244,63,94,0.65)]' : 'border-amber-200/45 shadow-[0_3px_10px_rgba(0,0,0,0.55)]'} flex items-center justify-center" style="background:linear-gradient(135deg,rgba(14,116,144,0.88) 0%,rgba(28,12,54,0.92) 50%,rgba(159,18,57,0.88) 100%);">
+                      <span class="text-[11px] font-black italic tracking-tight text-amber-100">PK</span>
                     </div>
-                    <span class="-mt-1.5 px-2 py-[1px] rounded-full border ${STATE.user.pkActive ? 'bg-rose-500 border-amber-200 text-white' : 'bg-[#1e0a3c]/95 border-rose-300/70 text-rose-100'} text-[9px] font-black shadow">${STATE.user.pkActive ? 'مباشر' : 'PK'}</span>
+                    <span class="-mt-1 px-1.5 py-[0.5px] rounded-full border ${_pkOn ? 'bg-rose-600/95 border-amber-200/80 text-white' : 'bg-[#16082c]/95 border-amber-200/35 text-amber-100/90'} text-[7.5px] font-bold leading-tight">${_pkOn ? 'نشط' : 'PK'}</span>
                   </button>
                 </div>
               `;
             })()}
 
             <button onclick="STATE.rocketOpen=true; STATE.activityCenterOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; render()" class="flex flex-col items-center active:scale-95 transition">
-              <div class="relative w-[52px] h-[52px] rounded-full bg-gradient-to-br from-amber-500/30 via-orange-600/25 to-purple-900/65 border-[1.5px] border-amber-300/80 shadow-[0_4px_18px_rgba(251,191,36,0.55),inset_0_1px_8px_rgba(255,255,255,0.2)] flex items-center justify-center overflow-visible">
-                <div class="absolute inset-0.5 rounded-full bg-amber-400/25 blur-md animate-pulse pointer-events-none"></div>
-                <svg viewBox="0 0 64 64" class="relative w-10 h-10 rocket-float drop-shadow-[0_2px_10px_rgba(251,191,36,0.95)]" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <linearGradient id="sawadRkBody" x1="16" y1="6" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#FFF7D6"/>
-                      <stop offset="0.45" stop-color="#FBBF24"/>
-                      <stop offset="1" stop-color="#D97706"/>
-                    </linearGradient>
-                    <linearGradient id="sawadRkFin" x1="12" y1="30" x2="52" y2="52" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#F43F5E"/>
-                      <stop offset="1" stop-color="#B91C1C"/>
-                    </linearGradient>
-                    <linearGradient id="sawadRkFlame" x1="32" y1="42" x2="32" y2="62" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#FEF08A"/>
-                      <stop offset="0.5" stop-color="#F97316"/>
-                      <stop offset="1" stop-color="#EF4444" stop-opacity="0.1"/>
-                    </linearGradient>
-                  </defs>
-                  <path d="M32 45 C27 49 25 54 32 61 C39 54 37 49 32 45 Z" fill="url(#sawadRkFlame)"/>
-                  <path d="M32 46 C29 49 28 52 32 56 C36 52 35 49 32 46 Z" fill="#FEF9C3"/>
-                  <path d="M22 33 L12 43 L22 42 Z" fill="url(#sawadRkFin)"/>
-                  <path d="M42 33 L52 43 L42 42 Z" fill="url(#sawadRkFin)"/>
-                  <path d="M32 6 C23 14 20 26 21 40 L26 44 H38 L43 40 C44 26 41 14 32 6 Z" fill="url(#sawadRkBody)" stroke="#FEF3C7" stroke-width="1.4"/>
-                  <path d="M32 6 C28.5 10 26.5 14 25.6 18 H38.4 C37.5 14 35.5 10 32 6 Z" fill="#E11D48"/>
+              <div class="w-[38px] h-[38px] rounded-full border border-amber-200/50 shadow-[0_3px_10px_rgba(0,0,0,0.55)] flex items-center justify-center" style="background:linear-gradient(145deg,rgba(35,16,64,0.92),rgba(120,53,15,0.68));">
+                <svg viewBox="0 0 64 64" class="w-6 h-6 rocket-float" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M32 45 C27 49 25 54 32 61 C39 54 37 49 32 45 Z" fill="#F97316"/>
+                  <path d="M22 33 L12 43 L22 42 Z" fill="#E11D48"/>
+                  <path d="M42 33 L52 43 L42 42 Z" fill="#E11D48"/>
+                  <path d="M32 6 C23 14 20 26 21 40 L26 44 H38 L43 40 C44 26 41 14 32 6 Z" fill="#FBBF24" stroke="#FEF3C7" stroke-width="1.6"/>
                   <circle cx="32" cy="27" r="6" fill="#0EA5E9" stroke="#FFFBEB" stroke-width="2"/>
-                  <circle cx="30" cy="25" r="2" fill="#E0F2FE" opacity="0.9"/>
-                  <rect x="26" y="42" width="12" height="3.2" rx="1.6" fill="#92400E"/>
                 </svg>
               </div>
-              <span class="-mt-1.5 px-2.5 py-[1px] rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 border border-amber-100/90 text-[9px] font-black text-slate-950 shadow-[0_2px_10px_rgba(245,158,11,0.75)]">LV.${STATE.rocketLevel}</span>
+              <span class="-mt-1 px-1.5 py-[0.5px] rounded-full bg-[#16082c]/95 border border-amber-300/45 text-[7.5px] font-bold text-amber-200 leading-tight">LV.${STATE.rocketLevel}</span>
             </button>
 
             <button onclick="STATE.activityCenterOpen=true; STATE.rocketOpen=false; STATE.giftsDrawerOpen=false; STATE.giftQtyMenuOpen=false; STATE.roomSettingsOpen=false; STATE.roomCupOpen=false; STATE.activeGame=null; render()" class="flex flex-col items-center active:scale-95 transition">
-              <div class="relative w-[48px] h-[48px] rounded-full bg-gradient-to-br from-fuchsia-600/85 via-purple-700/90 to-indigo-900/95 border-[1.5px] border-purple-200/85 shadow-[0_4px_18px_rgba(168,85,247,0.65),inset_0_1px_6px_rgba(255,255,255,0.22)] flex items-center justify-center">
-                <svg viewBox="0 0 24 24" class="w-6 h-6 text-amber-100 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <div class="w-[38px] h-[38px] rounded-full border border-amber-200/45 shadow-[0_3px_10px_rgba(0,0,0,0.55)] flex items-center justify-center" style="background:linear-gradient(145deg,rgba(35,16,64,0.92),rgba(88,28,135,0.78));">
+                <svg viewBox="0 0 24 24" class="w-4.5 h-4.5 text-amber-100" style="width:18px;height:18px;" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/>
                   <line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/>
                   <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
                 </svg>
               </div>
-              <span class="-mt-1.5 px-2.5 py-[1px] rounded-full bg-[#1e0a3c]/95 border border-purple-300/75 text-[9px] font-black text-purple-100 shadow-[0_2px_8px_rgba(88,28,135,0.7)]">الألعاب</span>
+              <span class="-mt-1 px-1.5 py-[0.5px] rounded-full bg-[#16082c]/95 border border-purple-300/40 text-[7.5px] font-bold text-purple-100 leading-tight">الألعاب</span>
             </button>
           </div>
 
@@ -19096,6 +19121,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   const speakMonitors = {}; // uid -> { src, analyser, data }
   let speakLoopTimer = null;
 
+  window.__resumeSawadSpeakCtx = function(){ try { ensureSpeakAudioCtx(); } catch(e){} };
   function ensureSpeakAudioCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -19122,6 +19148,13 @@ window.SAWAD_FIREBASE_CONFIG = {
       speakMonitors[key] = { src, analyser, data: new Uint8Array(analyser.frequencyBinCount) };
       if (!speakLoopTimer) {
         speakLoopTimer = setInterval(() => {
+          if (speakAudioCtx && speakAudioCtx.state === "suspended") {
+            speakAudioCtx.resume().catch(() => {});
+          }
+          const _mp3El = document.getElementById("sawad-mp3-audio");
+          const _mp3Playing = !!(_mp3El && !_mp3El.paused && !_mp3El.ended && _mp3El.currentTime > 0);
+          const _myIdNow = String(myUid() || "");
+          const _activeRm = (typeof STATE !== "undefined" && STATE.activeRoomId && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => r.id === STATE.activeRoomId) : null;
           Object.keys(speakMonitors).forEach(k => {
             const mon = speakMonitors[k];
             if (!mon || !mon.analyser) return;
@@ -19130,18 +19163,19 @@ window.SAWAD_FIREBASE_CONFIG = {
               let sum = 0;
               for (let i = 0; i < mon.data.length; i++) sum += mon.data[i];
               const avg = sum / mon.data.length;
-              const isMutedMe = (k === myUid() && typeof STATE !== "undefined" && STATE.user && STATE.user.isMicMuted);
-              const _activeRm = (typeof STATE !== "undefined" && STATE.activeRoomId && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => r.id === STATE.activeRoomId) : null;
+              const isMeKey = (String(k) === _myIdNow);
+              const isMutedMe = (isMeKey && typeof STATE !== "undefined" && STATE.user && STATE.user.isMicMuted);
               const _seatObj = (_activeRm && Array.isArray(_activeRm.seats)) ? _activeRm.seats.find(s => s && s.occupied && String(s.userId) === String(k)) : null;
               const isSeatMuted = isMutedMe || !!(_seatObj && _seatObj.muted);
-              const speaking = !isSeatMuted && avg > 16;
+              const musicPulse = isMeKey && _mp3Playing && !isSeatMuted;
+              const speaking = !isSeatMuted && (avg > 7 || musicPulse);
               document.querySelectorAll(`[data-seat-uid="${k}"]`).forEach(el => {
                 if (speaking) el.classList.add("mic-speaking-active");
                 else el.classList.remove("mic-speaking-active");
               });
             } catch (e) {}
           });
-        }, 140);
+        }, 220);
       }
     } catch (e) {}
   }
@@ -19734,7 +19768,8 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (!LIVE.connected || !LIVE.db || !roomId || !seat || !seat.num) return;
       try {
         const av = seat.avatar || "";
-        LIVE.db.ref(`rooms/${roomId}/seats/${seat.num}`).set({
+        const sRef = LIVE.db.ref(`rooms/${roomId}/seats/${seat.num}`);
+        sRef.set({
           num: Number(seat.num),
           occupied: !!seat.occupied,
           userId: seat.occupied ? String(seat.userId || "") : "",
@@ -19747,6 +19782,14 @@ window.SAWAD_FIREBASE_CONFIG = {
           emoji: seat.emoji || "",
           ts: Date.now()
         });
+        if (typeof sRef.onDisconnect === "function") {
+          const isMySeat = !!seat.occupied && String(seat.userId || "") === String((typeof myUid === "function" ? myUid() : (STATE.user && STATE.user.id)) || "");
+          if (isMySeat) {
+            sRef.onDisconnect().update({ occupied: false, userId: "", name: "", avatar: "", muted: false, emoji: "", ts: Date.now() });
+          } else if (!seat.occupied) {
+            sRef.onDisconnect().cancel();
+          }
+        }
       } catch (e) {}
     },
 
@@ -19773,7 +19816,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           isOnline: true,
           ts: Date.now()
         });
-        if (typeof pref.onDisconnect === "function") pref.onDisconnect().update({ isOnline: false, lastSeen: Date.now() });
+        if (typeof pref.onDisconnect === "function") pref.onDisconnect().remove();
       } catch (e) {}
     },
 
@@ -20480,7 +20523,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
       return;
     }
-    if (document.visibilityState === "visible") {
+    if (document.visibilityState === "visible") { if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx();
       if (bgVid) { try { const p = bgVid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
       if (typeof LIVE.unlockAllAudio === "function") { try { LIVE.unlockAllAudio(); } catch (e) {} }
       try {
@@ -21689,6 +21732,147 @@ window.SAWAD_FIREBASE_CONFIG = {
       }, 120);
     }
   });
+})();
+</script>
+
+
+<script>
+(function() {
+  window.closeSawadPkModal = function() {
+    var el = document.getElementById("sawad-pk-modal-backdrop");
+    if (el) el.remove();
+  };
+
+  window.openSawadPkModal = function(roomId) {
+    window.closeSawadPkModal();
+    var room = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(function(r){ return String(r.id) === String(roomId); }) : null;
+    if (!room) return;
+    var members = (typeof getRoomMembers === "function") ? getRoomMembers(room) : [];
+    var myId = String((STATE.user && STATE.user.id) || "");
+    var candidates = members.filter(function(m) { return m && String(m.id) !== myId; });
+    var pkOn = !!(STATE.user && STATE.user.pkActive && STATE.user.pkData && STATE.user.pkData.bId);
+    var pk = (STATE.user && STATE.user.pkData) || null;
+    var safe = function(s){ return String(s || "").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+
+    var ov = document.createElement("div");
+    ov.id = "sawad-pk-modal-backdrop";
+    ov.dir = "rtl";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99780;background:rgba(5,2,14,0.72);display:flex;align-items:center;justify-content:center;padding:14px;";
+    ov.addEventListener("click", function(e){ if (e.target === ov) window.closeSawadPkModal(); });
+
+    if (pkOn && pk) {
+      ov.innerHTML = ''
+        + '<div style="width:100%;max-width:340px;border-radius:22px;overflow:hidden;border:1.5px solid rgba(251,191,36,0.45);background:linear-gradient(160deg,#1a0a36,#0e132c);box-shadow:0 20px 50px rgba(0,0,0,0.8);color:#fff;padding:14px;display:flex;flex-direction:column;gap:12px;">'
+        +   '<div style="display:flex;align-items:center;justify-content:space-between;">'
+        +     '<div style="font-size:13px;font-weight:900;color:#fde68a;">⚔️ تحدي PK شغّال الآن</div>'
+        +     '<button type="button" onclick="window.closeSawadPkModal()" style="width:26px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">✕</button>'
+        +   '</div>'
+        +   '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);">'
+        +     '<div style="flex:1;text-align:center;">'
+        +       '<div style="width:46px;height:46px;border-radius:999px;margin:0 auto;overflow:hidden;border:2px solid #38bdf8;background:#0c2240;display:flex;align-items:center;justify-content:center;font-weight:900;">' + (pk.aAvatar ? '<img src="' + safe(pk.aAvatar) + '" style="width:100%;height:100%;object-fit:cover;" />' : safe((pk.aName||"أ").charAt(0))) + '</div>'
+        +       '<div style="font-size:10.5px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + safe(pk.aName) + '</div>'
+        +       '<div style="font-size:10px;color:#7dd3fc;font-weight:800;">' + (STATE.user.pkScoreA || 0) + '</div>'
+        +     '</div>'
+        +     '<span style="font-size:16px;font-weight:900;font-style:italic;color:#fbbf24;">VS</span>'
+        +     '<div style="flex:1;text-align:center;">'
+        +       '<div style="width:46px;height:46px;border-radius:999px;margin:0 auto;overflow:hidden;border:2px solid #fb7185;background:#3a0d1f;display:flex;align-items:center;justify-content:center;font-weight:900;">' + (pk.bAvatar ? '<img src="' + safe(pk.bAvatar) + '" style="width:100%;height:100%;object-fit:cover;" />' : safe((pk.bName||"ب").charAt(0))) + '</div>'
+        +       '<div style="font-size:10.5px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + safe(pk.bName) + '</div>'
+        +       '<div style="font-size:10px;color:#fda4af;font-weight:800;">' + (STATE.user.pkScoreB || 0) + '</div>'
+        +     '</div>'
+        +   '</div>'
+        +   '<button type="button" onclick="window.cancelSawadPk()" style="width:100%;padding:9px;border-radius:12px;border:1px solid rgba(251,113,133,0.65);background:linear-gradient(90deg,#be123c,#881337);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">⛔ إلغاء وإنهاء تحدي PK</button>'
+        + '</div>';
+    } else {
+      var listHtml = candidates.length ? candidates.map(function(m) {
+        var mid = safe(m.id);
+        var mn = safe(m.name || "عضو");
+        var mav = safe(m.avatar || "");
+        return '<button type="button" onclick="window.startSawadPkWith(\'' + safe(roomId) + '\',\'' + mid + '\')" style="width:100%;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:right;">'
+          + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+          +   '<div style="width:34px;height:34px;border-radius:999px;overflow:hidden;border:1.5px solid #fb7185;background:#240b38;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;flex-shrink:0;">' + (mav ? '<img src="' + mav + '" style="width:100%;height:100%;object-fit:cover;" />' : mn.charAt(0)) + '</div>'
+          +   '<div style="min-width:0;">'
+          +     '<div style="font-size:11.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + mn + '</div>'
+          +     '<div style="font-size:9px;color:#cbd5e1;">ID:' + mid + (m.seatNum ? ' • 🎤 ' + m.seatNum : '') + '</div>'
+          +   '</div>'
+          + '</div>'
+          + '<span style="padding:4px 9px;border-radius:999px;background:rgba(244,63,94,0.28);border:1px solid rgba(251,113,133,0.6);color:#fecdd3;font-size:9.5px;font-weight:900;flex-shrink:0;">⚔️ تحدي</span>'
+          + '</button>';
+      }).join("") : '<div style="padding:14px;border-radius:12px;border:1px dashed rgba(255,255,255,0.2);text-align:center;font-size:11px;color:#e2e8f0;">لا يوجد أعضاء آخرون أونلاين بالروم حالياً لاختيار منافس.<br/>أول ما يدخل عضو تاني هتلاقيه هنا وتختاره.</div>';
+
+      ov.innerHTML = ''
+        + '<div style="width:100%;max-width:340px;max-height:76dvh;border-radius:22px;overflow:hidden;border:1.5px solid rgba(251,191,36,0.45);background:linear-gradient(160deg,#1a0a36,#0e132c);box-shadow:0 20px 50px rgba(0,0,0,0.8);color:#fff;padding:14px;display:flex;flex-direction:column;gap:10px;">'
+        +   '<div style="display:flex;align-items:center;justify-content:space-between;">'
+        +     '<div style="font-size:13px;font-weight:900;color:#fde68a;">⚔️ اختار منافس الـ PK</div>'
+        +     '<button type="button" onclick="window.closeSawadPkModal()" style="width:26px;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;font-weight:900;cursor:pointer;">✕</button>'
+        +   '</div>'
+        +   '<div style="font-size:10px;color:#cbd5e1;">لازم تحدد الشخص اللي هتتحداه في الـ PK — وتقدر تلغيه في أي وقت.</div>'
+        +   '<div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:48dvh;">' + listHtml + '</div>'
+        + '</div>';
+    }
+    document.body.appendChild(ov);
+  };
+
+  window.startSawadPkWith = function(roomId, opponentId) {
+    var room = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(function(r){ return String(r.id) === String(roomId); }) : null;
+    if (!room) return;
+    var members = (typeof getRoomMembers === "function") ? getRoomMembers(room) : [];
+    var opp = members.find(function(m){ return m && String(m.id) === String(opponentId); });
+    if (!opp) {
+      if (typeof showToast === "function") showToast("العضو غير متواجد حالياً", "error");
+      return;
+    }
+    STATE.user.pkActive = true;
+    STATE.user.pkScoreA = 0;
+    STATE.user.pkScoreB = 0;
+    STATE.user.pkData = {
+      aId: String(STATE.user.id || ""),
+      aName: STATE.user.name || "أنا",
+      aAvatar: (typeof getMyAvatarSrc === "function") ? getMyAvatarSrc() : (STATE.user.avatar || ""),
+      bId: String(opp.id),
+      bName: opp.name || "منافس",
+      bAvatar: opp.avatar || ""
+    };
+    window.closeSawadPkModal();
+    if (typeof showToast === "function") showToast("⚔️ بدأ تحدي PK ضد " + (opp.name || "منافس"), "gold");
+    if (typeof render === "function") render();
+  };
+
+  window.cancelSawadPk = function() {
+    STATE.user.pkActive = false;
+    STATE.user.pkData = null;
+    window.closeSawadPkModal();
+    if (typeof showToast === "function") showToast("⛔ تم إلغاء تحدي PK", "info");
+    if (typeof render === "function") render();
+  };
+})();
+</script>
+
+
+<script>
+(function() {
+  function sawadAppKillCleanup() {
+    try {
+      if (typeof STATE === "undefined" || !STATE.activeRoomId || !window.SAWAD_LIVE || !window.SAWAD_LIVE.db) return;
+      var rid = String(STATE.activeRoomId);
+      var myId = String((STATE.user && STATE.user.id) || "");
+      if (!myId) return;
+      var rm = (STATE.rooms || []).find(function(r){ return String(r.id) === rid; });
+      if (rm && Array.isArray(rm.seats)) {
+        rm.seats.forEach(function(s) {
+          if (s && s.occupied && String(s.userId) === myId && s.num) {
+            try {
+              window.SAWAD_LIVE.db.ref("rooms/" + rid + "/seats/" + s.num).update({
+                occupied: false, userId: "", name: "", avatar: "", muted: false, emoji: "", ts: Date.now()
+              });
+            } catch (e) {}
+          }
+        });
+      }
+      try { window.SAWAD_LIVE.db.ref("rooms/" + rid + "/presence/" + myId).remove(); } catch (e) {}
+    } catch (e) {}
+  }
+  window.addEventListener("pagehide", sawadAppKillCleanup);
+  window.addEventListener("beforeunload", sawadAppKillCleanup);
 })();
 </script>
 
