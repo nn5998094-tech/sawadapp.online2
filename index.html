@@ -2060,7 +2060,8 @@
           settings: { giftVibrate: false, victoryFloat: false, music: false, speedMode: false, giftEffect: true, sound: true, queue: true, gravity: false },
           seats: Array.from({ length: 15 }, (_, i) => {
             const num = i + 1;
-            if (num === 1) return { num, occupied: true, userId: "1", name: "سواد. $", avatar: ASSETS.userAvatar, muted: false, charisma: 0, isOwner: true };
+            // Start all seats cleanly empty; real live seats hydrate instantly from Firebase
+            return { num, occupied: false, userId: null, name: null, avatar: null, muted: false, charisma: 0, isOwner: false };
             return { num, occupied: false, userId: null, name: null, avatar: null, emoji: null, muted: false, charisma: 0, isOwner: false };
           }),
           messages: [
@@ -2770,16 +2771,37 @@
         });
         v.addEventListener("ended", _finishPv);
         v.addEventListener("error", _finishPv);
+        if (typeof window.__resumeSawadSpeakCtx === "function") {
+          try { window.__resumeSawadSpeakCtx(); } catch (e) {}
+        }
         v.currentTime = 0;
         v.muted = false;
         v.volume = 1;
+        v.playsInline = true;
+        const _showUnmuteHint = () => {
+          if (document.getElementById("pv-unmute-hint")) return;
+          const hint = document.createElement("button");
+          hint.id = "pv-unmute-hint";
+          hint.type = "button";
+          hint.textContent = "🔊 اضغط لتشغيل صوت الدخولية";
+          hint.className = "pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-[10001] px-4 py-1.5 rounded-full bg-amber-400 text-[#1c0f00] text-xs font-black shadow-2xl border border-amber-200 animate-pulse";
+          hint.onclick = (ev) => {
+            if (ev) ev.stopPropagation();
+            try { v.muted = false; v.volume = 1; v.play().catch(() => {}); } catch (e) {}
+            hint.remove();
+          };
+          host.appendChild(hint);
+        };
         const p = v.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
             v.muted = true;
             v.play().catch(() => {});
+            _showUnmuteHint();
             const _unlockAudio = () => {
               try { v.muted = false; v.volume = 1; v.play().catch(() => {}); } catch (e) {}
+              const h = document.getElementById("pv-unmute-hint");
+              if (h) h.remove();
               document.removeEventListener("touchstart", _unlockAudio);
               document.removeEventListener("click", _unlockAudio);
             };
@@ -2866,12 +2888,20 @@
       try {
         if (!window.SAWAD_LIVE || !window.SAWAD_LIVE.db) return;
         const myId = String((STATE.user && STATE.user.id) || "");
+        const safeCustomSrc = (car.customSrc && String(car.customSrc).length < 180000) ? String(car.customSrc) : "";
         const payload = {
-          id: "entfx_" + Date.now() + "_" + myId,
+          id: "entfx_" + Date.now() + "_" + myId + "_" + Math.floor(Math.random() * 999),
           userId: myId,
           userName: (STATE.user && STATE.user.name) || "عضو",
           vipLabel: (STATE.user && STATE.user.vipLabel) || "VIP0",
           carId: String(car.id),
+          name: car.name || "دخولية ملكية",
+          icon: car.icon || "🔥",
+          isVideo: !!car.isVideo,
+          videoKey: car.videoKey || "",
+          imgKey: car.imgKey || "",
+          customSrc: safeCustomSrc,
+          kind: (typeof getEntranceKind === "function") ? getEntranceKind(car) : "car",
           ts: Date.now()
         };
         window.SAWAD_LIVE.db.ref(`rooms/${roomId}/events/entrance`).set(payload).catch(() => {});
@@ -2899,7 +2929,19 @@
           if ((Date.now() - Number(ev.ts || 0)) > 15000) return;
           if (String(ev.userId || "") === String((STATE.user && STATE.user.id) || "")) return;
           if (String(STATE.activeRoomId || "") !== String(roomId)) return;
-          const car = (STATE.storeItems || []).find(i => String(i.id) === String(ev.carId));
+          let car = (STATE.storeItems || []).find(i => String(i.id) === String(ev.carId));
+          if (!car && (ev.videoKey || ev.imgKey || ev.customSrc || ev.name)) {
+            car = {
+              id: ev.carId,
+              name: ev.name || "دخولية ملكية",
+              icon: ev.icon || "🔥",
+              isVideo: !!ev.isVideo,
+              videoKey: ev.videoKey || "",
+              imgKey: ev.imgKey || "",
+              customSrc: ev.customSrc || "",
+              cat: "سيارة"
+            };
+          }
           if (car) {
             triggerEntranceEffect(car, {
               userName: ev.userName || "عضو",
@@ -2920,10 +2962,11 @@
         ? `دخولية ${actorName} • ${actorVip}`
         : `دخل الغرفة بـ ${car.name} • ${actorVip}`;
       clearTimeout(window.__entranceTimer);
-      if (car.isVideo && car.videoKey && ASSETS[car.videoKey]) {
+      const _vidSrc = (car.isVideo && car.videoKey && ASSETS[car.videoKey]) ? ASSETS[car.videoKey] : (car.customSrc || "");
+      if (car.isVideo && _vidSrc) {
         STATE.activeEntranceEffect = null;
         playPersistentRoomVideo({
-          src: ASSETS[car.videoKey],
+          src: _vidSrc,
           poster: (car.imgKey && ASSETS[car.imgKey]) ? ASSETS[car.imgKey] : "",
           label: `${actorName} — ${car.name}`,
           userName: actorName,
@@ -4405,27 +4448,25 @@
       } catch (e) {}
       if (typeof closeModal === "function") closeModal();
       render();
-      // Play target user's equipped entrance ONCE per session when visiting their profile
+      // Play target user's equipped entrance ONCE per profile visit (synchronously so audio plays!)
       try {
-        window.__playedProfileEntrances = window.__playedProfileEntrances || new Set();
-        if (!window.__playedProfileEntrances.has(targetId)) {
+        window.__lastProfileVisitEnt = window.__lastProfileVisitEnt || {};
+        const _nowEnt = Date.now();
+        const _prevEnt = Number(window.__lastProfileVisitEnt[targetId] || 0);
+        if ((_nowEnt - _prevEnt) > 1200) {
           const isMeProf = String((STATE.user && STATE.user.id) || "") === targetId;
           const dbTarget = (STATE.usersDb || []).find(u => String(u.id) === targetId) || {};
           const eqCarId = isMeProf ? (STATE.user && STATE.user.equippedCarId) : (dbTarget.equippedCarId || "");
           const targetCar = eqCarId ? (STATE.storeItems || []).find(i => String(i.id) === String(eqCarId)) : null;
           if (targetCar && typeof triggerEntranceEffect === "function") {
-            window.__playedProfileEntrances.add(targetId);
-            setTimeout(() => {
-              if (STATE.userSubPage === "public_profile" && String(STATE.viewingPublicUserId) === targetId) {
-                triggerEntranceEffect(targetCar, {
-                  userName: (isMeProf ? STATE.user.name : dbTarget.name) || "عضو",
-                  vipLabel: (isMeProf ? STATE.user.vipLabel : dbTarget.vipLabel) || "VIP0",
-                  forceShow: true,
-                  isProfileVisit: true,
-                  skipBroadcast: true
-                });
-              }
-            }, 220);
+            window.__lastProfileVisitEnt[targetId] = _nowEnt;
+            triggerEntranceEffect(targetCar, {
+              userName: (isMeProf ? STATE.user.name : dbTarget.name) || "عضو",
+              vipLabel: (isMeProf ? STATE.user.vipLabel : dbTarget.vipLabel) || "VIP0",
+              forceShow: true,
+              isProfileVisit: true,
+              skipBroadcast: true
+            });
           }
         }
       } catch (e) {}
@@ -18609,18 +18650,82 @@ ${inviteUrl}`);
       }
       const _eqCarToPlay = _eqCarId ? (STATE.storeItems || []).find(i => i.id === _eqCarId) : null;
       if (typeof closeModal === "function") closeModal();
-      render();
-      setTimeout(() => {
+      const _applyFastRoomSnap = (seatsVal, metaVal) => {
+        try {
+          if (metaVal && typeof metaVal === "object") {
+            if (metaVal.customBg) rm.customBg = metaVal.customBg;
+            if (metaVal.customBgPoster) rm.customBgPoster = metaVal.customBgPoster;
+            if (metaVal.customBgVideo !== undefined) rm.customBgVideo = metaVal.customBgVideo;
+            if (metaVal.animBgPreset !== undefined) rm.animBgPreset = metaVal.animBgPreset;
+            if (metaVal.name) rm.name = metaVal.name;
+            if (metaVal.announcement !== undefined) rm.announcement = metaVal.announcement;
+            if (typeof metaVal.charismaTotal === "number") rm.charismaTotal = metaVal.charismaTotal;
+          }
+          if (seatsVal && typeof seatsVal === "object" && Array.isArray(rm.seats)) {
+            rm.seats.forEach(ls => {
+              if (!ls) return;
+              const rs = seatsVal[String(ls.num)];
+              if (rs && rs.occupied && rs.userId) {
+                ls.occupied = true;
+                ls.userId = rs.userId;
+                ls.name = rs.name || "عضو";
+                ls.avatar = (typeof isValidAvatarSrc === "function" && isValidAvatarSrc(rs.avatar)) ? rs.avatar : (ls.avatar || "");
+                ls.vipLabel = rs.vipLabel || "VIP0";
+                ls.level = Number(rs.level || 1);
+                ls.muted = !!rs.muted;
+                ls.emoji = rs.emoji || "";
+              } else {
+                ls.occupied = false; ls.userId = null; ls.name = null; ls.avatar = null; ls.emoji = ""; ls.muted = false; ls.charisma = 0;
+              }
+            });
+            rm.__liveHydrated = true;
+          }
+        } catch (e) {}
+      };
+      const _startLiveRoomNow = () => {
         if (window.SAWAD_LIVE) {
           try {
             if (typeof window.SAWAD_LIVE.syncMyUserDirectory === "function") window.SAWAD_LIVE.syncMyUserDirectory();
             if (typeof window.SAWAD_LIVE.joinRoomLive === "function") window.SAWAD_LIVE.joinRoomLive(rm.id);
           } catch(e) {}
         }
-      }, 0);
-      setTimeout(() => {
-        if (typeof bindRoomEntranceListener === "function") bindRoomEntranceListener(rm.id);
-      }, 200);
+        if (typeof bindRoomEntranceListener === "function") {
+          try { bindRoomEntranceListener(rm.id); } catch(e) {}
+        }
+      };
+      const _finishEnterRender = () => {
+        if (STATE.activeRoomId !== rm.id) return;
+        if (typeof syncPersistentRoomBg === "function") { try { syncPersistentRoomBg(); } catch(e) {} }
+        render();
+      };
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.connected && window.SAWAD_LIVE.db && !rm.__liveHydrated) {
+        let _didPaint = false;
+        const _paintOnce = () => {
+          if (_didPaint) return;
+          _didPaint = true;
+          _finishEnterRender();
+        };
+        const _capTimer = setTimeout(_paintOnce, 220);
+        Promise.all([
+          window.SAWAD_LIVE.db.ref(`rooms/${rm.id}/seats`).once("value").then(s => s.val()).catch(() => null),
+          window.SAWAD_LIVE.db.ref(`rooms/${rm.id}/meta`).once("value").then(s => s.val()).catch(() => null)
+        ]).then(([sv, mv]) => {
+          clearTimeout(_capTimer);
+          _applyFastRoomSnap(sv, mv);
+          _paintOnce();
+          if (_didPaint && STATE.activeRoomId === rm.id) {
+            if (typeof syncPersistentRoomBg === "function") { try { syncPersistentRoomBg(); } catch(e) {} }
+            render();
+          }
+        }).catch(() => {
+          clearTimeout(_capTimer);
+          _paintOnce();
+        });
+        _startLiveRoomNow();
+      } else {
+        _finishEnterRender();
+        _startLiveRoomNow();
+      }
       if (!opts.isRestore && _eqCarToPlay && typeof triggerEntranceEffect === "function") {
         try {
           triggerEntranceEffect(_eqCarToPlay, { skipBroadcast: true });
@@ -20248,6 +20353,9 @@ window.SAWAD_FIREBASE_CONFIG = {
 
       // Register my own live presence immediately & keep it alive
       LIVE.writeMyPresence(roomId);
+      if (typeof bindRoomEntranceListener === "function") {
+        try { bindRoomEntranceListener(roomId); } catch (e) {}
+      }
       // Unlock remote audio tracks ONLY — NEVER auto-open mic unless user takes an unmuted seat!
       LIVE.unlockAllAudio();
       if (!isMeOnActiveSeat() || isMeSeatMuted()) {
@@ -20325,6 +20433,16 @@ window.SAWAD_FIREBASE_CONFIG = {
           const numVal = Number(rs.num || k);
           if (!newestByUser[uidKey] || tsVal >= newestByUser[uidKey].ts) {
             newestByUser[uidKey] = { num: numVal, ts: tsVal };
+          }
+        });
+        rm.__liveHydrated = true;
+        // Clear any local seat not present in Firebase snapshot (prevents ghost/stale seats)
+        rm.seats.forEach(ls => {
+          if (!ls) return;
+          const kNum = String(ls.num);
+          if (!data[kNum] && ls.occupied) {
+            ls.occupied = false; ls.userId = null; ls.name = null; ls.avatar = null; ls.emoji = ""; ls.muted = false; ls.charisma = 0;
+            changed = true;
           }
         });
         Object.keys(data).forEach(k => {
