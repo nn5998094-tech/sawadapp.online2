@@ -10697,6 +10697,8 @@ ${inviteUrl}`);
       STATE.selectedEmptySeat = null;
       const _liveOn = !!(window.SAWAD_LIVE && window.SAWAD_LIVE.connected);
       if (!_liveOn && typeof startRealMic === "function") startRealMic();
+      if (typeof window.__resumeSawadSpeakCtx === "function") { try { window.__resumeSawadSpeakCtx(); } catch (e) {} }
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.unlockAllAudio === "function") { try { window.SAWAD_LIVE.unlockAllAudio(); } catch (e) {} }
       if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.setMicMuted === "function") window.SAWAD_LIVE.setMicMuted(false);
       if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.startMic === "function") window.SAWAD_LIVE.startMic();
       if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
@@ -18620,14 +18622,16 @@ ${inviteUrl}`);
         if (typeof bindRoomEntranceListener === "function") bindRoomEntranceListener(rm.id);
       }, 200);
       if (!opts.isRestore && _eqCarToPlay && typeof triggerEntranceEffect === "function") {
+        try {
+          triggerEntranceEffect(_eqCarToPlay, { skipBroadcast: true });
+        } catch (e) { console.error("entrance error:", e); }
         setTimeout(() => {
           try {
-            if (STATE.activeRoomId === rm.id) {
-              triggerEntranceEffect(_eqCarToPlay, { skipBroadcast: true });
-              if (typeof broadcastRoomEntrance === "function") broadcastRoomEntrance(rm.id, _eqCarToPlay);
+            if (STATE.activeRoomId === rm.id && typeof broadcastRoomEntrance === "function") {
+              broadcastRoomEntrance(rm.id, _eqCarToPlay);
             }
-          } catch (e) { console.error("entrance error:", e); }
-        }, 160);
+          } catch (e) {}
+        }, 180);
       }
     } catch (err) {
       console.error("enterRoom error:", err);
@@ -19137,7 +19141,13 @@ window.SAWAD_FIREBASE_CONFIG = {
   function monitorStreamSpeaking(uid, stream) {
     if (!uid || !stream) return;
     const key = String(uid);
-    if (speakMonitors[key]) return;
+    const existing = speakMonitors[key];
+    const hasLive = stream.getAudioTracks && stream.getAudioTracks().some(t => t.readyState === "live");
+    if (existing && existing.stream === stream && hasLive) return;
+    if (existing) {
+      try { existing.src.disconnect(); } catch (e) {}
+      delete speakMonitors[key];
+    }
     const ctx = ensureSpeakAudioCtx();
     if (!ctx) return;
     try {
@@ -19145,7 +19155,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 128;
       src.connect(analyser);
-      speakMonitors[key] = { src, analyser, data: new Uint8Array(analyser.frequencyBinCount) };
+      speakMonitors[key] = { src, analyser, data: new Uint8Array(analyser.frequencyBinCount), stream };
       if (!speakLoopTimer) {
         speakLoopTimer = setInterval(() => {
           if (speakAudioCtx && speakAudioCtx.state === "suspended") {
@@ -19287,7 +19297,13 @@ window.SAWAD_FIREBASE_CONFIG = {
         return null;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
-      if (!localStream || localStream.getAudioTracks().every(t => t.readyState === "ended")) {
+      const _tracksNow = (localStream && localStream.getAudioTracks) ? localStream.getAudioTracks() : [];
+      const _hasLiveTrack = !!(localStream && localStream.active !== false && _tracksNow.some(t => t.readyState === "live"));
+      if (!_hasLiveTrack) {
+        if (localStream) {
+          try { _tracksNow.forEach(t => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+          localStream = null;
+        }
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
@@ -20538,6 +20554,14 @@ window.SAWAD_FIREBASE_CONFIG = {
           // Re-ensure live mic track stays attached if user is unmuted on a seat
           if (isMeOnActiveSeat() && !isMeSeatMuted()) {
             try { LIVE.startMic(); } catch (e) {}
+            setTimeout(() => {
+              if (document.visibilityState === "visible" && isMeOnActiveSeat() && !isMeSeatMuted()) {
+                try {
+                  if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx();
+                  LIVE.startMic();
+                } catch (e) {}
+              }
+            }, 350);
           }
           // Re-check any peer dropped while backgrounded
           const curPres = LIVE.presence[STATE.activeRoomId] || {};
@@ -20636,14 +20660,30 @@ window.SAWAD_FIREBASE_CONFIG = {
 <input id="sawad-mp3-file-input" type="file" accept="*/*" multiple style="display:none;" />
 <audio id="sawad-mp3-audio" preload="metadata" playsinline></audio>
 
-<div id="sawad-mp3-mini" dir="rtl" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:99400;max-width:92vw;">
-  <div onclick="window.openSawadMp3Player()" style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:9999px;background:linear-gradient(95deg,rgba(28,11,56,0.96),rgba(88,28,135,0.92),rgba(120,53,15,0.92));border:1.5px solid rgba(253,224,71,0.75);box-shadow:0 6px 20px rgba(0,0,0,0.6),0 0 14px rgba(251,191,36,0.28);cursor:pointer;">
-    <div id="sawad-mp3-mini-disc" class="sawad-disc-spin sawad-disc-paused" style="width:26px;height:26px;border-radius:9999px;background:conic-gradient(#fde047,#9333ea,#ec4899,#fde047);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-      <div style="width:12px;height:12px;border-radius:9999px;background:#14072b;border:1.5px solid #fff;"></div>
+<div id="sawad-mp3-mini" dir="rtl" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:99400;width:min(312px,92vw);touch-action:none;user-select:none;">
+  <div id="sawad-mp3-mini-card" style="display:flex;flex-direction:column;gap:5px;padding:7px 10px 7px 9px;border-radius:20px;background:linear-gradient(125deg,rgba(24,9,50,0.96) 0%,rgba(68,20,112,0.94) 55%,rgba(110,45,14,0.94) 100%);border:1.5px solid rgba(253,224,71,0.58);box-shadow:0 10px 30px rgba(0,0,0,0.72),0 0 16px rgba(236,72,153,0.28);">
+    <!-- Top row: drag handle + spinning disc + title + full controls -->
+    <div id="sawad-mp3-mini-drag" style="display:flex;align-items:center;gap:6px;cursor:grab;">
+      <div onclick="event.stopPropagation();window.openSawadMp3Player()" title="فتح المشغل الكامل" id="sawad-mp3-mini-disc" class="sawad-disc-spin sawad-disc-paused" style="width:28px;height:28px;border-radius:9999px;background:conic-gradient(#fde047,#9333ea,#ec4899,#fde047);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 10px rgba(253,224,71,0.5);">
+        <div style="width:12px;height:12px;border-radius:9999px;background:#14072b;border:1.5px solid #fff;"></div>
+      </div>
+      <div onclick="event.stopPropagation();window.openSawadMp3Player()" style="flex:1;min-width:0;display:flex;flex-direction:column;">
+        <span id="sawad-mp3-mini-title" style="font-size:10.5px;font-weight:900;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">MP3</span>
+        <span style="font-size:8px;color:rgba(216,180,254,0.85);font-weight:700;">اسحب لتحريك المشغل ⇄</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Prev)window.sawadMp3Prev();" title="السابق" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏮</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3TogglePlay)window.sawadMp3TogglePlay();" id="sawad-mp3-mini-play" title="تشغيل/إيقاف" style="width:26px;height:26px;border-radius:9999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#0f172a;font-size:11px;font-weight:900;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(251,191,36,0.6);cursor:pointer;">▶</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3Next)window.sawadMp3Next();" title="التالي" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.12);color:#fff;font-size:9px;border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;">⏭</button>
+        <button type="button" onclick="event.stopPropagation();if(window.sawadMp3StopAndHide)window.sawadMp3StopAndHide();" title="إغلاق وفصل الأغنية" style="width:22px;height:22px;border-radius:9999px;background:rgba(225,29,72,0.45);color:#fecdd3;font-size:10px;font-weight:900;border:1px solid rgba(251,113,133,0.45);display:flex;align-items:center;justify-content:center;cursor:pointer;">✕</button>
+      </div>
     </div>
-    <span id="sawad-mp3-mini-title" style="font-size:11px;font-weight:800;color:#fef3c7;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">MP3</span>
-    <button type="button" onclick="event.stopPropagation();window.sawadMp3TogglePlay()" id="sawad-mp3-mini-play" style="width:24px;height:24px;border-radius:9999px;background:#fbbf24;color:#0f172a;font-size:11px;font-weight:900;border:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;">▶</button>
-    <button type="button" onclick="event.stopPropagation();window.sawadMp3Next()" style="width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.14);color:#fff;font-size:10px;border:none;display:flex;align-items:center;justify-content:center;flex-shrink:0;">⏭</button>
+    <!-- Bottom slim volume row -->
+    <div style="display:flex;align-items:center;gap:6px;padding:0 2px;">
+      <button type="button" onclick="event.stopPropagation();var el=document.getElementById('sawad-mp3-mini-vol');var a=document.getElementById('sawad-mp3-audio');if(a){var nv=a.volume>0?0:0.8;a.volume=nv;if(el)el.value=Math.round(nv*100);var mv=document.getElementById('sawad-mp3-vol');if(mv)mv.value=Math.round(nv*100);}" style="background:none;border:none;color:#fde68a;font-size:11px;padding:0;cursor:pointer;">🔊</button>
+      <input id="sawad-mp3-mini-vol" type="range" min="0" max="100" value="85" oninput="event.stopPropagation();var v=Number(this.value)/100;var a=document.getElementById('sawad-mp3-audio');if(a)a.volume=v;var mv=document.getElementById('sawad-mp3-vol');if(mv)mv.value=this.value;" style="flex:1;height:4px;accent-color:#fbbf24;cursor:pointer;" />
+      <span style="font-size:8.5px;font-weight:800;color:#fde68a;min-width:24px;text-align:left;" id="sawad-mp3-mini-vol-pct">85%</span>
+    </div>
   </div>
 </div>
 
@@ -21873,6 +21913,348 @@ window.SAWAD_FIREBASE_CONFIG = {
   }
   window.addEventListener("pagehide", sawadAppKillCleanup);
   window.addEventListener("beforeunload", sawadAppKillCleanup);
+})();
+</script>
+
+
+<script>
+(function() {
+  window.sawadMp3StopAndHide = function() {
+    var a = document.getElementById("sawad-mp3-audio");
+    if (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} }
+    var disc = document.getElementById("sawad-mp3-mini-disc");
+    if (disc) disc.classList.add("sawad-disc-paused");
+    var mini = document.getElementById("sawad-mp3-mini");
+    if (mini) mini.style.display = "none";
+  };
+
+  var vInp = document.getElementById("sawad-mp3-mini-vol");
+  var vPct = document.getElementById("sawad-mp3-mini-vol-pct");
+  if (vInp && vPct) {
+    vInp.addEventListener("input", function() { vPct.textContent = vInp.value + "%"; });
+  }
+
+  var mini = document.getElementById("sawad-mp3-mini");
+  var handle = document.getElementById("sawad-mp3-mini-drag");
+  if (mini && handle) {
+    var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function startDrag(cx, cy, target) {
+      if (target && (target.tagName === "BUTTON" || target.tagName === "INPUT")) return;
+      var r = mini.getBoundingClientRect();
+      dragging = true;
+      mini.style.transform = "none";
+      mini.style.left = r.left + "px";
+      mini.style.top = r.top + "px";
+      sx = cx; sy = cy; ox = r.left; oy = r.top;
+    }
+    function moveDrag(cx, cy) {
+      if (!dragging) return;
+      var nx = Math.max(4, Math.min(window.innerWidth - mini.offsetWidth - 4, ox + (cx - sx)));
+      var ny = Math.max(6, Math.min(window.innerHeight - mini.offsetHeight - 6, oy + (cy - sy)));
+      mini.style.left = nx + "px";
+      mini.style.top = ny + "px";
+    }
+    function endDrag() { dragging = false; }
+    handle.addEventListener("touchstart", function(e) {
+      if (!e.touches || !e.touches[0]) return;
+      startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    document.addEventListener("touchmove", function(e) {
+      if (!dragging || !e.touches || !e.touches[0]) return;
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    document.addEventListener("touchend", endDrag);
+    handle.addEventListener("mousedown", function(e) { startDrag(e.clientX, e.clientY, e.target); });
+    document.addEventListener("mousemove", function(e) { moveDrag(e.clientX, e.clientY); });
+    document.addEventListener("mouseup", endDrag);
+  }
+})();
+</script>
+
+
+<!-- ===== نافذة اختيار الأذونات التلقائية عند دخول التطبيق ===== -->
+<style>
+  #sawad-perms-backdrop {
+    position: fixed; inset: 0; z-index: 2147483640;
+    background: rgba(6, 2, 16, 0.82);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; direction: rtl; font-family: inherit;
+  }
+  #sawad-perms-backdrop.open { display: flex; }
+  .sp-card {
+    width: 100%; max-width: 390px;
+    background: linear-gradient(165deg, #1b0b34 0%, #0d051c 100%);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    border-radius: 22px;
+    padding: 20px 18px 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.72), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    color: #fff;
+  }
+  .sp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sp-icon-wrap {
+    width: 44px; height: 44px; border-radius: 14px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  }
+  .sp-title { font-size: 17px; font-weight: 800; color: #fde68a; line-height: 1.25; }
+  .sp-sub { font-size: 12px; color: rgba(255,255,255,0.72); margin-top: 2px; line-height: 1.4; }
+  .sp-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 16px; }
+  .sp-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 11px; border-radius: 14px;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.09);
+  }
+  .sp-row-ico {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: rgba(168, 85, 247, 0.22);
+    border: 1px solid rgba(192, 132, 252, 0.28);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+  }
+  .sp-row-body { flex: 1; min-width: 0; }
+  .sp-row-name { font-size: 13px; font-weight: 700; color: #fff; }
+  .sp-row-desc { font-size: 11px; color: rgba(255,255,255,0.62); margin-top: 1px; }
+  .sp-badge {
+    font-size: 11px; font-weight: 700; padding: 5px 10px;
+    border-radius: 999px; border: 1px solid rgba(251,191,36,0.4);
+    background: rgba(251,191,36,0.14); color: #fde68a;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .sp-badge.ok {
+    border-color: rgba(16,185,129,0.5);
+    background: rgba(16,185,129,0.18); color: #6ee7b7;
+  }
+  .sp-badge.denied {
+    border-color: rgba(239,68,68,0.5);
+    background: rgba(239,68,68,0.18); color: #fca5a5;
+  }
+  .sp-actions { display: flex; flex-direction: column; gap: 8px; }
+  .sp-btn-all {
+    width: 100%; border: 0; border-radius: 14px;
+    padding: 12px 14px; font-size: 14px; font-weight: 800;
+    color: #1c0f00; cursor: pointer;
+    background: linear-gradient(90deg, #fde047, #f59e0b);
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+  }
+  .sp-btn-later {
+    width: 100%; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px; padding: 9px 12px;
+    font-size: 12.5px; font-weight: 600;
+    background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.78);
+    cursor: pointer;
+  }
+</style>
+<div id="sawad-perms-backdrop" role="dialog" aria-modal="true" aria-label="أذونات التطبيق">
+  <div class="sp-card">
+    <div class="sp-head">
+      <div class="sp-icon-wrap">🔐</div>
+      <div>
+        <div class="sp-title">أذونات تشغيل سواد أونلاين</div>
+        <div class="sp-sub">اسمح بالأذونات دي مرة واحدة عشان المايك والصوت والذبذبة والإشعارات يشتغلوا معاك فوراً ومن غير ما تفصل.</div>
+      </div>
+    </div>
+    <div class="sp-list">
+      <div class="sp-row">
+        <div class="sp-row-ico">🎙️</div>
+        <div class="sp-row-body">
+          <div class="sp-row-name">الميكروفون</div>
+          <div class="sp-row-desc">للتحدث على المايك وإظهار الذبذبة الحية</div>
+        </div>
+        <button type="button" class="sp-badge" id="sp-mic-btn">سماح</button>
+      </div>
+      <div class="sp-row">
+        <div class="sp-row-ico">🔊</div>
+        <div class="sp-row-body">
+          <div class="sp-row-name">الصوت والدخوليات والموسيقى</div>
+          <div class="sp-row-desc">لتشغيل صوت الغرف والدخوليات و MP3 تلقائياً</div>
+        </div>
+        <button type="button" class="sp-badge" id="sp-audio-btn">تفعيل</button>
+      </div>
+      <div class="sp-row">
+        <div class="sp-row-ico">🔔</div>
+        <div class="sp-row-body">
+          <div class="sp-row-name">الإشعارات</div>
+          <div class="sp-row-desc">لتنبيهات الرسائل والهدايا وإبقاء التطبيق نشطاً</div>
+        </div>
+        <button type="button" class="sp-badge" id="sp-notif-btn">سماح</button>
+      </div>
+      <div class="sp-row">
+        <div class="sp-row-ico">📁</div>
+        <div class="sp-row-body">
+          <div class="sp-row-name">الملفات والوسائط</div>
+          <div class="sp-row-desc">لرفع صور الغرف والدخوليات وملفات MP3</div>
+        </div>
+        <button type="button" class="sp-badge ok" id="sp-media-btn">متاح ✓</button>
+      </div>
+    </div>
+    <div class="sp-actions">
+      <button type="button" class="sp-btn-all" id="sp-allow-all-btn">✨ السماح بجميع الأذونات وبدء الاستخدام</button>
+      <button type="button" class="sp-btn-later" id="sp-later-btn">لاحقاً</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var STORAGE_KEY = "sawad_perms_done_v1";
+  var backdrop = document.getElementById("sawad-perms-backdrop");
+  var micBtn = document.getElementById("sp-mic-btn");
+  var audioBtn = document.getElementById("sp-audio-btn");
+  var notifBtn = document.getElementById("sp-notif-btn");
+  var allBtn = document.getElementById("sp-allow-all-btn");
+  var laterBtn = document.getElementById("sp-later-btn");
+  var audioReady = false;
+
+  function setBadge(el, state, text) {
+    if (!el) return;
+    el.classList.remove("ok", "denied");
+    if (state === "ok") el.classList.add("ok");
+    if (state === "denied") el.classList.add("denied");
+    el.textContent = text;
+  }
+
+  async function refreshStatus() {
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        var mp = await navigator.permissions.query({ name: "microphone" });
+        if (mp.state === "granted") setBadge(micBtn, "ok", "مسموح ✓");
+        else if (mp.state === "denied") setBadge(micBtn, "denied", "مرفوض");
+        else setBadge(micBtn, "", "سماح");
+      }
+    } catch (e) {}
+    try {
+      if ("Notification" in window) {
+        if (Notification.permission === "granted") setBadge(notifBtn, "ok", "مسموح ✓");
+        else if (Notification.permission === "denied") setBadge(notifBtn, "denied", "مرفوض");
+        else setBadge(notifBtn, "", "سماح");
+      } else {
+        setBadge(notifBtn, "ok", "غير مطلوب");
+      }
+    } catch (e) {}
+    setBadge(audioBtn, audioReady ? "ok" : "", audioReady ? "مفعّل ✓" : "تفعيل");
+  }
+
+  async function requestMicPerm() {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setBadge(micBtn, "denied", "غير مدعوم");
+        return false;
+      }
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Stop probe stream if user is not currently on an active unmuted mic seat
+      var keepLive = false;
+      try {
+        if (typeof STATE !== "undefined" && STATE.activeRoomId && STATE.user && !STATE.user.isMicMuted) {
+          var rm = (STATE.rooms || []).find(function(r){ return String(r.id) === String(STATE.activeRoomId); });
+          if (rm && (rm.seats || []).some(function(s){ return s && s.occupied && String(s.userId) === String(STATE.user.id) && !s.muted; })) {
+            keepLive = true;
+          }
+        }
+      } catch (e) {}
+      if (!keepLive) {
+        stream.getTracks().forEach(function(t){ try { t.stop(); } catch (e) {} });
+      }
+      setBadge(micBtn, "ok", "مسموح ✓");
+      return true;
+    } catch (e) {
+      setBadge(micBtn, "denied", "مرفوض");
+      return false;
+    }
+  }
+
+  function unlockAudioPerm() {
+    try {
+      if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx();
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.unlockAllAudio === "function") window.SAWAD_LIVE.unlockAllAudio();
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        var ctx = window.__sawadPermAudioCtx || new AC();
+        window.__sawadPermAudioCtx = ctx;
+        if (ctx.state === "suspended") ctx.resume().catch(function(){});
+      }
+      audioReady = true;
+      setBadge(audioBtn, "ok", "مفعّل ✓");
+    } catch (e) {}
+  }
+
+  async function requestNotifPerm() {
+    try {
+      if (!("Notification" in window)) {
+        setBadge(notifBtn, "ok", "غير مطلوب");
+        return true;
+      }
+      if (Notification.permission === "granted") {
+        setBadge(notifBtn, "ok", "مسموح ✓");
+        return true;
+      }
+      var res = await Notification.requestPermission();
+      if (res === "granted") { setBadge(notifBtn, "ok", "مسموح ✓"); return true; }
+      setBadge(notifBtn, "denied", "مرفوض");
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function closeModal(markDone) {
+    if (markDone) {
+      try { localStorage.setItem(STORAGE_KEY, "1"); } catch (e) {}
+    }
+    if (backdrop) backdrop.classList.remove("open");
+  }
+
+  window.openSawadPermsModal = function() {
+    refreshStatus();
+    if (backdrop) backdrop.classList.add("open");
+  };
+
+  if (micBtn) micBtn.addEventListener("click", requestMicPerm);
+  if (audioBtn) audioBtn.addEventListener("click", unlockAudioPerm);
+  if (notifBtn) notifBtn.addEventListener("click", requestNotifPerm);
+  if (laterBtn) laterBtn.addEventListener("click", function(){ closeModal(true); });
+  if (allBtn) allBtn.addEventListener("click", async function(){
+    allBtn.disabled = true;
+    allBtn.textContent = "جاري تفعيل الأذونات...";
+    unlockAudioPerm();
+    await requestMicPerm();
+    await requestNotifPerm();
+    if (typeof showToast === "function") {
+      try { showToast("تم تفعيل الأذونات — التطبيق جاهز للعمل فوراً ✅", "success"); } catch (e) {}
+    }
+    setTimeout(function(){
+      allBtn.disabled = false;
+      allBtn.textContent = "✨ السماح بجميع الأذونات وبدء الاستخدام";
+      closeModal(true);
+    }, 450);
+  });
+
+  // Auto-open shortly after entering the app if permissions haven't been granted yet
+  async function maybeAutoShowPerms() {
+    try {
+      var done = localStorage.getItem(STORAGE_KEY) === "1";
+      var micGranted = false;
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          var mp = await navigator.permissions.query({ name: "microphone" });
+          micGranted = (mp.state === "granted");
+        } catch (e) {}
+      }
+      if (!done || !micGranted) {
+        // Wait until boot splash is gone (if present) so modal sits cleanly on top
+        var sp = document.getElementById("sawad-boot-splash");
+        var waitMs = (sp && sp.style.display !== "none" && !sp.classList.contains("hide")) ? 1800 : 400;
+        setTimeout(function(){ window.openSawadPermsModal(); }, waitMs);
+      }
+    } catch (e) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function(){ setTimeout(maybeAutoShowPerms, 900); });
+  } else {
+    setTimeout(maybeAutoShowPerms, 900);
+  }
 })();
 </script>
 
