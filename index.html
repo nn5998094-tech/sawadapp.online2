@@ -19956,10 +19956,12 @@ window.SAWAD_FIREBASE_CONFIG = {
     const track = _musicTrack || ((localStream && localStream.getAudioTracks) ? localStream.getAudioTracks().find(t => t.readyState === "live") : null);
     try {
       const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
-      const audioTx = transceivers.find(tx =>
+      const _audioTxs = transceivers.filter(tx =>
         (tx.receiver && tx.receiver.track && tx.receiver.track.kind === "audio") ||
         (tx.sender && tx.sender.track && tx.sender.track.kind === "audio")
       );
+      // القناة المتفاوض عليها فعلاً (لها mid) هي اللي الصوت بيتبعت من خلالها
+      const audioTx = _audioTxs.find(tx => tx.mid !== null && tx.currentDirection !== "stopped") || _audioTxs[0];
       if (audioTx) {
         if (audioTx.direction !== "sendrecv") {
           try { audioTx.direction = "sendrecv"; } catch (e) {}
@@ -19977,8 +19979,6 @@ window.SAWAD_FIREBASE_CONFIG = {
           return;
         }
         if (localStream) pc.addTrack(track, localStream); else pc.addTrack(track);
-      } else {
-        pc.addTransceiver("audio", { direction: "sendrecv" });
       }
     } catch (e) {}
   }
@@ -20358,7 +20358,7 @@ window.SAWAD_FIREBASE_CONFIG = {
 
     if (localStream && localStream.getAudioTracks().some(t => t.readyState === "live")) {
       attachLocalAudioToPeer(pc);
-    } else {
+    } else if (shouldOffer) {
       try { pc.addTransceiver("audio", { direction: "sendrecv" }); } catch (e) {}
     }
 
@@ -21722,8 +21722,17 @@ window.SAWAD_FIREBASE_CONFIG = {
         const msg = snap.val();
         try { snap.ref.remove(); } catch (e) {}
         if (!msg || !msg.from || msg.from === uid) return;
-        const pc = await getOrCreatePeer(roomId, msg.from, false);
+        let pc = await getOrCreatePeer(roomId, msg.from, false);
         if (!pc) return;
+        // لو الطرف التاني عمل اتصال جديد (بصمة مختلفة) نقفل القديم ونبدأ من جديد
+        if (msg.type === "offer" && pc.remoteDescription && msg.data && msg.data.sdp) {
+          const _fp = sdp => (String(sdp || "").match(/a=fingerprint:[^\r\n]+/) || [""])[0];
+          if (_fp(pc.remoteDescription.sdp) !== _fp(msg.data.sdp)) {
+            closePeer(msg.from);
+            pc = await getOrCreatePeer(roomId, msg.from, false);
+            if (!pc) return;
+          }
+        }
         try {
           if (msg.type === "offer") {
             const isPolite = String(uid) > String(msg.from);
