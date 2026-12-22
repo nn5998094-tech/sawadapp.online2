@@ -3842,6 +3842,10 @@ try {
         return;
       }
 
+      if ((STATE.usersDb || []).some(u => u && String(u.email || "").toLowerCase() === chosenEmail.toLowerCase())) {
+        showToast("البريد ده له حساب بالفعل — ادخل من تبويب تسجيل الدخول", "error");
+        return;
+      }
       const newId = String(Math.random() < 0.5 ? Math.floor(100000 + Math.random() * 900000) : Math.floor(1000000 + Math.random() * 9000000));
       STATE.user.id = newId;
       STATE.user.name = chosenName;
@@ -5164,6 +5168,8 @@ try {
       const oldId = STATE.user.id;
       STATE.user.id = String(s.id);
       s.ownerId = String(s.id);
+      if (typeof window.__sawadMoveLocalId === "function") window.__sawadMoveLocalId(String(oldId), String(s.id));
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.applyRemoteIdChange) window.SAWAD_LIVE.applyRemoteIdChange(String(oldId), String(s.id), { name: STATE.user.name, email: STATE.user.email || "", coins: STATE.user.coins });
       addLedger("شراء ID مميز", `${STATE.user.name} (${oldId})`, `ID: ${s.id}`, `-${fmtNum(s.price)} كوينز`);
       try { confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
       showToast(`👑 مبروك! تم تفعيل الآيدي المميز ID: ${s.id} على حسابك!`, "gold");
@@ -15858,6 +15864,15 @@ ${inviteUrl}`);
       render();
     }
 
+    window.__sawadMoveLocalId = function (o, n) {
+      if (!o || !n || o === n) return;
+      const edit = (key, fn) => { try { const v = JSON.parse(localStorage.getItem(key) || "null"); if (v) { fn(v); localStorage.setItem(key, JSON.stringify(v)); } } catch (e) {} };
+      edit("sawad_auth_session_v1", v => { if (String(v.id) === o) v.id = n; });
+      edit("sawad_user_profile_v1", v => { if (String(v.id) === o) v.id = n; });
+      edit("sawad_email_id_map_v1", v => Object.keys(v).forEach(k => { if (String(v[k]) === o) v[k] = n; }));
+      edit("sawad_personal_extras_v1", v => { if (v[o]) { v[n] = v[o]; delete v[o]; } });
+    };
+
     function adminAssignSpecialId(specialId) {
       const target = getAdminLookedUpUser();
       if (!target) { showToast("ابحث عن مستخدم صالح بالـ ID أولاً", "error"); return; }
@@ -18946,6 +18961,7 @@ ${inviteUrl}`);
     // =========================================================================
     function renderChargingAgencyDashboard() {
       const ca = STATE.chargingAgencies.find(c => c.id === STATE.selectedChargingAgencyId) || STATE.chargingAgencies[0];
+      if (!ca) return `<div class="glass-panel rounded-2xl p-6 text-center text-sm font-bold text-purple-200">لا توجد وكالة شحن حالياً</div>`;
       const pendingReqs = STATE.rechargeRequests.filter(r => r.status === "pending");
 
       return `
@@ -19078,6 +19094,7 @@ ${inviteUrl}`);
 
     function renderHostAgencyDashboard() {
       const ha = STATE.hostAgencies.find(h => h.id === STATE.selectedHostAgencyId) || STATE.hostAgencies[0];
+      if (!ha) return `<div class="glass-panel rounded-2xl p-6 text-center text-sm font-bold text-purple-200">لا توجد وكالة مضيفين حالياً</div>`;
       const pendingApps = STATE.hostApplications.filter(a => a.status === "pending");
 
       return `
@@ -19341,6 +19358,7 @@ ${inviteUrl}`);
           }
         });
       }
+      if (String(STATE.minimizedRoomId || "") === String(rm.id)) opts.isRestore = true;
       STATE.minimizedRoomId = null;
       STATE.activeRoomId = rm.id;
       window.__pendingRestoreRoomId = null;
@@ -19503,6 +19521,9 @@ ${inviteUrl}`);
     const rid = STATE.minimizedRoomId;
     STATE.minimizedRoomId = null;
     STATE.activeRoomId = rid;
+    STATE.activeRole = "user";
+    STATE.userSubPage = null;
+    STATE.viewingChatProfile = null;
     try {
       localStorage.setItem("sawad_active_room_v1", String(rid));
       localStorage.removeItem("sawad_minimized_room_v1");
@@ -21304,21 +21325,30 @@ window.SAWAD_FIREBASE_CONFIG = {
       } catch (e) { window.__watchedDmPairs[pairKey] = false; }
     },
 
-    applyRemoteIdChange(oldId, newId, userObj) {
-      if (!LIVE.db || !oldId || !newId) return;
+    async applyRemoteIdChange(oldId, newId, userObj) {
+      if (!LIVE.db || !oldId || !newId || String(oldId) === String(newId)) return;
+      const o = String(oldId), n = String(newId), db = LIVE.db;
       try {
-        const cleanUser = { ...(userObj || {}), id: String(newId), ts: Date.now() };
+        // ننقل نفس الحساب بكل بياناته للآي دي الجديد
+        const prev = (await db.ref(`users_dir/${o}`).once("value")).val() || {};
+        const cleanUser = { ...prev, ...(userObj || {}), id: n, ts: Date.now() };
         if (cleanUser.avatar && (!isValidAvatarSrc(cleanUser.avatar) || cleanUser.avatar.length > 240000)) cleanUser.avatar = "";
-        LIVE.db.ref(`users_dir/${newId}`).set(cleanUser);
-        if (String(oldId) !== String(newId)) {
-          LIVE.db.ref(`users_dir/${oldId}`).remove();
-          LIVE.db.ref(`user_commands/${oldId}`).push({
-            type: "change_id",
-            newId: String(newId),
-            ts: Date.now()
-          });
+        await db.ref(`users_dir/${n}`).set(JSON.parse(JSON.stringify(cleanUser)));
+        // نربط الجيميل وبيانات الدخول بالآي دي الجديد عشان ما يتفتحش حساب تاني
+        for (const node of ["google_email_map", "google_uid_map"]) {
+          const map = (await db.ref(node).once("value")).val() || {};
+          for (const k of Object.keys(map)) if (String(map[k]) === o) await db.ref(`${node}/${k}`).set(n);
         }
-      } catch (e) {}
+        for (const node of ["google_id_owners", "id_credentials", "owner_powers"]) {
+          let v = (await db.ref(`${node}/${o}`).once("value")).val();
+          if (v === null || v === undefined) continue;
+          if (node === "id_credentials") v = { ...v, uid: n, saltUid: v.saltUid || o };
+          await db.ref(`${node}/${n}`).set(v);
+          await db.ref(`${node}/${o}`).remove();
+        }
+        await db.ref(`users_dir/${o}`).remove();
+        db.ref(`user_commands/${o}`).push({ type: "change_id", newId: n, ts: Date.now() });
+      } catch (e) { console.warn("change_id error:", e); }
     },
 
     watchOwnerPowers() {
@@ -21381,9 +21411,13 @@ window.SAWAD_FIREBASE_CONFIG = {
     watchUserCommands() {
       if (!LIVE.db) return;
       const uid = myUid();
-      if (!uid) return;
+      if (!window.__sawadCmdTimer) window.__sawadCmdTimer = setInterval(() => LIVE.watchUserCommands(), 3000);
+      if (!uid || window.__sawadCmdUid === uid) return;
       try {
-        LIVE.db.ref(`user_commands/${uid}`).on("child_added", snap => {
+        if (window.__sawadCmdRef) window.__sawadCmdRef.off("child_added");
+        window.__sawadCmdUid = uid;
+        window.__sawadCmdRef = LIVE.db.ref(`user_commands/${uid}`);
+        window.__sawadCmdRef.on("child_added", snap => {
           const cmd = snap.val();
           try { snap.ref.remove(); } catch (e) {}
           if (!cmd || !cmd.type) return;
@@ -21469,6 +21503,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           const oldId = String(STATE.user.id);
           const newId = String(cmd.newId);
           STATE.user.id = newId;
+          if (typeof window.__sawadMoveLocalId === "function") window.__sawadMoveLocalId(oldId, newId);
           try {
             const sRaw = localStorage.getItem("sawad_auth_session_v1");
             if (sRaw) {
@@ -22473,13 +22508,45 @@ window.SAWAD_FIREBASE_CONFIG = {
     syncUI();
   }
 
+  const songDb = (mode, fn) => new Promise((res) => {
+    try {
+      const open = indexedDB.open("sawad_mp3_v1", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("songs", { autoIncrement: true });
+      open.onsuccess = () => {
+        const tx = open.result.transaction("songs", mode);
+        const out = fn(tx.objectStore("songs"));
+        tx.oncomplete = () => { open.result.close(); res(out); };
+        tx.onabort = () => { open.result.close(); res(null); };
+      };
+      open.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+  function saveSong(t, rec) {
+    songDb("readwrite", st => { const r = st.add(rec); r.onsuccess = () => { t.dbKey = r.result; }; }).then(ok => {
+      if (ok === null && typeof showToast === "function") showToast("مساحة التليفون ما تكفيش لحفظ الأغنية", "error");
+    });
+  }
+  function dropSong(t) { if (t && t.dbKey !== undefined) songDb("readwrite", st => st.delete(t.dbKey)); }
+  songDb("readonly", st => {
+    st.openCursor().onsuccess = (e) => {
+      const c = e.target.result;
+      if (!c) { syncUI(); return; }
+      const v = c.value;
+      tracks.push({ name: v.name, url: v.blob ? URL.createObjectURL(v.blob) : v.url, size: v.size || 0, dbKey: c.key });
+      c.continue();
+    };
+    return true;
+  });
+
   fileInput.addEventListener("change", (ev) => {
     const files = Array.from(ev.target.files || []);
     if (!files.length) return;
     const wasEmpty = tracks.length === 0;
     files.forEach(f => {
       const cleanName = f.name.replace(/\.(mp3|m4a|wav|ogg|aac)$/i, "");
-      tracks.push({ name: cleanName, url: URL.createObjectURL(f), size: f.size });
+      const t = { name: cleanName, url: URL.createObjectURL(f), size: f.size };
+      tracks.push(t);
+      saveSong(t, { name: cleanName, blob: f, size: f.size });
     });
     fileInput.value = "";
     if (wasEmpty) playIdx(0);
@@ -22551,6 +22618,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   window.sawadMp3Remove = (i) => {
     if (i < 0 || i >= tracks.length) return;
     try { URL.revokeObjectURL(tracks[i].url); } catch (e) {}
+    dropSong(tracks[i]);
     tracks.splice(i, 1);
     if (!tracks.length) {
       audio.pause(); audio.removeAttribute("src"); curIdx = -1;
@@ -22566,6 +22634,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     if (!tracks.length) return;
     tracks.forEach(t => { try { if (t.url && t.url.indexOf("blob:") === 0) URL.revokeObjectURL(t.url); } catch (e) {} });
     tracks.length = 0;
+    songDb("readwrite", st => st.clear());
     audio.pause(); audio.removeAttribute("src"); curIdx = -1;
     syncUI();
   };
@@ -22586,7 +22655,9 @@ window.SAWAD_FIREBASE_CONFIG = {
 
   window.sawadMp3OpenEngine = (engine) => {
     const inp = document.getElementById("sawad-mp3-search-input");
+    if (engine !== "soundcloud" && engine !== "google" && window.sawadYtShare && window.sawadYtShare((inp && inp.value) || "")) { inp.value = ""; return; }
     const q = encodeURIComponent(((inp && inp.value) || "اغاني").trim());
+    if (engine !== "soundcloud" && engine !== "google" && typeof showToast === "function") showToast("انسخ رابط الفيديو والصقه في خانة البحث ودوس YouTube عشان الكل يتفرج", "info");
     let url = "https://www.youtube.com/results?search_query=" + q;
     if (engine === "soundcloud") url = "https://soundcloud.com/search?q=" + q;
     else if (engine === "google") url = "https://www.google.com/search?q=" + q + "+mp3";
@@ -22596,7 +22667,9 @@ window.SAWAD_FIREBASE_CONFIG = {
   window.sawadMp3AddOnline = (idx) => {
     const item = onlineResults[idx];
     if (!item || !item.url) return;
-    tracks.push({ name: item.name, url: item.url, size: 0 });
+    const t = { name: item.name, url: item.url, size: 0 };
+    tracks.push(t);
+    saveSong(t, { name: item.name, url: item.url });
     playIdx(tracks.length - 1);
     window.sawadMp3ToggleTab("local");
     if (typeof showToast === "function") showToast("🎵 تم تشغيل: " + item.name, "success");
@@ -24536,8 +24609,8 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
     if (typeof render === "function") render();
   };
 
-  // Run automatic one-time clean wipe for Owner ID: 1 on first load after update
-  setTimeout(function() {
+  // المسح التلقائي متوقف (كان بيتعاد على كل تثبيت جديد) — الزر اليدوي لسه موجود
+  if (false) setTimeout(function() {
     try {
       if (localStorage.getItem("sawad_gmail_ids_wiped_v1")) return;
       const isOwner = (typeof isMainAppOwner === "function" && isMainAppOwner()) || (typeof STATE !== "undefined" && STATE.user && String(STATE.user.id) === "1");
@@ -24626,6 +24699,8 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
           _metaTs: Date.now(),
           ts: Date.now()
         });
+        // نبلّغ موبايل العميل بالرصيد الجديد عشان ما يرجعش القديم فوقه
+        await window.SAWAD_LIVE.db.ref("user_commands/" + uid).push({ type: "set_coins", coins: newBalance, delta: delta, ts: Date.now() });
       } catch (e) {
         if (typeof showToast === "function") showToast("تعذر الاتصال بـ Firebase الآن — حاول مرة تانية", "error");
         return;
@@ -25048,7 +25123,7 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
       if (typeof showToast === "function") showToast("اكتب الـ ID والرقم السري", "error");
       return;
     }
-    const wantHash = await _hashPass(pass, uid);
+    
     let rec = window.__sawadIdCredsCache[uid] || null;
     if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
       try {
@@ -25056,6 +25131,7 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
         if (s.val()) rec = s.val();
       } catch (e) {}
     }
+    const wantHash = await _hashPass(pass, (rec && rec.saltUid) || uid);
     if (!rec || rec.passHash !== wantHash) {
       if (typeof showToast === "function") showToast("الـ ID أو الرقم السري غير صحيح", "error");
       return;
@@ -25109,6 +25185,111 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
       });
     }
   }, 900);
+})();
+</script>
+<script>
+/* صلاحيات العميل بتاريخ انتهاء: VIP والإشارات والإطارات والدخلات */
+(function () {
+  const DAY = 86400000;
+  const me = () => String((STATE.user && STATE.user.id) || "");
+  const db = () => window.SAWAD_LIVE && window.SAWAD_LIVE.db;
+  const equipKey = c => c === "سيارة" ? "equippedCarId" : ((c === "إطار" || c === "إطارة") ? "equippedFrameId" : "");
+  function grant(uid, key, days) {
+    if (db() && uid && String(uid) !== "1") db().ref(`users_dir/${uid}/grants/${key}`).set(Date.now() + (Number(days) || 30) * DAY);
+  }
+  function wrap(name, after) {
+    const orig = window[name];
+    if (typeof orig !== "function") return;
+    window[name] = function (...args) {
+      const before = after.before ? after.before(...args) : null;
+      const out = orig.apply(this, args);
+      try { after.run(before, ...args); } catch (e) {}
+      return out;
+    };
+  }
+  const item = id => (STATE.storeItems || []).find(x => x.id === id);
+  wrap("adminGrantVipToLookedUp", { run: () => { const t = getAdminLookedUpUser(); if (t) grant(t.id, "vip", t.vipDays); } });
+  wrap("adminDbSetVip", { run: (_, uid) => { const u = STATE.usersDb.find(x => x.id === uid); if (u && u.vipLabel !== "VIP0") grant(uid, "vip", u.vipDays); } });
+  wrap("adminGrantStoreItemToLookedUp", { run: (_, id) => { const t = getAdminLookedUpUser(), it = item(id); if (t && it) grant(t.id, id, it.days); } });
+  wrap("buyOrEquipStoreItem", { before: id => !!(item(id) || {}).owned, run: (had, id) => { const it = item(id); if (!had && it && it.owned) grant(me(), id, it.days); if (db() && me() && STATE.isRegistered) window.SAWAD_LIVE.syncMyUserDirectory(); } });
+  wrap("activateVipTier", { before: () => STATE.user.vipLabel, run: old => { if (STATE.user.vipLabel !== old) grant(me(), "vip", 30); } });
+
+  async function check() {
+    const uid = me();
+    if (!db() || !uid || uid === "1" || !STATE.isRegistered) return;
+    try {
+      const snap = (await db().ref(`users_dir/${uid}`).once("value")).val();
+      if (!snap || uid !== me()) return;
+      const g = snap.grants || {}, now = Date.now(), patch = {};
+      // صلاحيات قديمة من غير تاريخ: نبدأ نعدّ مدتها من دلوقتي
+      if (snap.vipLabel && snap.vipLabel !== "VIP0" && !g.vip) { g.vip = now + (Number(snap.vipDays) || 30) * DAY; patch["grants/vip"] = g.vip; }
+      ["equippedCarId", "equippedFrameId"].forEach(k => {
+        const id = snap[k], it = id && item(id);
+        if (it && !g[id]) { g[id] = now + (Number(it.days) || 30) * DAY; patch["grants/" + id] = g[id]; }
+      });
+      // العميل ما يملكش غير اللي اتدّى له ولسه ساري
+      (STATE.storeItems || []).forEach(it => { it.owned = Number(g[it.id] || 0) > now; });
+      if (g.vip && g.vip <= now) {
+        Object.assign(patch, { vipLabel: "VIP0", vipDays: 0 });
+        STATE.user.vipLabel = "VIP0"; STATE.user.vipDays = 0;
+      }
+      ["equippedCarId", "equippedFrameId"].forEach(k => {
+        const id = STATE.user[k];
+        if (id && item(id) && !(Number(g[id] || 0) > now)) { STATE.user[k] = ""; patch[k] = ""; }
+      });
+      if (Object.keys(patch).length) {
+        await db().ref(`users_dir/${uid}`).update(patch);
+        const all = JSON.parse(localStorage.getItem("sawad_personal_extras_v1") || "{}");
+        if (all[uid]) { ["equippedCarId", "equippedFrameId"].forEach(k => { if (patch[k] === "") all[uid][k] = ""; }); localStorage.setItem("sawad_personal_extras_v1", JSON.stringify(all)); }
+      }
+    } catch (e) {}
+  }
+  setTimeout(check, 4000);
+  setInterval(check, 30000);
+})();
+</script>
+<script>
+/* مشاهدة يوتيوب جماعية داخل الروم */
+(function () {
+  let ref = null, bound = "", current = "", hidden = "";
+  const db = () => window.SAWAD_LIVE && window.SAWAD_LIVE.db;
+  const videoId = v => (String(v).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/) || [])[1];
+  function close() { const el = document.getElementById("sawad-yt"); if (el) el.remove(); current = ""; }
+  function show(data) {
+    const key = data.vid + ":" + data.ts;
+    if (current === key || hidden === key) return;
+    close(); current = key;
+    const mine = String(data.by) === String(STATE.user.id) || String(STATE.user.id) === "1";
+    const start = Math.max(0, Math.floor((Date.now() - data.ts) / 1000));
+    const el = document.createElement("div");
+    el.id = "sawad-yt";
+    el.style.cssText = "position:fixed;left:0;right:0;top:56px;margin:auto;max-width:448px;z-index:9950;background:#0e041d;border:1px solid #f59e0b;border-radius:14px;overflow:hidden";
+    el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;color:#fde68a;font-size:12px;font-weight:800"><span>يوتيوب الروم</span><button type="button" style="color:#fff;padding:2px 10px">' + (mine ? "✕ إيقاف للكل" : "✕ إغلاق") + '</button></div><iframe style="display:block;width:100%;aspect-ratio:16/9;border:0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen src="https://www.youtube.com/embed/' + data.vid + '?autoplay=1&playsinline=1&start=' + start + '"></iframe>';
+    el.querySelector("button").onclick = () => { hidden = key; close(); if (mine && ref) ref.remove(); };
+    document.body.appendChild(el);
+  }
+  let last = null;
+  function tick() {
+    const room = String((typeof STATE !== "undefined" && STATE.activeRoomId) || "");
+    if (db() && room !== bound) {
+      if (ref) ref.off();
+      close(); bound = room; ref = null; last = null;
+      if (room) {
+        ref = db().ref("rooms/" + room + "/youtube");
+        ref.on("value", snap => { last = snap.val(); if (last && videoId("youtu.be/" + last.vid)) show(last); else close(); });
+      }
+    }
+  }
+  window.sawadYtShare = function (text) {
+    const vid = videoId(text);
+    if (!vid) return false;
+    tick();
+    if (!ref) { if (typeof showToast === "function") showToast("ادخل الروم الأول عشان تشارك الفيديو", "error"); return true; }
+    hidden = "";
+    ref.set({ vid: vid, by: String(STATE.user.id), ts: Date.now() });
+    return true;
+  };
+  setInterval(tick, 1500);
 })();
 </script>
 </body>
