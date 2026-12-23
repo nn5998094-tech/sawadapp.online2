@@ -7806,6 +7806,13 @@ try {
           </button>
         </div>
 
+        ${STATE.storeTab === "إطارة" ? `
+        <div class="mx-3 mt-2.5 px-3 py-2 rounded-2xl border border-amber-400/35 bg-black/35 flex items-center justify-between gap-2" dir="rtl">
+          <div class="text-[11px] font-black text-amber-100">${window.sawadIsNoFrame && window.sawadIsNoFrame() ? 'وضع بدون إطار مفعّل (صورة أكبر) ✓' : 'تريد تقعد من غير إطار؟'}</div>
+          <button onclick="window.toggleSawadNoFrame(!(window.sawadIsNoFrame && window.sawadIsNoFrame()))" class="px-3 py-1 rounded-xl text-[10.5px] font-black shrink-0 ${window.sawadIsNoFrame && window.sawadIsNoFrame() ? 'bg-emerald-500/25 border border-emerald-300 text-emerald-200' : 'gold-gradient text-slate-950'}">
+            ${window.sawadIsNoFrame && window.sawadIsNoFrame() ? 'إرجاع الإطار' : 'إزالة الإطار'}
+          </button>
+        </div>` : ""}
         ${STATE.storeTab === "إطار علوي" && window.renderTopHeaderFrameStoreSection ? window.renderTopHeaderFrameStoreSection() : `
         <!-- Live 3D / Animated Showcase Preview -->
         <div class="m-3 rounded-3xl ${selected.cat === 'VIP' ? 'bg-[linear-gradient(160deg,#2a0f4d_0%,#14072b_55%,#1f0a36_100%)] border-amber-400/45 p-3 shadow-[0_6px_28px_rgba(0,0,0,0.5),inset_0_0_24px_rgba(251,191,36,0.08)]' : 'bg-[radial-gradient(circle_at_center,#3b1566_0%,#14072b_75%)] border-amber-400/35 p-5 min-h-[155px] shadow-inner'} border flex flex-col items-center justify-center relative">
@@ -11674,7 +11681,7 @@ ${inviteUrl}`);
             ${window.renderSawadTopHeaderBanner ? window.renderSawadTopHeaderBanner(uid, vipNum, isSeatOwner) : ""}
 
             <div onclick="event.stopPropagation(); STATE.viewingChatProfile=null; openPublicProfile('${uid}')" class="cursor-pointer active:scale-95 transition p-1 absolute top-[68px] left-1/2 -translate-x-1/2 z-[45]" title="زيارة الصفحة الشخصية">
-              <div class="w-[70px] h-[70px] ${frameCls}">
+              <div class="w-[70px] h-[70px] ${(isMe && window.sawadIsNoFrame && window.sawadIsNoFrame()) ? 'sw-no-frame-ring' : frameCls}">
                 <div class="w-full h-full rounded-full overflow-hidden border border-amber-200/70 flex items-center justify-center text-3xl" style="background-color:#14072b;">
                   ${seatAvatar
                     ? `<img src="${seatAvatar}" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover"/><span style="display:none;" class="w-full h-full items-center justify-center text-2xl font-black text-amber-200">${initCh}</span>`
@@ -26028,7 +26035,7 @@ setInterval(function () {
       const im = document.createElement("img");
       im.className = "vip-fx-layer";
       im.src = FRAME;
-      im.style.cssText = "position:absolute!important;inset:auto!important;left:-49%!important;top:-50%!important;width:198%!important;height:198%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
+      im.style.cssText = "position:absolute!important;inset:auto!important;left:-43%!important;top:-43%!important;width:186%!important;height:186%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
       el.appendChild(im);
     });
   }, 2200);
@@ -26250,11 +26257,11 @@ window.addEventListener("online", function () {
   .sw-top-arch-wrap {
     pointer-events: none;
     position: absolute;
-    top: 44px;
+    top: 56px;
     left: 50%;
     transform: translateX(-50%);
-    width: 104%;
-    max-width: 430px;
+    width: 96%;
+    max-width: 400px;
     z-index: 22;
     animation: swTopArchGlow 2.4s ease-in-out infinite;
   }
@@ -26572,7 +26579,7 @@ window.addEventListener("online", function () {
       const im = document.createElement("img");
       im.className = "vip-fx-layer";
       im.src = V9_FRAME;
-      im.style.cssText = "position:absolute!important;inset:auto!important;left:-46%!important;top:-47%!important;width:192%!important;height:192%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
+      im.style.cssText = "position:absolute!important;inset:auto!important;left:-27%!important;top:-29%!important;width:154%!important;height:154%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
       el.appendChild(im);
     });
   }, 2200);
@@ -26640,6 +26647,101 @@ window.addEventListener("online", function () {
     };
     if (document.body) startObs();
     else document.addEventListener("DOMContentLoaded", startObs, { once: true });
+  } catch (e) {}
+})();
+</script>
+
+
+<style>
+  /* Clean full-bleed avatar fit inside VIP 10 & VIP 9 frames (matching reference 1001501599.jpg) */
+  .vip-ring-vip10 > div > img,
+  .vip-ring-vip9 > div > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 22% !important;
+    border-radius: 9999px !important;
+    transform: scale(1.06) !important;
+  }
+  .vip-ring-vip10 > div,
+  .vip-ring-vip9 > div {
+    border: none !important;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.35) !important;
+  }
+</style>
+
+
+<style>
+  /* Clean frameless mode: hides VIP ring overlays & makes the user photo larger & clearer */
+  body.sw-my-no-frame .sw-my-avatar-ring::after,
+  body.sw-my-no-frame .sw-my-avatar-ring > .vip-fx-layer,
+  .sw-no-frame-ring::after,
+  .sw-no-frame-ring > .vip-fx-layer {
+    display: none !important;
+  }
+  .sw-no-frame-ring {
+    transform: scale(1.16) !important;
+    border-radius: 9999px !important;
+  }
+  .sw-no-frame-ring::before,
+  .sw-no-frame-ring::after,
+  .sw-no-frame-ring > img,
+  .sw-no-frame-ring > .vip-fx-layer,
+  .sw-no-frame-ring > .sw-vip-label {
+    display: none !important;
+  }
+  .sw-no-frame-ring > div {
+    border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+  }
+  .sw-no-frame-ring > div > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 20% !important;
+    transform: scale(1.04) !important;
+  }
+</style>
+<script>
+(function () {
+  window.sawadIsNoFrame = function () {
+    try {
+      if (typeof STATE !== "undefined" && STATE.user && typeof STATE.user.hideAvatarFrame === "boolean") {
+        return STATE.user.hideAvatarFrame;
+      }
+      return localStorage.getItem("sawad_hide_avatar_frame_v1") === "1";
+    } catch (e) {}
+    return false;
+  };
+
+  window.toggleSawadNoFrame = function (enable) {
+    const val = !!enable;
+    try {
+      if (typeof STATE !== "undefined" && STATE.user) {
+        STATE.user.hideAvatarFrame = val;
+        if (val) STATE.user.equippedFrameId = "";
+        if (Array.isArray(STATE.usersDb)) {
+          const me = STATE.usersDb.find(x => x && String(x.id) === String(STATE.user.id));
+          if (me) me.hideAvatarFrame = val;
+        }
+      }
+      localStorage.setItem("sawad_hide_avatar_frame_v1", val ? "1" : "0");
+      if (document.body) document.body.classList.toggle("sw-my-no-frame", val);
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && typeof STATE !== "undefined" && STATE.user && STATE.user.id) {
+        window.SAWAD_LIVE.db.ref("users_dir/" + STATE.user.id + "/hideAvatarFrame").set(val).catch(() => {});
+      }
+      if (typeof showToast === "function") {
+        showToast(val ? "تم إزالة الإطار وتكبير صورتك ✓" : "تم إعادة إظهار الإطار ✓", "success");
+      }
+      if (typeof render === "function") render();
+    } catch (e) {}
+  };
+
+  // Restore on load
+  try {
+    const _nf = localStorage.getItem("sawad_hide_avatar_frame_v1") === "1";
+    if (typeof STATE !== "undefined" && STATE.user) STATE.user.hideAvatarFrame = _nf;
+    if (_nf && document.body) document.body.classList.add("sw-my-no-frame");
   } catch (e) {}
 })();
 </script>
