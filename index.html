@@ -1294,37 +1294,7 @@ try {
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden" style="padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);">
 
-<div id="sawad-boot-splash" style="position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at 50% 42%,#240c46 0%,#0d041d 72%,#060210 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.35s ease,visibility 0.35s ease;direction:rtl;">
-  <div style="position:relative;width:72px;height:72px;display:flex;align-items:center;justify-content:center;">
-    <div style="position:absolute;inset:0;border-radius:9999px;border:3px solid rgba(251,191,36,0.2);border-top-color:#fde047;border-right-color:#a855f7;animation:swBootSpin 0.85s linear infinite;"></div>
-    <span style="font-size:28px;filter:drop-shadow(0 0 12px rgba(251,191,36,0.75));">👑</span>
-  </div>
-  <div style="font-family:sans-serif;font-size:17px;font-weight:900;color:#fef08a;letter-spacing:0.3px;">سواد أونلاين</div>
-  <div id="sawad-boot-splash-txt" style="font-family:sans-serif;font-size:11.5px;font-weight:700;color:#d8b4fe;">جارٍ تجهيز الغرف والصور...</div>
-  <style>@keyframes swBootSpin{to{transform:rotate(360deg)}}</style>
-</div>
-<script>
-(function () {
-  let closed = false;
-  function closeSplash() {
-    if (closed) return;
-    closed = true;
-    const el = document.getElementById("sawad-boot-splash");
-    if (!el) return;
-    el.style.opacity = "0";
-    el.style.visibility = "hidden";
-    setTimeout(function () { if (el && el.parentNode) el.remove(); }, 380);
-  }
-  window.addEventListener("load", function () {
-    setTimeout(closeSplash, 260);
-  }, { once: true });
-  document.addEventListener("DOMContentLoaded", function () {
-    // Safety cap so nobody ever gets stuck on the loader even on slow 3G/4G
-    setTimeout(closeSplash, 1700);
-  }, { once: true });
-  setTimeout(closeSplash, 2400);
-})();
-</script>
+
 
   <!-- Instant Zero-Dependency Royal Splash / Loading Screen -->
   <style>
@@ -23413,9 +23383,16 @@ window.SAWAD_FIREBASE_CONFIG = {
     function hideSplash() {
       if (hidden) return;
       hidden = true;
-      sp.style.pointerEvents = "none";
-      sp.style.opacity = "0";
-      setTimeout(function(){ if (sp && sp.parentNode) sp.remove(); }, 420);
+      try {
+        document.querySelectorAll('#sawad-boot-splash').forEach(function(el){
+          el.style.pointerEvents = "none";
+          el.style.opacity = "0";
+          el.style.visibility = "hidden";
+          setTimeout(function(){ if (el && el.parentNode) el.remove(); }, 420);
+        });
+      } catch(e) {
+        if (sp) { sp.style.pointerEvents = "none"; sp.style.opacity = "0"; sp.style.display = "none"; }
+      }
     }
     var minDone = false;
     var readyDone = (document.readyState === "complete" || document.readyState === "interactive");
@@ -23438,27 +23415,118 @@ window.SAWAD_FIREBASE_CONFIG = {
       window.addEventListener("DOMContentLoaded", function(){ readyDone = true; tryHide(); }, { once: true });
       window.addEventListener("load", function(){ readyDone = true; tryHide(); }, { once: true });
     }
-    // Wait for Firebase initial rooms snapshot so all rooms appear together at once!
+    // Wait for Firebase rooms + apply metadata + preload/decode ALL room images before revealing the lobby!
+    function preloadImgUrl(src) {
+      return new Promise(function(resolve) {
+        if (!src || typeof src !== "string") return resolve();
+        var done = false;
+        function fin() { if (!done) { done = true; resolve(); } }
+        var timer = setTimeout(fin, 3200);
+        try {
+          var img = new Image();
+          img.onload = function() {
+            clearTimeout(timer);
+            if (typeof img.decode === "function") {
+              img.decode().then(fin).catch(fin);
+            } else {
+              fin();
+            }
+          };
+          img.onerror = function() { clearTimeout(timer); fin(); };
+          img.src = src;
+          if (img.complete) { clearTimeout(timer); fin(); }
+        } catch(e) { clearTimeout(timer); fin(); }
+      });
+    }
+
+    function applyRoomsSnapshotAndPreload(snap) {
+      try {
+        var all = (snap && typeof snap.val === "function") ? (snap.val() || {}) : {};
+        if (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) {
+          var urls = [];
+          Object.keys(all).forEach(function(rid) {
+            var rdata = all[rid];
+            if (!rdata || !rdata.meta) return;
+            var m = rdata.meta;
+            var existing = STATE.rooms.find(function(r) { return String(r.id) === String(rid); });
+            if (existing) {
+              if (m.name) existing.name = m.name;
+              if (m.theme) existing.theme = m.theme;
+              if (typeof m.customBg === "string" && m.customBg) existing.customBg = m.customBg;
+              if (typeof m.customBgPoster === "string" && m.customBgPoster) existing.customBgPoster = m.customBgPoster;
+              if (typeof m.customBgVideo === "string") existing.customBgVideo = m.customBgVideo;
+              if (typeof m.animBgDisabled !== "undefined") existing.animBgDisabled = !!m.animBgDisabled;
+              if (typeof m.customAnimPreset === "string") existing.customAnimPreset = m.customAnimPreset;
+              if (m.badgeLabel) existing.badgeLabel = m.badgeLabel;
+              if (m.ownerAvatar) existing.ownerAvatar = m.ownerAvatar;
+              if (m.avatar) existing.avatar = m.avatar;
+              if (typeof m.locked !== "undefined") existing.locked = !!m.locked;
+              if (m.cupTotal) existing.cupTotal = Number(m.cupTotal || existing.cupTotal || 0);
+            }
+          });
+          STATE.rooms.forEach(function(r) {
+            if (r.customBg) urls.push(r.customBg);
+            if (r.customBgPoster) urls.push(r.customBgPoster);
+            if (r.ownerAvatar) urls.push(r.ownerAvatar);
+            if (r.avatar) urls.push(r.avatar);
+          });
+          var uniq = Array.from(new Set(urls.filter(Boolean))).slice(0, 28);
+          if (statusEl && uniq.length) statusEl.textContent = "جاري تجهيز صور الغرف الجديدة...";
+          return Promise.all(uniq.map(preloadImgUrl));
+        }
+      } catch(e) {}
+      return Promise.resolve();
+    }
+
+    function waitDomImgsReady() {
+      return new Promise(function(resolve) {
+        try {
+          var imgs = Array.prototype.slice.call(document.querySelectorAll('#app img, main img, body > div img')).filter(function(el) {
+            return el && el.id !== "sawad-boot-splash-img" && el.src && !el.complete;
+          }).slice(0, 24);
+          if (!imgs.length) return resolve();
+          var pending = imgs.length;
+          var timer = setTimeout(resolve, 1800);
+          function one() {
+            pending--;
+            if (pending <= 0) { clearTimeout(timer); resolve(); }
+          }
+          imgs.forEach(function(el) {
+            el.addEventListener("load", one, { once: true });
+            el.addEventListener("error", one, { once: true });
+          });
+        } catch(e) { resolve(); }
+      });
+    }
+
     var _dbWaitTries = 0;
     var _dbWaitInt = setInterval(function(){
       _dbWaitTries++;
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && window.SAWAD_LIVE.connected) {
         clearInterval(_dbWaitInt);
+        if (statusEl) statusEl.textContent = "جاري الاتصال بالسيرفر وتحديث الغرف...";
         Promise.all([
           window.SAWAD_LIVE.db.ref("rooms").once("value").catch(function(){ return null; }),
           window.SAWAD_LIVE.db.ref("users_dir").once("value").catch(function(){ return null; })
-        ]).then(function(){
-          setTimeout(function(){ window.__markSawadRoomsLoaded(); }, 220);
+        ]).then(function(res){
+          var roomsSnap = res && res[0];
+          return applyRoomsSnapshotAndPreload(roomsSnap);
+        }).then(function(){
+          if (typeof render === "function") { try { render(); } catch(e) {} }
+          return waitDomImgsReady();
+        }).then(function(){
+          window.__markSawadRoomsLoaded();
         }).catch(function(){
           window.__markSawadRoomsLoaded();
         });
-      } else if (_dbWaitTries > 16) {
+      } else if (_dbWaitTries > 22) {
         clearInterval(_dbWaitInt);
-        window.__markSawadRoomsLoaded();
+        if (typeof render === "function") { try { render(); } catch(e) {} }
+        waitDomImgsReady().then(function(){ window.__markSawadRoomsLoaded(); });
       }
-    }, 200);
-    // Hard safety cap (4.5s) so slow/offline users never get stuck
-    setTimeout(function(){ dataReady = true; readyDone = true; minDone = true; hideSplash(); }, 4500);
+    }, 180);
+    // Hard safety cap (7.5s) so slow/offline users never get stuck forever
+    setTimeout(function(){ dataReady = true; readyDone = true; minDone = true; hideSplash(); }, 7500);
   }
 })();
 </script>
