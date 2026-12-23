@@ -26884,7 +26884,7 @@ window.addEventListener("online", function () {
   .vip-ring-vip10 > div,
   .vip-ring-vip9 > div {
     border: none !important;
-    box-shadow: 0 0 12px rgba(251, 191, 36, 0.35) !important;
+    box-shadow: none !important;
   }
 </style>
 
@@ -27352,12 +27352,35 @@ window.sawadUnequipItem = function (kind) {
 
 <style>
   @keyframes swV10Bob {
-    0%, 100% { transform: translateY(0px); filter: drop-shadow(-3px 0 6px rgba(168,85,247,0.85)) drop-shadow(3px 0 6px rgba(56,189,248,0.85)); }
-    50% { transform: translateY(-2.5px); filter: drop-shadow(-5px 0 10px rgba(192,132,252,1)) drop-shadow(5px 0 10px rgba(125,211,252,1)); }
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-2px); }
   }
   .vip-ring-vip10 > .vip-fx-layer {
-    animation: swV10Bob 1.7s ease-in-out infinite !important;
-    will-change: transform, filter;
+    animation: swV10Bob 2s ease-in-out infinite !important;
+    filter: none !important;
+    box-shadow: none !important;
+    will-change: transform;
+  }
+  .vip-ring-vip10,
+  .vip-ring-vip9 {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  .vip-ring-vip10::before,
+  .vip-ring-vip10::after,
+  .vip-ring-vip9::before,
+  .vip-ring-vip9::after {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  .vip-ring-vip10 > div,
+  .vip-ring-vip9 > div {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  .vip-ring-vip10 > div > img,
+  .vip-ring-vip9 > div > img {
+    filter: none !important;
   }
 </style>
 
