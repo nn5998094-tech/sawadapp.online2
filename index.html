@@ -5471,7 +5471,16 @@ try {
     }
 
     function openVisitorsScreen() {
-      const list = ensureVisitorsList();
+      const merged = new Map();
+      [...ensureVisitorsList(), ...(Array.isArray(STATE.visitors) ? STATE.visitors : [])].forEach(v => {
+        const k = String(v.visitorId || v.id);
+        const old = merged.get(k);
+        if (!old || (v.ts || 0) >= (old.ts || 0)) {
+          const u = (STATE.usersDb || []).find(x => String(x.id) === k) || {};
+          merged.set(k, { ...v, id: k, gender: v.gender || u.gender || "", avatar: v.avatar || u.avatar || "", timeStr: formatVisitTime(v.ts) });
+        }
+      });
+      const list = [...merged.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0));
       const existing = document.getElementById("visitors-fullscreen-overlay");
       if (existing) existing.remove();
       const el = document.createElement("div");
@@ -22427,6 +22436,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         <button type="button" onclick="window.sawadMp3SearchOnline()" style="height:36px;padding:0 13px;border-radius:9999px;background:linear-gradient(135deg,#9333ea,#ec4899);color:#fff;font-size:11.5px;font-weight:900;border:none;cursor:pointer;white-space:nowrap;">🔎 بحث</button>
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+        <button type="button" onclick="window.closeSawadMp3Player(); window.sawadCinema();" style="padding:4px 10px;border-radius:9999px;background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.5);color:#fde68a;font-size:11px;font-weight:800;cursor:pointer">🎬</button>
         <button type="button" onclick="window.sawadMp3OpenEngine('youtube')" style="padding:4px 9px;border-radius:9999px;background:rgba(239,68,68,0.22);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:10px;font-weight:800;cursor:pointer;">YouTube</button>
         <button type="button" onclick="window.sawadMp3OpenEngine('soundcloud')" style="padding:4px 9px;border-radius:9999px;background:rgba(249,115,22,0.22);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;font-size:10px;font-weight:800;cursor:pointer;">SoundCloud</button>
         <button type="button" onclick="window.sawadMp3OpenEngine('google')" style="padding:4px 9px;border-radius:9999px;background:rgba(59,130,246,0.22);border:1px solid rgba(96,165,250,0.45);color:#bfdbfe;font-size:10px;font-weight:800;cursor:pointer;">Google MP3</button>
@@ -25279,7 +25289,7 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
     const start = Math.max(0, Math.floor((Date.now() - data.ts) / 1000));
     const el = document.createElement("div");
     el.id = "sawad-yt";
-    el.style.cssText = "position:fixed;left:0;right:0;top:56px;margin:auto;max-width:448px;z-index:9950;background:#0e041d;border:1px solid #f59e0b;border-radius:14px;overflow:hidden";
+    el.style.cssText = "position:fixed;left:0;right:0;top:120px;margin:auto;max-width:448px;z-index:9950;background:#0e041d;border:1px solid #f59e0b;border-radius:14px;overflow:hidden";
     el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;color:#fde68a;font-size:12px;font-weight:800"><span>يوتيوب الروم</span><button type="button" style="color:#fff;padding:2px 10px">' + (mine ? "✕ إيقاف للكل" : "✕ إغلاق") + '</button></div>' + (data.url ? '<video controls autoplay playsinline style="display:block;width:100%;aspect-ratio:16/9;background:#000"></video>' : '<iframe style="display:block;width:100%;aspect-ratio:16/9;border:0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen src="https://www.youtube.com/embed/' + data.vid + '?autoplay=1&playsinline=1&start=' + start + '"></iframe>');
     const video = el.querySelector("video");
     if (video) { video.src = data.url; video.currentTime = start; }
@@ -25362,10 +25372,7 @@ window.refreshLobbyRoomsLive = async function(btnEl) {
 <style>
 @property --sw-a{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes sw-turn{to{--sw-a:360deg}}
-/* الإطار على قد دايرة الصورة: الصورة تملا فتحة الإطار بالظبط */
-.vip-ring::after{inset:-25%!important;width:150%!important;height:150%!important}
-.vip-ring>.vip-fx-layer{inset:-25%!important;width:150%!important;height:150%!important}
-.vip-ring.vip-ring>:not(.mic-mute-badge):not(.mic-emoji-overlay):not(.vip-fx-layer){width:62%!important;height:62%!important;top:50%!important}
+
 img.sw-frame{-webkit-mask-image:radial-gradient(circle closest-side,transparent 42%,#000 46%);mask-image:radial-gradient(circle closest-side,transparent 42%,#000 46%);animation:sw-glow 2.4s ease-in-out infinite;pointer-events:none}
 @keyframes sw-glow{50%{filter:brightness(1.3) drop-shadow(0 0 6px #fbbf24)}}
 </style>
@@ -25421,7 +25428,7 @@ if (typeof VIP_TIER_META !== "undefined") {
   btn.type = "button"; btn.textContent = "🎬 سينما";
   btn.style.cssText = "position:fixed;left:10px;top:42%;z-index:9930;display:none;padding:8px 12px;border-radius:999px;background:#1a0b33;border:1px solid #f59e0b;color:#fde68a;font-size:12px;font-weight:800";
   btn.onclick = () => openModal("🎬 وضع السينما", '<div class="space-y-2" dir="rtl"><input id="cinema-link" dir="ltr" placeholder="رابط يوتيوب أو فيديو mp4" class="w-full bg-[#120624] border border-amber-400/50 rounded-xl p-3 text-white text-xs"><button type="button" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 font-black" onclick="if (window.sawadYtShare(document.getElementById(\'cinema-link\').value)) closeModal(); else showToast(\'الرابط ده مش مدعوم\', \'error\')">تشغيل للكل</button></div>');
-  document.body.appendChild(btn);
+  window.sawadCinema = btn.onclick;
   let pushed = null;
   setInterval(function () {
     const seat = document.querySelector("[data-seat-num]");
@@ -25487,7 +25494,7 @@ setInterval(function () {
       const im = document.createElement("img");
       im.className = "vip-fx-layer";
       im.src = FRAME;
-      im.style.cssText = "position:absolute!important;inset:auto!important;left:-37.0%!important;top:-37.0%!important;width:174%!important;height:174%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
+      im.style.cssText = "position:absolute!important;inset:auto!important;left:-49%!important;top:-50%!important;width:198%!important;height:198%!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
       el.appendChild(im);
     });
   }, 600);
@@ -25529,6 +25536,150 @@ setInterval(function () {
       el.appendChild(fire);
     });
   }, 600);
+})();
+</script>
+<script>
+/* إطار المتجر فوق صورتي بنفس مقاسها */
+(function () {
+  const holes = {};
+  function hole(src) {
+    if (src in holes) return holes[src];
+    holes[src] = 0;
+    const im = new Image();
+    im.onload = function () {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 120;
+        const x = c.getContext("2d"); x.drawImage(im, 0, 0, 120, 120);
+        const d = x.getImageData(0, 0, 120, 120).data, rs = [];
+        for (let t = 0; t < 360; t += 10) {
+          let r = 0;
+          for (; r < 59; r++) { if (d[(Math.round(60 + r * Math.sin(t * Math.PI / 180)) * 120 + Math.round(60 + r * Math.cos(t * Math.PI / 180))) * 4 + 3] > 128) break; }
+          rs.push(r);
+        }
+        rs.sort((a, b) => a - b);
+        const h = rs[18] / 60;
+        holes[src] = (h > 0.3 && h < 0.95) ? h : 0.75;
+      } catch (e) { holes[src] = 0.75; }
+    };
+    im.src = src;
+    return 0;
+  }
+  setInterval(function () {
+    const frame = typeof getEquippedCustomFrameSrc === "function" && getEquippedCustomFrameSrc();
+    const me = typeof getMyAvatarSrc === "function" && getMyAvatarSrc();
+    document.querySelectorAll("img.sw-my-frame").forEach(f => { if (f.getAttribute("src") !== frame) { f.parentElement.classList.remove("sw-framed"); f.remove(); } });
+    if (!frame || !me || !hole(frame)) return;
+    document.querySelectorAll("img").forEach(a => {
+      const p = a.parentElement;
+      if (a.getAttribute("src") !== me || !a.offsetWidth || p.querySelector(":scope > img.sw-my-frame")) return;
+      const size = a.offsetWidth / holes[frame];
+      const f = document.createElement("img");
+      f.src = frame; f.className = "sw-my-frame vip-fx-layer";
+      if (getComputedStyle(p).position === "static") p.style.position = "relative";
+      p.style.overflow = "visible";
+      f.style.cssText = "position:absolute!important;inset:auto!important;left:" + (a.offsetLeft - (size - a.offsetWidth) / 2) + "px!important;top:" + (a.offsetTop - (size - a.offsetHeight) / 2) + "px!important;width:" + size + "px!important;height:" + size + "px!important;max-width:none!important;transform:none!important;translate:none!important;pointer-events:none;z-index:15!important";
+      if (p.classList.contains("vip-ring")) { const c = getComputedStyle(a); if (c.transform !== "none") { f.style.setProperty("left", (p.clientWidth - size) / 2 + "px", "important"); f.style.setProperty("top", (p.clientHeight * 0.48 - size / 2) + "px", "important"); } }
+      p.classList.add("sw-framed");
+      p.appendChild(f);
+    });
+  }, 800);
+})();
+</script>
+<style>.vip-ring.sw-framed::after,.vip-ring.sw-framed>.vip-fx-layer:not(.sw-my-frame){display:none!important}</style>
+<style>
+#visitors-fullscreen-overlay .overflow-y-auto{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+#visitors-fullscreen-overlay .overflow-y-auto>button{width:100%;flex-shrink:0;border:1px solid rgba(251,191,36,.28)!important;border-radius:18px;padding:11px 12px;background:linear-gradient(135deg,rgba(88,44,140,.55),rgba(30,12,55,.9));box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#visitors-fullscreen-overlay .overflow-y-auto>button:first-child{border-color:#fbbf24!important;box-shadow:0 0 16px rgba(251,191,36,.3)}
+#visitors-fullscreen-overlay .rounded-full.w-12{border:2px solid #fbbf24}
+.sw-people .rounded-xl{border-radius:16px;padding:11px 12px;background:linear-gradient(135deg,rgba(88,44,140,.55),rgba(30,12,55,.9));border:1px solid rgba(251,191,36,.28);box-shadow:0 5px 14px rgba(0,0,0,.3);margin-bottom:8px}
+.sw-people img.rounded-full{width:48px;height:48px;border:2px solid #fbbf24;object-fit:cover}
+</style>
+<script>
+(function () {
+  const orig = window.openFollowersModal;
+  if (typeof orig !== "function") return;
+  window.openFollowersModal = function (title) {
+    const out = orig.apply(this, arguments);
+    if (title !== "الزائرون") {
+      const row = [...document.querySelectorAll('[dir="rtl"].space-y-3, [dir="rtl"].space-y-2')].pop();
+      if (row) row.classList.add("sw-people");
+    }
+    return out;
+  };
+})();
+</script>
+<script>
+/* شاشة السينما: فيديوهات جاهزة تدوس عليها تشتغل للكل */
+(function () {
+  const HIST = "sawad_cinema_history_v1";
+  const history = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch (e) { return []; } };
+  const db = () => window.SAWAD_LIVE && window.SAWAD_LIVE.db;
+  const top = () => {
+    const seat = document.querySelector("[data-seat-num]"), g = seat && seat.closest(".grid");
+    return g ? Math.max(0, g.getBoundingClientRect().top - (parseFloat(g.style.marginTop) || 0)) : 90;
+  };
+  async function apiKey() {
+    try { return db() ? (await db().ref("app_settings/youtube_key").once("value")).val() || "" : ""; } catch (e) { return ""; }
+  }
+  function card(list, v) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.cssText = "text-align:right;color:#fff;font-size:10px;font-weight:700;line-height:1.4";
+    const im = document.createElement("img");
+    im.src = "https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg";
+    im.style.cssText = "width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px";
+    const t = document.createElement("div");
+    t.textContent = v.title || "فيديو سابق";
+    t.style.cssText = "height:28px;overflow:hidden";
+    b.append(im, t);
+    b.onclick = () => { remember(v); window.sawadYtShare("https://youtu.be/" + v.id); };
+    list.appendChild(b);
+  }
+  function remember(v) {
+    try { localStorage.setItem(HIST, JSON.stringify([v, ...history().filter(x => x.id !== v.id)].slice(0, 12))); } catch (e) {}
+  }
+  async function load(el, q) {
+    const list = el.querySelector("[data-list]"), note = el.querySelector("[data-note]");
+    const key = await apiKey();
+    list.innerHTML = ""; note.textContent = "";
+    if (key) {
+      const base = "https://www.googleapis.com/youtube/v3/";
+      const url = q ? base + "search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q=" + encodeURIComponent(q)
+                    : base + "videos?part=snippet&chart=mostPopular&regionCode=EG&maxResults=12";
+      try {
+        const data = await (await fetch(url + "&key=" + encodeURIComponent(key))).json();
+        if (data.error) throw new Error(data.error.message);
+        data.items.forEach(x => card(list, { id: x.id.videoId || x.id, title: new DOMParser().parseFromString(x.snippet.title, "text/html").body.textContent }));
+        return;
+      } catch (e) { note.textContent = "مفتاح يوتيوب مش شغال أو الحصة اليومية خلصت"; }
+    } else {
+      note.textContent = "الصق رابط يوتيوب فوق. عشان الفيديوهات والبحث يظهروا هنا لازم مفتاح YouTube.";
+      if (String(STATE.user.id) === "1" && db()) {
+        const add = document.createElement("button");
+        add.type = "button"; add.textContent = "🔑 إضافة مفتاح YouTube";
+        add.style.cssText = "display:block;margin-top:6px;color:#fbbf24;font-weight:800";
+        add.onclick = () => { const v = el.querySelector("input").value.trim(); if (/^AIza[\w-]{30,}$/.test(v)) db().ref("app_settings/youtube_key").set(v).then(() => load(el, "")); else showToast("الصق المفتاح في الخانة اللي فوق وبعدين دوس هنا", "info"); };
+        note.appendChild(add);
+      }
+    }
+    history().forEach(v => card(list, v));
+  }
+  window.sawadCinema = function () {
+    const y = top(), old = document.getElementById("sawad-yt");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.id = "sawad-yt";
+    el.style.cssText = "position:fixed;left:6px;right:6px;top:" + y + "px;margin:auto;max-width:440px;height:34vh;display:flex;flex-direction:column;z-index:9950;background:#0e041d;border:1px solid #f59e0b;border-radius:16px;padding:8px;gap:6px";
+    el.innerHTML = '<div style="display:flex;gap:6px"><input placeholder="ابحث أو الصق رابط" style="flex:1;min-width:0;background:#1a0b33;color:#fff;border-radius:10px;padding:7px 10px;font-size:12px"><button type="button" data-go style="color:#fde68a;font-weight:800;font-size:12px">تشغيل</button><button type="button" data-x style="color:#fff;padding:0 8px">✕</button></div><div data-note style="color:#c4b5fd;font-size:11px"></div><div data-list style="flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start"></div>';
+    el.querySelector("[data-x]").onclick = () => el.remove();
+    el.querySelector("[data-go]").onclick = () => {
+      const v = el.querySelector("input").value.trim(), id = (v.match(/(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/) || [])[1];
+      if (id) remember({ id: id });
+      if (!window.sawadYtShare(v)) load(el, v);
+    };
+    document.body.appendChild(el);
+    load(el, "");
+  };
 })();
 </script>
 </body>
