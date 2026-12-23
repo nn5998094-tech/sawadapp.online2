@@ -18962,6 +18962,14 @@ window.SAWAD_FIREBASE_CONFIG = {
     ]
   };
 
+  // الصق هنا رابط TURN من حسابك في metered.ca (بين علامتي التنصيص)
+  const SAWAD_TURN_API_URL = "";
+  if (SAWAD_TURN_API_URL) {
+    fetch(SAWAD_TURN_API_URL).then(r => r.ok ? r.json() : null).then(list => {
+      if (Array.isArray(list) && list.length) ICE_CFG.iceServers = list;
+    }).catch(() => {});
+  }
+
   const peers = {}; // peerId -> RTCPeerConnection
   const pendingIce = {}; // peerId -> RTCIceCandidateInit[]
   const iceRestarted = {}; // peerId -> boolean
@@ -18996,6 +19004,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         if (track && audioTx.sender && audioTx.sender.track !== track) {
           audioTx.sender.replaceTrack(track).catch(() => {});
         }
+        if (track && audioTx.currentDirection && audioTx.currentDirection.indexOf("send") !== 0 && pc.__reoffer) pc.__reoffer();
         return;
       }
       if (track) {
@@ -19097,6 +19106,63 @@ window.SAWAD_FIREBASE_CONFIG = {
 
   function myUid() {
     return String((typeof STATE !== "undefined" && STATE.user && STATE.user.id) || "");
+  }
+
+  // ===== ID redirect guard: never write under an ID the admin has moved =====
+  const _idState = {}; // uid -> "pending" | "ok" | "moved"
+  function idReady(uid) {
+    if (!uid || uid === "1") return true;
+    if (_idState[uid] === "ok") return true;
+    if (!_idState[uid]) watchIdRedirect(uid);
+    return false;
+  }
+  function watchIdRedirect(uid) {
+    if (!LIVE.db) return;
+    _idState[uid] = "pending";
+    LIVE.db.ref(`id_redirects/${uid}`).on("value", snap => {
+      const to = snap.val() ? String(snap.val()).trim() : "";
+      if (to && to !== uid) {
+        _idState[uid] = "moved";
+        if (myUid() === uid) moveMyId(uid, to);
+      } else if (_idState[uid] !== "ok") {
+        _idState[uid] = "ok";
+        if (myUid() === uid) {
+          LIVE.syncMyUserDirectory();
+          if (activeLiveRoomId) LIVE.writeMyPresence(activeLiveRoomId);
+        }
+      }
+    }, () => { _idState[uid] = "ok"; });
+  }
+  function moveMyId(from, to) {
+    // wait until the admin has copied the account to the new ID
+    const ref = LIVE.db.ref(`users_dir/${to}`);
+    let done = false, timer = null;
+    const go = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      ref.off("value", onVal);
+      if (myUid() !== from) return;
+      const room = activeLiveRoomId;
+      if (room) LIVE.leaveRoomLive(room);
+      delete _idState[to];
+      STATE.user.id = to;
+      if (typeof window.__sawadMoveLocalId === "function") window.__sawadMoveLocalId(from, to);
+      STATE.usersDb = (STATE.usersDb || []).filter(u => String(u.id) !== from);
+      (STATE.rooms || []).forEach(rm => {
+        if (!rm) return;
+        if (String(rm.ownerId) === from) rm.ownerId = to;
+        if (Array.isArray(rm.adminIds)) rm.adminIds = rm.adminIds.map(x => String(x) === from ? to : String(x));
+        (rm.seats || []).forEach(st => { if (st && String(st.userId) === from) st.userId = to; });
+      });
+      LIVE.watchUserCommands();
+      LIVE.syncMyUserDirectory();
+      if (room) LIVE.joinRoomLive(room);
+      safeRender();
+    };
+    const onVal = s => { const v = s.val(); if (v && v.id && (v.email || v.name)) setTimeout(go, 300); };
+    timer = setTimeout(go, 6000);
+    ref.on("value", onVal);
   }
 
   // Track active finger taps so background Firebase updates NEVER rip the DOM out mid-tap!
@@ -19393,7 +19459,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     if (localStream && localStream.getAudioTracks().some(t => t.readyState === "live")) {
       attachLocalAudioToPeer(pc);
     } else if (shouldOffer) {
-      try { pc.addTransceiver("audio", { direction: "recvonly" }); } catch (e) {}
+      try { pc.addTransceiver("audio", { direction: "sendrecv" }); } catch (e) {}
     }
     if (shouldOffer) {
       setTimeout(async () => {
@@ -19406,6 +19472,17 @@ window.SAWAD_FIREBASE_CONFIG = {
         } catch (e) {}
       }, 120);
     }
+
+    pc.__reoffer = async () => {
+      if (pc.signalingState !== "stable" || Date.now() - (pc.__reofferAt || 0) < 4000) return;
+      pc.__reofferAt = Date.now();
+      try {
+        const offer = await pc.createOffer();
+        if (pc.signalingState !== "stable") return;
+        await pc.setLocalDescription(offer);
+        sendSignal(roomId, remoteUid, { type: "offer", data: { type: offer.type, sdp: offer.sdp } });
+      } catch (e) {}
+    };
 
     pc.onicecandidate = ev => {
       if (ev.candidate) {
@@ -19880,28 +19957,8 @@ window.SAWAD_FIREBASE_CONFIG = {
       const uid = myUid();
       if (!uid) return;
       try {
-        // Never recreate a stale old ID that admin already moved to a special ID
-        window.__sawadRedirectCheck = window.__sawadRedirectCheck || {};
-        if (uid !== "1" && !window.__sawadRedirectCheck[uid]) {
-          window.__sawadRedirectCheck[uid] = true;
-          LIVE.db.ref(`id_redirects/${uid}`).once("value").then(snap => {
-            const redir = snap.val() ? String(snap.val()).trim() : "";
-            if (redir && redir !== uid && String(STATE.user.id) === uid) {
-              STATE.user.id = redir;
-              if (typeof window.__sawadMoveLocalId === "function") window.__sawadMoveLocalId(uid, redir);
-              STATE.usersDb = (STATE.usersDb || []).filter(u => String(u.id) !== uid);
-              (STATE.rooms || []).forEach(rm => {
-                if (!rm) return;
-                if (String(rm.ownerId) === uid) rm.ownerId = redir;
-                if (Array.isArray(rm.adminIds)) rm.adminIds = rm.adminIds.map(x => String(x) === uid ? redir : String(x));
-                (rm.seats || []).forEach(st => { if (st && String(st.userId) === uid) st.userId = redir; });
-              });
-              try { LIVE.db.ref(`users_dir/${uid}`).remove(); } catch (e) {}
-              LIVE.syncMyUserDirectory();
-              if (typeof render === "function") render();
-            }
-          }).catch(() => {});
-        }
+        // لا تكتب أي حاجة قبل ما تتأكد إن الأدمن ما نقلش الـ ID ده
+        if (!idReady(uid)) return;
         const av = (typeof getMyAvatarSrc === "function") ? getMyAvatarSrc() : (STATE.user.avatar || "");
         const uRef = LIVE.db.ref(`users_dir/${uid}`);
         uRef.update({
@@ -20195,6 +20252,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     },
 
     writeMyPresence(roomId) {
+      if (!idReady(myUid())) return;
       if (!LIVE.connected || !LIVE.db || !roomId) return;
       const uid = myUid();
       if (!uid || typeof STATE === "undefined" || !STATE.user) return;
@@ -20434,6 +20492,8 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (!LIVE.db || !oldId || !newId || String(oldId) === String(newId)) return;
       const o = String(oldId), n = String(newId), db = LIVE.db;
       try {
+        // 0. The new ID may have been moved away from in the past: drop that stale redirect
+        await db.ref(`id_redirects/${n}`).remove();
         // 1. Lock redirect FIRST so the old client can NEVER recreate users_dir/${o}
         await db.ref(`id_redirects/${o}`).set(n);
         // 2. Move the EXACT SAME account with all server data to the new ID
@@ -20658,6 +20718,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (cmd.type !== "change_id" || !cmd.newId) return;
           const oldId = String(STATE.user.id);
           const newId = String(cmd.newId);
+          if (oldId === newId) return;
           STATE.user.id = newId;
           if (typeof window.__sawadMoveLocalId === "function") window.__sawadMoveLocalId(oldId, newId);
           try {
@@ -25676,7 +25737,7 @@ window.sawadUnequipItem = function (kind) {
           db.ref("users_dir/" + origUid).update(patch).catch(() => {});
         }
         if (newPin !== "") db.ref("id_pins/" + finalUid).set(newPin).catch(() => {});
-        if (newEmail) db.ref("google_email_map/" + newEmail.replace(/[.#$\[\]]/g, "_")).set(finalUid).catch(() => {});
+        if (newEmail) db.ref("google_email_map/" + _normalizeGoogleEmailKey(newEmail)).set(finalUid).catch(() => {});
       }
 
       // Handle ID change atomically: move exact same account to new ID & delete old ID everywhere!
