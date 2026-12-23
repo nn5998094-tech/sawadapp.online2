@@ -2848,25 +2848,32 @@ try {
         : (isFullScreen && userName
         ? `
           <div class="pointer-events-none absolute bottom-2 inset-x-2 flex flex-col items-center gap-1 z-20 scale-[0.86] origin-bottom">
-            <!-- Animated Purple & Gold Tiger Banner sliding from LEFT -->
-            <div class="tiger-slide-left relative w-full max-w-[390px] flex items-center justify-center">
-              <div class="tiger-aura-alive relative w-full flex items-center justify-center">
-                <!-- Glowing dark-purple inner pill strictly behind the text -->
-                <div class="absolute left-[22%] right-[12%] top-[33%] bottom-[29%] rounded-full overflow-hidden" style="background:linear-gradient(90deg, rgba(46,16,101,0.95), rgba(88,28,135,0.92), rgba(30,7,68,0.95)); box-shadow:inset 0 0 12px rgba(251,191,36,0.45);">
-                  <div class="tiger-sweep-sheen absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-200/70 to-transparent"></div>
-                </div>
-                <!-- Cutout Royal Tiger Banner Image -->
-                <img src="${ASSETS.entranceTigerBanner}" alt="tiger banner" class="relative z-10 w-full h-auto object-contain select-none" />
-                <!-- Twinkling gems -->
-                <span class="lucky-gem-twinkle absolute left-[12%] top-[28%] w-2 h-2 rounded-full bg-yellow-200 shadow-[0_0_10px_2px_rgba(253,224,71,0.95)] z-20"></span>
-                <span class="lucky-gem-twinkle absolute right-[16%] top-[24%] w-1.5 h-1.5 rounded-full bg-fuchsia-200 shadow-[0_0_10px_2px_rgba(232,121,249,0.95)] z-20" style="animation-delay:0.6s"></span>
-                <!-- User Name & Subtitle Inside the Banner -->
-                <div class="absolute left-[26%] right-[13%] top-[32%] bottom-[28%] z-20 flex flex-col items-center justify-center text-center px-1">
-                  <div class="text-sm font-black text-amber-100 leading-tight truncate w-full" style="text-shadow:0 1px 6px rgba(0,0,0,0.95), 0 0 10px rgba(251,191,36,0.75);">${userName}</div>
-                  <div class="text-[9.5px] font-bold text-purple-100 leading-tight truncate w-full">${subLabel || label || 'دخل الغرفة الآن'}</div>
-                </div>
-              </div>
-            </div>
+            <!-- Dynamic Level Nameplate Banner ("شريط الاسم" of the user's Level!) + Level Badge -->
+            ${(() => {
+              const _uLv = Number((typeof STATE !== "undefined" && STATE.user && (STATE.user.equippedLevelBannerLv || STATE.user.level)) || 1);
+              const _bLv = Number((typeof STATE !== "undefined" && STATE.user && (STATE.user.equippedLevelBadgeLv || STATE.user.level)) || _uLv);
+              const _kit = (typeof getWolfTierKit === "function") ? getWolfTierKit(_uLv) : null;
+              const _bKit = (typeof getWolfTierKit === "function") ? getWolfTierKit(_bLv) : _kit;
+              const _flt = (typeof getTierVisualFilter === "function") ? getTierVisualFilter(_uLv) : "";
+              const _bFlt = (typeof getTierVisualFilter === "function") ? getTierVisualFilter(_bLv) : _flt;
+              if (_kit && _kit.banner) {
+                return `
+                <div class="tiger-slide-left relative w-full max-w-[360px] flex items-center justify-center">
+                  <div class="relative w-full h-[64px] flex items-center justify-center">
+                    <img src="${_kit.banner}" alt="level banner" class="w-full h-full object-contain select-none" style="${_flt ? 'filter:'+_flt+';' : ''}" />
+                    ${_bKit && _bKit.badge ? `<img src="${_bKit.badge}" alt="Lv.${_bLv}" class="absolute left-[10%] top-1/2 -translate-y-1/2 w-[44px] h-[44px] object-contain z-20 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]" style="${_bFlt ? 'filter:'+_bFlt+';' : ''}" />` : ''}
+                    <div class="absolute left-[26%] right-[12%] top-1/2 -translate-y-1/2 z-20 flex flex-col items-center justify-center text-center px-1">
+                      <div class="text-[13.5px] font-black text-white leading-tight truncate w-full" style="text-shadow:0 1px 6px rgba(0,0,0,0.95);">${userName}</div>
+                      <div class="text-[9px] font-extrabold text-amber-200 leading-tight truncate w-full" style="text-shadow:0 1px 4px rgba(0,0,0,0.95);">Lv.${_uLv} • ${subLabel || label || 'دخل الغرفة الآن'}</div>
+                    </div>
+                  </div>
+                </div>`;
+              }
+              return `
+                <div class="px-4 py-1.5 rounded-full border border-amber-300/70 bg-black/80 text-white font-black text-xs shadow-xl">
+                  ${userName} • Lv.${_uLv}
+                </div>`;
+            })()}
 
           </div>
         `
@@ -7157,7 +7164,12 @@ try {
             <!-- Row 1: Core Status Pills (Level / Charm / VIP) -->
             <div class="flex items-center justify-center gap-1.5 flex-wrap mt-2">
               ${!hasVip ? `<img src="${getLevelTierSet(STATE.user.level || 1).badge}" class="wolf-badge-alive w-5 h-5 object-contain shrink-0" title="شارة المستوى Lv.${STATE.user.level}" />` : ''}
-              <span class="px-2 py-[3px] rounded-full text-[9.5px] font-black text-white bg-gradient-to-r from-fuchsia-600 to-purple-500 leading-none shadow-sm">Lv.${STATE.user.level}</span>
+              ${(() => {
+      const _blv = Number(STATE.user.equippedLevelBadgeLv || STATE.user.level || 1);
+      const _bk = (typeof getWolfTierKit === "function") ? getWolfTierKit(_blv) : null;
+      const _bf = (typeof getTierVisualFilter === "function") ? getTierVisualFilter(_blv) : "";
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-600/85 border border-amber-300/40 text-[10px] font-black text-white">${_bk && _bk.badge ? `<img src="${_bk.badge}" class="w-4 h-4 object-contain" style="${_bf ? 'filter:'+_bf : ''}" />` : ''}Lv.${_blv}</span>`;
+    })()}
               <span class="px-2 py-[3px] rounded-full text-[9.5px] font-black text-white bg-gradient-to-r from-indigo-500 to-violet-600 leading-none shadow-sm">💎 ${STATE.user.charmLevel || 1}</span>
               ${hasVip ? `<span class="px-2.5 py-[3px] rounded-full text-[9.5px] font-black text-slate-950 bg-gradient-to-r from-amber-300 to-yellow-500 leading-none shadow-[0_0_12px_rgba(251,191,36,0.45)]">👑 ${STATE.user.vipLabel}</span>` : ''}
             </div>
