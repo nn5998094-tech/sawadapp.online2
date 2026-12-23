@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#100622" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -4882,14 +4882,31 @@ try {
 
     function getCheckInState() {
       const uid = String((STATE.user && STATE.user.id) || "guest");
-      const todayKey = new Date().toISOString().slice(0, 10);
-      const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      const savedDay = localStorage.getItem("sawad_checkin_day_v1_" + uid) || "";
-      let streak = parseInt(localStorage.getItem("sawad_checkin_streak_v1_" + uid) || "0", 10) || 0;
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, "0");
+      const todayKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      const uDb = (Array.isArray(STATE.usersDb) ? STATE.usersDb.find(x => x && String(x.id) === uid) : null) || {};
+      const lsDay = localStorage.getItem("sawad_checkin_day_v1_" + uid) || "";
+      const dbDay = String((STATE.user && STATE.user.checkinDay) || uDb.checkinDay || "");
+      const savedDay = dbDay > lsDay ? dbDay : lsDay;
+      const lsStreak = parseInt(localStorage.getItem("sawad_checkin_streak_v1_" + uid) || "0", 10) || 0;
+      const dbStreak = parseInt((STATE.user && STATE.user.checkinStreak) || uDb.checkinStreak || "0", 10) || 0;
+      let streak = Math.max(lsStreak, dbStreak);
+      if (savedDay) {
+        localStorage.setItem("sawad_checkin_day_v1_" + uid, savedDay);
+        if (STATE.user) STATE.user.checkinDay = savedDay;
+      }
+      if (streak > 0) {
+        localStorage.setItem("sawad_checkin_streak_v1_" + uid, String(streak));
+        if (STATE.user) STATE.user.checkinStreak = streak;
+      }
       const doneToday = savedDay === todayKey;
-      if (!doneToday && savedDay !== yest) streak = 0;
-      const currentDayIdx = doneToday ? Math.min(6, Math.max(0, streak - 1)) : (streak % 7);
-      return { uid, todayKey, savedDay, streak, doneToday, currentDayIdx };
+      // Weekly cycle 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 (does NOT reset back to Day 1 if a day is missed!)
+      const clampedStreak = Math.max(0, Math.min(7, streak));
+      const currentDayIdx = doneToday
+        ? Math.min(6, Math.max(0, clampedStreak - 1))
+        : (clampedStreak >= 7 ? 0 : clampedStreak);
+      return { uid, todayKey, savedDay, streak: clampedStreak, doneToday, currentDayIdx };
     }
 
     function openDailyCheckInModal() {
@@ -4950,10 +4967,22 @@ try {
       const reward = rewardObj.coins;
       STATE.checkedInToday = true;
       STATE.user.coins = (Number(STATE.user.coins) || 0) + reward;
+      STATE.user.checkinDay = st.todayKey;
+      STATE.user.checkinStreak = nextStreak;
       try {
         localStorage.setItem("sawad_checkin_day_v1_" + st.uid, st.todayKey);
         localStorage.setItem("sawad_checkin_streak_v1_" + st.uid, String(nextStreak));
       } catch (e) {}
+      if (Array.isArray(STATE.usersDb)) {
+        const _me = STATE.usersDb.find(x => x && String(x.id) === String(st.uid));
+        if (_me) { _me.checkinDay = st.todayKey; _me.checkinStreak = nextStreak; }
+      }
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && st.uid && st.uid !== "guest") {
+        window.SAWAD_LIVE.db.ref("users_dir/" + st.uid).update({
+          checkinDay: st.todayKey,
+          checkinStreak: nextStreak
+        }).catch(() => {});
+      }
       if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
       showToast(`🎁 تم تسجيل الدخول! استلمت +${fmtNum(reward)} كوينز (اليوم ${nextStreak})`, "success");
       render();
@@ -7086,9 +7115,9 @@ try {
           <span class="pointer-events-none absolute bottom-12 left-6 text-[7px] text-amber-100 prof-twinkle" style="animation-duration:4.0s;animation-delay:0.4s;">✧</span>
           <span class="pointer-events-none absolute bottom-16 right-16 text-[6px] text-fuchsia-200 prof-twinkle" style="animation-duration:3.3s;animation-delay:1.9s;">●</span>
 
-          <!-- Royal Organized Top Action Bar -->
-          <div class="relative z-10 flex items-center justify-between pt-0.5 pb-1">
-            <button onclick="openSettingsModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-white/85 active:scale-95 transition" title="تعديل الحساب">
+          <!-- Royal Organized Top Action Bar (flush top, zero overlap with back arrow) -->
+          <div class="relative z-10 flex items-center justify-between pt-0 pb-0.5 pr-12">
+            <button onclick="openSettingsModal()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-l from-purple-900/70 to-indigo-900/70 hover:brightness-110 border border-amber-300/35 text-[10.5px] font-black text-amber-100 shadow-[0_2px_10px_rgba(0,0,0,0.45)] active:scale-95 transition" title="تعديل الحساب">
               <i data-lucide="pencil" class="w-3 h-3 text-amber-300"></i>
               <span>تعديل</span>
             </button>
@@ -7459,18 +7488,44 @@ try {
     function activateVipTier(tier) {
       const m = VIP_TIER_META[tier];
       if (!m) return;
-      if (STATE.user.vipLabel === tier) {
+      const _isOwnerFree = (String(STATE.user && STATE.user.id) === "1") || (typeof isCurrentUserAdmin === "function" && isCurrentUserAdmin());
+      if (STATE.user.vipLabel === tier && !STATE.user.hideAvatarFrame) {
         previewVipBannerToast(tier);
         showToast(`${tier} مفعّل بالفعل على حسابك!`, "gold");
         return;
       }
-      if (!requireCoins(m.price, `تفعيل ${tier}`)) return;
-      STATE.user.coins = Math.max(0, (Number(STATE.user.coins) || 0) - m.price);
-      if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
+      if (!_isOwnerFree) {
+        if (!requireCoins(m.price, `تفعيل ${tier}`)) return;
+        STATE.user.coins = Math.max(0, (Number(STATE.user.coins) || 0) - m.price);
+        if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
+      }
       STATE.user.vipLabel = tier;
       STATE.user.vipDays = 30;
-      const dbU = STATE.usersDb.find(x => x.id === STATE.user.id);
-      if (dbU) dbU.vip = tier;
+      STATE.user.hideAvatarFrame = false;
+      STATE.user.equippedLevelFrameLv = 0;
+      try {
+        localStorage.setItem("sawad_vip_label_v1", tier);
+        localStorage.setItem("sawad_hide_avatar_frame_v1", "0");
+        localStorage.removeItem("sawad_equippedLevelFrameLv_v1");
+        if (document.body) document.body.classList.remove("sw-my-no-frame");
+      } catch (e) {}
+      const dbU = (STATE.usersDb || []).find(x => x && String(x.id) === String(STATE.user.id));
+      if (dbU) { dbU.vip = tier; dbU.vipLabel = tier; dbU.vipDays = 30; dbU.hideAvatarFrame = false; }
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && STATE.user && STATE.user.id) {
+        window.SAWAD_LIVE.db.ref("users_dir/" + STATE.user.id).update({
+          vipLabel: tier, vipDays: 30, hideAvatarFrame: false, equippedLevelFrameLv: 0
+        }).catch(() => {});
+      }
+      if (Array.isArray(STATE.rooms)) {
+        STATE.rooms.forEach(r => (r.seats || []).forEach(s => {
+          if (s && String(s.userId) === String(STATE.user.id)) {
+            s.vipLabel = tier; s.hideAvatarFrame = false;
+            if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+              try { window.SAWAD_LIVE.syncSeat(r.id, s); } catch (e) {}
+            }
+          }
+        }));
+      }
       saveOwnerPersist();
       addLedger("تفعيل VIP", STATE.user.name, `${tier} • ${m.name}`, `-${fmtNum(m.price)} كوينز`);
       try { confetti({ particleCount: 95, spread: 85, origin: { y: 0.55 } }); } catch (e) {}
@@ -7486,14 +7541,14 @@ try {
     }
 
     function renderVipPrivilegesPage() {
-      const levels = ["VIP1", "VIP2", "VIP3", "VIP4", "VIP5", "VIP6", "VIP7", "VIP8", "VIP9", "VIP10"];
+      const levels = ["VIP1", "VIP2", "VIP3", "VIP4", "VIP5", "VIP6", "VIP7", "VIP8", "VIP9", "VIP10", "SVIP1", "SVIP2"];
       const lvl = levels.includes(STATE.vipPreviewLevel) ? STATE.vipPreviewLevel : (levels.includes(STATE.user.vipLabel) ? STATE.user.vipLabel : "VIP8");
       const meta = VIP_TIER_META[lvl] || VIP_TIER_META["VIP8"];
       const vipNum = parseInt(lvl.replace(/\D/g, ""), 10) || 1;
       const isOwned = STATE.user.vipLabel === lvl;
       const frameCls = getVipFrameClass(lvl);
       const badgeSrc = getVipBadgeImg(lvl);
-      const roman = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][vipNum] || "VIII";
+      const roman = lvl.startsWith("SVIP") ? lvl : (["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][vipNum] || "X");
 
       const allPrivs = [
         { min: 1, icon: "👤", ar: "لقب حصري" },
@@ -7816,17 +7871,17 @@ try {
       const totalCatalog = (STATE.storeItems || []).filter(it => it.enabled !== false).length;
 
       return `
-        <!-- Luxury Store Header -->
-        <div class="px-3.5 py-2.5 border-b border-amber-400/30 bg-gradient-to-l from-[#1a0736] via-[#2c1057] to-[#17062e] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <!-- Luxury Store Header (with right spacer for global back arrow) -->
+        <div class="pl-3 pr-14 py-2.5 border-b border-amber-400/30 bg-gradient-to-l from-[#1a0736] via-[#2c1057] to-[#17062e] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
           <div class="flex items-center justify-between gap-2">
-            <button onclick="STATE.storeMyOnly=!STATE.storeMyOnly; render()" class="px-3 py-1 rounded-full text-[11px] font-black transition ${STATE.storeMyOnly ? 'gold-gradient text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.45)]' : 'bg-white/10 hover:bg-white/20 border border-amber-300/35 text-amber-100'}">
-              ${STATE.storeMyOnly ? '🛍️ عرض الكل' : '✨ زينتي'}
+            <button onclick="STATE.storeMyOnly=!STATE.storeMyOnly; render()" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-[10.5px] font-black transition ${STATE.storeMyOnly ? 'gold-gradient text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.45)]' : 'bg-white/10 hover:bg-white/20 border border-amber-300/35 text-amber-100'}">
+              ${STATE.storeMyOnly ? '🛍️ الكل' : '✨ زينتي'}
             </button>
-            <div class="text-center leading-tight">
-              <h2 class="text-[15px] font-black gold-text drop-shadow">متجر سواد أونلاين</h2>
-              <div class="text-[9.5px] font-bold text-purple-200/80">${totalCatalog} منتج ملكي • اضغط للتجربة الحية</div>
+            <div class="text-center leading-tight min-w-0 flex-1">
+              <h2 class="text-[14px] font-black gold-text drop-shadow truncate">متجر سواد أونلاين</h2>
+              <div class="text-[9px] font-bold text-purple-200/80 truncate">${totalCatalog} منتج • اضغط للتجربة</div>
             </div>
-            <div class="px-2.5 py-1 rounded-full bg-black/45 border border-amber-400/45 text-[10.5px] font-black text-amber-300 flex items-center gap-1 shrink-0">
+            <div class="px-2.5 py-1 rounded-full bg-black/45 border border-amber-400/45 text-[10px] font-black text-amber-300 flex items-center gap-1 shrink-0">
               <span>🪙</span><span>${fmtNum(STATE.user.coins)}</span>
             </div>
           </div>
@@ -7984,7 +8039,20 @@ try {
       }
       if (it.cat === "إطارة" || it.cat === "إطار") {
         STATE.user.equippedFrameId = it.id;
-        if (it.vipKey) { STATE.user.vipLabel = it.vipKey; STATE.user.vipDays = it.days || 30; }
+        if (it.vipKey) { STATE.user.vipLabel = it.vipKey;
+        STATE.user.hideAvatarFrame = false;
+        try { localStorage.setItem("sawad_hide_avatar_frame_v1", "0"); localStorage.setItem("sawad_vip_label_v1", it.vipKey); if (document.body) document.body.classList.remove("sw-my-no-frame"); } catch(e) {}
+        if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && STATE.user.id) {
+          window.SAWAD_LIVE.db.ref("users_dir/" + STATE.user.id).update({ vipLabel: it.vipKey, hideAvatarFrame: false }).catch(()=>{});
+        }
+        if (Array.isArray(STATE.rooms)) {
+          STATE.rooms.forEach(r => (r.seats || []).forEach(s => {
+            if (s && String(s.userId) === String(STATE.user.id)) {
+              s.vipLabel = it.vipKey; s.hideAvatarFrame = false;
+              if (window.SAWAD_LIVE && window.SAWAD_LIVE.syncSeat) try { window.SAWAD_LIVE.syncSeat(r.id, s); } catch(e) {}
+            }
+          }));
+        } STATE.user.vipDays = it.days || 30; }
         saveOwnerPersist();
       }
       if (it.cat === "VIP" && it.vipKey) {
@@ -8810,18 +8878,29 @@ try {
             <div class="w-8"></div>
           </div>
 
-          <!-- Current User Level Showcase -->
+          <!-- Current User Level Showcase (uses equipped Frame/Badge if chosen!) -->
           <div class="flex flex-col items-center py-4 space-y-2.5 px-4">
-            <div class="relative w-24 h-24 flex items-center justify-center">
-              <div class="absolute z-10 rounded-full overflow-hidden" style="left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;">
-                ${getMyAvatarEl("w-full h-full object-cover object-center", "w-full h-full text-xl")}
+            ${(() => {
+              const eqFLv = Number(STATE.user.equippedLevelFrameLv) || 0;
+              const eqBLv = Number(STATE.user.equippedLevelBadgeLv) || 0;
+              const showFKit = eqFLv ? getWolfTierKit(eqFLv) : myKit;
+              const showFFilter = eqFLv ? getTierVisualFilter(eqFLv) : myFilter;
+              const showBKit = eqBLv ? getWolfTierKit(eqBLv) : myKit;
+              const showBFilter = eqBLv ? getTierVisualFilter(eqBLv) : myFilter;
+              return `
+              <div class="relative w-24 h-24 flex items-center justify-center">
+                <div class="absolute z-10 rounded-full overflow-hidden" style="left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;">
+                  ${getMyAvatarEl("w-full h-full object-cover object-center", "w-full h-full text-xl")}
+                </div>
+                <img src="${showFKit.frame}" class="pointer-events-none absolute inset-0 w-full h-full object-contain z-20 wolf-frame-alive" style="${showFFilter ? 'filter:'+showFFilter : ''}" />
               </div>
-              <img src="${myKit.frame}" class="pointer-events-none absolute inset-0 w-full h-full object-contain z-20 wolf-frame-alive" style="${myFilter ? 'filter:'+myFilter : ''}" />
-            </div>
-            <div class="flex items-center gap-2">
-              <img src="${myKit.badge}" class="w-8 h-8 object-contain" style="${myFilter ? 'filter:'+myFilter : ''}" />
-              <span class="px-3 py-0.5 rounded-full purple-btn text-xs font-black">Lv.${myLv}</span>
-            </div>
+              <div class="flex items-center gap-2 flex-wrap justify-center">
+                <img src="${showBKit.badge}" class="w-8 h-8 object-contain" style="${showBFilter ? 'filter:'+showBFilter : ''}" />
+                <span class="px-3 py-0.5 rounded-full purple-btn text-xs font-black">Lv.${myLv}</span>
+                ${eqFLv ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/60 text-[9.5px] font-black text-emerald-200">إطار Lv.${eqFLv} مفعّل ✓</span>` : ''}
+                ${eqBLv ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/60 text-[9.5px] font-black text-amber-200">شارة Lv.${eqBLv} مفعّلة ✓</span>` : ''}
+              </div>`;
+            })()}
             <div class="w-3/4 h-2 rounded-full bg-white/15 overflow-hidden">
               <div class="h-full ${isWealth ? 'bg-emerald-400' : 'bg-pink-400'} w-2/3"></div>
             </div>
@@ -26228,7 +26307,7 @@ if (typeof VIP_TIER_META !== "undefined") {
 </style>
 <script>
 setInterval(function () {
-  document.querySelectorAll(".vip-ring-vip9,.vip-ring-vip10").forEach(function (el) {
+  document.querySelectorAll(".vip-ring-vip9:not(.sw-art9)").forEach(function (el) {
     if (el.querySelector(":scope > .vip-fx-layer.sw-vip-label")) return;
     const ten = el.classList.contains("vip-ring-vip10");
     const tag = document.createElement("span");
@@ -26247,16 +26326,33 @@ setInterval(function () {
   if (typeof ASSETS !== "undefined") { ASSETS.vipBadge10 = BADGE; ASSETS.vip10Anim = BADGE; }
   if (typeof VIP15_BADGES !== "undefined") VIP15_BADGES.vipBadge10 = BADGE;
   if (typeof VIP_TIER_META !== "undefined" && VIP_TIER_META.VIP10) VIP_TIER_META.VIP10.crestKey = "vip10Anim";
-  setInterval(function () {
-    document.querySelectorAll(".vip-ring-vip10:not(.sw-art)").forEach(function (el) {
-      el.classList.add("sw-art"); setTimeout(function () { const t = el.querySelector(".sw-vip-label"); if (t) t.style.setProperty("display", "none", "important"); }, 900);
-      const im = document.createElement("img");
-      im.className = "vip-fx-layer";
-      im.src = FRAME;
-      im.style.cssText = "position:absolute!important;inset:auto!important;left:-24%!important;top:-24%!important;width:148%!important;height:148%!important;object-fit:contain!important;max-width:none!important;translate:none!important;transform:none!important;pointer-events:none;z-index:13!important";
-      el.appendChild(im);
-    });
-  }, 2200);
+  function _mountVip10(root) {
+    var list = (root && root.querySelectorAll) ? root.querySelectorAll(".vip-ring-vip10:not(.sw-art)") : [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      el.classList.add("sw-art");
+      el.querySelectorAll(".sw-vip-label").forEach(function (t) { t.remove(); });
+      if (!el.querySelector(":scope > .sw-v10-outer-halo")) {
+        var halo = document.createElement("span");
+        halo.className = "sw-v10-outer-halo";
+        el.insertBefore(halo, el.firstChild);
+      }
+      if (!el.querySelector(":scope > img.sw-v10-frame-img")) {
+        var im = document.createElement("img");
+        im.className = "vip-fx-layer sw-v10-frame-img";
+        im.src = FRAME;
+        im.style.cssText = "position:absolute!important;inset:auto!important;left:-24%!important;top:-25%!important;width:148%!important;height:148%!important;object-fit:contain!important;max-width:none!important;pointer-events:none!important;z-index:13!important;filter:none!important;box-shadow:none!important;";
+        el.appendChild(im);
+      }
+    }
+  }
+  _mountVip10(document);
+  try {
+    var _v10Obs = new MutationObserver(function () { _mountVip10(document); });
+    _v10Obs.observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {
+    setInterval(function () { _mountVip10(document); }, 800);
+  }
 })();
 </script>
 <style>
@@ -26728,6 +26824,7 @@ window.addEventListener("online", function () {
       const field = keyMap[part];
       if (!field) return;
       STATE.user[field] = n;
+      if (part === "frame") { STATE.user.hideAvatarFrame = false; try { localStorage.setItem("sawad_hide_avatar_frame_v1", "0"); if (document.body) document.body.classList.remove("sw-my-no-frame"); } catch(e) {} }
       localStorage.setItem("sawad_" + field + "_v1", String(n));
       if (Array.isArray(STATE.usersDb)) {
         const me = STATE.usersDb.find(x => x && String(x.id) === String(STATE.user.id));
@@ -27005,20 +27102,29 @@ window.sawadUnequipItem = function (kind) {
     const dbPatch = {};
     if (kind === "frame" || kind === "all") {
       u.equippedFrameId = "";
+      u.equippedLevelFrameLv = 0;
+      u.activeFrame = "";
       u.hideAvatarFrame = true;
       localStorage.setItem("sawad_hide_avatar_frame_v1", "1");
+      localStorage.removeItem("sawad_equippedLevelFrameLv_v1");
+      localStorage.removeItem("sawad_equipped_frame_v1");
       if (document.body) document.body.classList.add("sw-my-no-frame");
       dbPatch.equippedFrameId = "";
+      dbPatch.equippedLevelFrameLv = 0;
       dbPatch.hideAvatarFrame = true;
     }
     if (kind === "car" || kind === "all") {
       u.equippedCarId = "";
+      u.activeEntrance = "";
       localStorage.setItem("sawad_equipped_car_v1", "");
       dbPatch.equippedCarId = "";
     }
     if (kind === "top" || kind === "all") {
       u.topHeaderFrameId = "none";
       localStorage.setItem("sawad_top_header_frame_v1", "none");
+      if (typeof window.setSawadTopHeaderFrame === "function") {
+        try { window.setSawadTopHeaderFrame("none"); } catch (e) {}
+      }
       dbPatch.topHeaderFrameId = "none";
     }
     if (kind === "bubble" || kind === "all") {
@@ -27026,9 +27132,31 @@ window.sawadUnequipItem = function (kind) {
       localStorage.setItem("sawad_equipped_bubble_v1", "");
       dbPatch.equippedBubbleId = "";
     }
+    if (kind === "all") {
+      u.equippedLevelBadgeLv = 0;
+      u.equippedLevelBannerLv = 0;
+      localStorage.removeItem("sawad_equippedLevelBadgeLv_v1");
+      localStorage.removeItem("sawad_equippedLevelBannerLv_v1");
+      dbPatch.equippedLevelBadgeLv = 0;
+      dbPatch.equippedLevelBannerLv = 0;
+    }
     if (Array.isArray(STATE.usersDb)) {
       const me = STATE.usersDb.find(x => x && String(x.id) === String(u.id));
       if (me) Object.assign(me, dbPatch);
+    }
+    // Immediately update user's active room seat so the change is instant on the mic!
+    if (Array.isArray(STATE.rooms)) {
+      STATE.rooms.forEach(function (r) {
+        if (!r || !Array.isArray(r.seats)) return;
+        r.seats.forEach(function (s) {
+          if (s && String(s.userId) === String(u.id)) {
+            if (kind === "frame" || kind === "all") { s.hideAvatarFrame = true; s.equippedFrameId = ""; }
+            if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+              try { window.SAWAD_LIVE.syncSeat(r.id, s); } catch (e) {}
+            }
+          }
+        });
+      });
     }
     if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && u.id) {
       window.SAWAD_LIVE.db.ref("users_dir/" + u.id).update(dbPatch).catch(() => {});
@@ -27150,13 +27278,42 @@ window.sawadUnequipItem = function (kind) {
 
       const frames = (STATE.storeItems || []).filter(i => i && (i.cat === "إطارة" || i.cat === "إطار"));
       const cars = (STATE.storeItems || []).filter(i => i && i.cat === "سيارة");
-      const vipOpts = ["VIP0","VIP1","VIP2","VIP3","VIP4","VIP5","VIP6","VIP7","VIP8","VIP9","VIP10"];
+      const vipOpts = ["VIP0","VIP1","VIP2","VIP3","VIP4","VIP5","VIP6","VIP7","VIP8","VIP9","VIP10","SVIP1","SVIP2"];
       const curVip = String(u.vipLabel || "VIP0").toUpperCase().replace(/\s+/g, "");
       const curCoins = Number(u.coins || 0);
       const curEmail = String(u.email || "");
       const curPin = String(u.idPin || u.password || "");
       const curFrame = String(u.equippedFrameId || "");
       const curCar = String(u.equippedCarId || "");
+      const _asuGetThumb = (it) => {
+        if (!it) return "";
+        if (it.img && typeof it.img === "string") return it.img;
+        if (it.imgKey && typeof ASSETS !== "undefined" && ASSETS[it.imgKey]) return ASSETS[it.imgKey];
+        if (typeof getEntranceThumbSrc === "function" && it.cat === "سيارة") {
+          try { return getEntranceThumbSrc(it) || ""; } catch(e) {}
+        }
+        return "";
+      };
+      const _asuGetVipImg = (v) => {
+        if (v === "VIP0") return "";
+        try { return (typeof getVipBadgeImg === "function") ? (getVipBadgeImg(v) || "") : ""; } catch(e) { return ""; }
+      };
+      const _asuSelectVisual = (inputId, val, groupCls, btnEl) => {
+        const inp = document.getElementById(inputId);
+        if (inp) inp.value = val;
+        document.querySelectorAll("." + groupCls).forEach(el => {
+          el.style.borderColor = "rgba(255,255,255,0.14)";
+          el.style.background = "rgba(18,6,36,0.9)";
+          el.style.boxShadow = "none";
+        });
+        if (btnEl) {
+          btnEl.style.borderColor = "#fde047";
+          btnEl.style.background = "rgba(251,191,36,0.18)";
+          btnEl.style.boxShadow = "0 0 12px rgba(251,191,36,0.45)";
+        }
+      };
+      window.__asuPickVisual = _asuSelectVisual;
+
       const av = u.avatar || "";
       const init = String(u.name || "م").trim().charAt(0) || "م";
 
@@ -27216,34 +27373,75 @@ window.sawadUnequipItem = function (kind) {
               </div>
             </div>
 
-            <!-- VIP Level & Days -->
-            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;">
-              <label style="display:block;font-size:11px;font-weight:900;color:#fbbf24;margin-bottom:5px;">👑 تنزيل VIP</label>
-              <div style="display:flex;gap:6px;">
-                <select id="asu-vip" style="flex:1;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:800;outline:none;">
-                  ${vipOpts.map(v => `<option value="${v}" ${curVip === v ? "selected" : ""}>${v}</option>`).join("")}
-                </select>
-                <input id="asu-vip-days" type="number" min="1" value="${Number(u.vipDays || 30)}" style="width:76px;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px;color:#fff;font-size:12px;font-weight:800;text-align:center;outline:none;" title="عدد الأيام" />
+            <!-- Visual VIP / SVIP Picker -->
+            <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(251,191,36,0.28);border-radius:14px;padding:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <label style="font-size:11.5px;font-weight:900;color:#fbbf24;">👑 تنزيل VIP / SVIP (بالصور)</label>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span style="font-size:9.5px;color:#fde68a;font-weight:800;">أيام:</span>
+                  <input id="asu-vip-days" type="number" min="1" value="${Number(u.vipDays || 30)}" style="width:54px;background:#120624;border:1px solid rgba(251,191,36,0.45);border-radius:8px;padding:4px;color:#fff;font-size:11px;font-weight:900;text-align:center;outline:none;" />
+                </div>
+              </div>
+              <input id="asu-vip" type="hidden" value="${esc(curVip)}" />
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow-y:auto;padding:2px;">
+                ${vipOpts.map(v => {
+                  const _vimg = _asuGetVipImg(v);
+                  const _sel = curVip === v;
+                  return `<button type="button" class="asu-vip-card" onclick="window.__asuPickVisual('asu-vip','${v}','asu-vip-card',this)" style="border-radius:12px;padding:6px 4px;border:1.5px solid ${_sel ? '#fde047' : 'rgba(255,255,255,0.14)'};background:${_sel ? 'rgba(251,191,36,0.18)' : 'rgba(18,6,36,0.9)'};box-shadow:${_sel ? '0 0 12px rgba(251,191,36,0.45)' : 'none'};display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;">
+                    <div style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;">
+                      ${_vimg ? `<img src="${_vimg}" loading="lazy" decoding="async" style="width:42px;height:42px;object-fit:contain;" />` : `<span style="font-size:18px;opacity:0.65;">🚫</span>`}
+                    </div>
+                    <span style="font-size:9px;font-weight:900;color:#fef3c7;">${v}</span>
+                  </button>`;
+                }).join("")}
               </div>
             </div>
 
-            <!-- Frame & Entrance -->
-            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;display:grid;grid-template-columns:1fr;gap:8px;">
-              <div>
-                <label style="display:block;font-size:11px;font-weight:900;color:#d8b4fe;margin-bottom:4px;">🖼️ تنزيل إطار</label>
-                <select id="asu-frame" style="width:100%;background:#120624;border:1px solid rgba(192,132,252,0.45);border-radius:10px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;">
-                  <option value="__keep__">— الإبقاء على الحالي —</option>
-                  <option value="">بدون إطار (إزالة الإطار)</option>
-                  ${frames.map(f => `<option value="${esc(f.id)}" ${curFrame === f.id ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("")}
-                </select>
+            <!-- Visual Frame Picker -->
+            <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(192,132,252,0.3);border-radius:14px;padding:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                <label style="font-size:11.5px;font-weight:900;color:#d8b4fe;">🖼️ تنزيل إطار (بالصور)</label>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="asu-frame-card" onclick="window.__asuPickVisual('asu-frame','__keep__','asu-frame-card',this)" style="padding:3px 7px;border-radius:8px;border:1px solid #fde047;background:rgba(251,191,36,0.18);color:#fde68a;font-size:9px;font-weight:900;cursor:pointer;">الحالي</button>
+                  <button type="button" class="asu-frame-card" onclick="window.__asuPickVisual('asu-frame','','asu-frame-card',this)" style="padding:3px 7px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(18,6,36,0.9);color:#fca5a5;font-size:9px;font-weight:900;cursor:pointer;">🚫 بدون إطار</button>
+                </div>
               </div>
-              <div>
-                <label style="display:block;font-size:11px;font-weight:900;color:#c4b5fd;margin-bottom:4px;">🚗 تنزيل دخولية</label>
-                <select id="asu-car" style="width:100%;background:#120624;border:1px solid rgba(167,139,250,0.45);border-radius:10px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;">
-                  <option value="__keep__">— الإبقاء على الحالية —</option>
-                  <option value="">بدون دخولية (إزالة الدخولية)</option>
-                  ${cars.map(c => `<option value="${esc(c.id)}" ${curCar === c.id ? "selected" : ""}>${esc(c.name || c.id)}</option>`).join("")}
-                </select>
+              <input id="asu-frame" type="hidden" value="__keep__" />
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:200px;overflow-y:auto;padding:2px;">
+                ${frames.map(f => {
+                  const _fimg = _asuGetThumb(f);
+                  return `<button type="button" class="asu-frame-card" onclick="window.__asuPickVisual('asu-frame','${esc(f.id)}','asu-frame-card',this)" style="border-radius:12px;padding:5px 3px;border:1.5px solid rgba(255,255,255,0.14);background:rgba(18,6,36,0.9);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;">
+                    <div style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(0,0,0,0.28);overflow:hidden;">
+                      ${_fimg ? `<img src="${_fimg}" loading="lazy" decoding="async" style="width:44px;height:44px;object-fit:contain;" />` : `<span style="font-size:18px;">${esc(f.icon || "🖼️")}</span>`}
+                    </div>
+                    <span style="font-size:8px;font-weight:800;color:#e9d5ff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name || f.id)}</span>
+                  </button>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <!-- Visual Entrance Picker -->
+            <div style="background:rgba(0,0,0,0.34);border:1px solid rgba(167,139,250,0.3);border-radius:14px;padding:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                <label style="font-size:11.5px;font-weight:900;color:#c4b5fd;">🎬 تنزيل دخولية (بالصور)</label>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="asu-car-card" onclick="window.__asuPickVisual('asu-car','__keep__','asu-car-card',this)" style="padding:3px 7px;border-radius:8px;border:1px solid #fde047;background:rgba(251,191,36,0.18);color:#fde68a;font-size:9px;font-weight:900;cursor:pointer;">الحالية</button>
+                  <button type="button" class="asu-car-card" onclick="window.__asuPickVisual('asu-car','','asu-car-card',this)" style="padding:3px 7px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(18,6,36,0.9);color:#fca5a5;font-size:9px;font-weight:900;cursor:pointer;">🚫 بدون دخولية</button>
+                </div>
+              </div>
+              <input id="asu-car" type="hidden" value="__keep__" />
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:220px;overflow-y:auto;padding:2px;">
+                ${cars.map(c => {
+                  const _cimg = _asuGetThumb(c);
+                  const _isVid = !!(c.isVideo && c.videoKey && typeof ASSETS !== "undefined" && ASSETS[c.videoKey]);
+                  return `<div class="asu-car-card" onclick="window.__asuPickVisual('asu-car','${esc(c.id)}','asu-car-card',this)" style="position:relative;border-radius:12px;padding:5px;border:1.5px solid rgba(255,255,255,0.14);background:rgba(18,6,36,0.9);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;">
+                    ${_isVid ? `<button type="button" onclick="event.stopPropagation(); if(typeof previewEntranceItem==='function') previewEntranceItem('${esc(c.id)}');" style="position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:9999px;background:#fbbf24;color:#0f0522;font-size:9px;font-weight:900;border:none;display:flex;align-items:center;justify-content:center;z-index:2;">▶</button>` : ''}
+                    <div style="width:100%;height:68px;border-radius:9px;overflow:hidden;background:#090315;display:flex;align-items:center;justify-content:center;">
+                      ${_cimg ? `<img src="${_cimg}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" />` : `<span style="font-size:22px;">${esc(c.icon || "🎬")}</span>`}
+                    </div>
+                    <span style="font-size:8.5px;font-weight:800;color:#f3e8ff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name || c.id)}</span>
+                  </div>`;
+                }).join("")}
               </div>
             </div>
           </div>
@@ -27353,36 +27551,164 @@ window.sawadUnequipItem = function (kind) {
 <style>
   @keyframes swV10Bob {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-2px); }
+    50% { transform: translateY(-1.5px); }
+  }
+  /* Permanently suppress old VIP 10 fallback ring & pill so nothing EVER swaps or flickers */
+  .vip-ring-vip10::before,
+  .vip-ring-vip10::after,
+  .vip-ring-vip10 > .sw-vip-label {
+    display: none !important;
+    content: none !important;
+    opacity: 0 !important;
+    animation: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  /* Zero glow, zero fog, zero tint on the person's photo and container */
+  .vip-ring-vip10,
+  .vip-ring-vip9,
+  .vip-ring-vip10 > div,
+  .vip-ring-vip9 > div,
+  .vip-ring-vip10 > div > img,
+  .vip-ring-vip9 > div > img {
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  .vip-ring-vip10 > div {
+    position: relative !important;
+    z-index: 5 !important;
+    background: #0d051a !important;
+  }
+  .vip-ring-vip10 > div > img {
+    position: relative !important;
+    z-index: 6 !important;
+    opacity: 1 !important;
   }
   .vip-ring-vip10 > .vip-fx-layer {
-    animation: swV10Bob 2s ease-in-out infinite !important;
+    animation: swV10Bob 2.2s ease-in-out infinite !important;
     filter: none !important;
     box-shadow: none !important;
     will-change: transform;
   }
-  .vip-ring-vip10,
-  .vip-ring-vip9 {
-    box-shadow: none !important;
+  /* Delicate outer-only halo sitting BEHIND the avatar, strictly millimeters outside the frame edge */
+  .sw-v10-outer-halo {
+    position: absolute !important;
+    left: -29% !important;
+    top: -30% !important;
+    width: 158% !important;
+    height: 158% !important;
+    border-radius: 9999px !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    background: radial-gradient(circle at 50% 50%,
+      transparent 0%,
+      transparent 56%,
+      rgba(168, 85, 247, 0.24) 63%,
+      rgba(56, 189, 248, 0.20) 68%,
+      transparent 75%) !important;
     filter: none !important;
   }
-  .vip-ring-vip10::before,
-  .vip-ring-vip10::after,
-  .vip-ring-vip9::before,
-  .vip-ring-vip9::after {
-    box-shadow: none !important;
-    filter: none !important;
-  }
-  .vip-ring-vip10 > div,
-  .vip-ring-vip9 > div {
-    box-shadow: none !important;
-    filter: none !important;
-  }
-  .vip-ring-vip10 > div > img,
-  .vip-ring-vip9 > div > img {
-    filter: none !important;
+  .sw-no-frame-ring > .sw-v10-outer-halo,
+  .sw-no-frame-ring > .sw-v10-frame-img {
+    display: none !important;
   }
 </style>
 
+<script>
+try {
+  var _sv = localStorage.getItem("sawad_vip_label_v1");
+  if (_sv && typeof STATE !== "undefined" && STATE.user) {
+    STATE.user.vipLabel = _sv;
+  }
+} catch (e) {}
+</script>
+
+<style>
+  /* Royal Profile ("أنا") Polish: zero top gap, sleek glowing background & shiny gem icons */
+  .sw-me-hero-fix,
+  div[class*="rounded-3xl"]:has(> .prof-twinkle) {
+    margin-top: 0 !important;
+    padding-top: 10px !important;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.38) 0%, rgba(88, 28, 135, 0.25) 38%, transparent 72%),
+      radial-gradient(circle at 82% 18%, rgba(251, 191, 36, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+      linear-gradient(180deg, #1b0838 0%, #14062b 58%, #0e041f 100%) !important;
+    border-color: rgba(251, 191, 36, 0.28) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  }
+  /* Glossy shiny icons in Profile menu grids */
+  button.group > div.w-11.h-11.rounded-2xl {
+    position: relative !important;
+    overflow: hidden !important;
+    border-width: 1.5px !important;
+    border-color: rgba(253, 224, 71, 0.38) !important;
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.45),
+      inset 0 1px 2px rgba(255, 255, 255, 0.38),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.35),
+      0 0 12px rgba(168, 85, 247, 0.22) !important;
+    transition: transform 0.15s ease, box-shadow 0.2s ease !important;
+  }
+  button.group > div.w-11.h-11.rounded-2xl::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 46% !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
+    border-radius: 14px 14px 50% 50% !important;
+    pointer-events: none !important;
+  }
+  button.group:active > div.w-11.h-11.rounded-2xl {
+    transform: scale(0.92) !important;
+    box-shadow: 0 2px 10px rgba(251, 191, 36, 0.55) !important;
+  }
+  button.group > div.w-11.h-11.rounded-2xl svg {
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.38)) !important;
+  }
+</style>
+
+<style>
+  html, body {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+    touch-action: pan-y !important;
+    -webkit-text-size-adjust: 100% !important;
+  }
+  body > *, #app, #root, main, .overflow-y-auto {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+  }
+  /* Keep horizontal tab carousels working while locking everything else vertically */
+  #store-tabs-scroll, .overflow-x-auto {
+    overflow-x: auto !important;
+    touch-action: pan-x pan-y !important;
+  }
+  /* Prevent oversized decorative banners/images from widening the page horizontally */
+  img, video, svg {
+    max-width: 100%;
+  }
+</style>
+<script>
+(function () {
+  // Disable pinch-zoom & accidental horizontal overscroll drift like a native app
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener("gesturechange", function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches.length > 1) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+  // Ensure document never drifts horizontally
+  window.addEventListener("scroll", function () {
+    if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>
