@@ -20730,11 +20730,30 @@ window.SAWAD_FIREBASE_CONFIG = {
                 const suid = String(st.userId);
                 if (suid === uid) return;
                 const pRec = _presHb[suid];
-                const lastHbTs = pRec ? Number(pRec.ts || pRec.lastSeen || 0) : Number(st.ts || 0);
-                const discHbTs = (pRec && pRec.isOnline === false) ? Number(pRec.disconnectedAt || lastHbTs) : Number(st.disconnectedAt || 0);
-                if ((discHbTs > 0 && (_nowHb - discHbTs) > 25000) || (!pRec && lastHbTs > 0 && (_nowHb - lastHbTs) > 45000) || (pRec && pRec.isOnline !== false && lastHbTs > 0 && (_nowHb - lastHbTs) > 45000)) {
+                const _clkMap = (window.__sawadPeerClock = window.__sawadPeerClock || {});
+                const _rTs = pRec ? Number(pRec.ts || pRec.lastSeen || 0) : Number(st.ts || 0);
+                const _isOff = !!(pRec && pRec.isOnline === false);
+                let _rec = _clkMap[suid];
+                if (!_rec) {
+                  _rec = _clkMap[suid] = { remoteTs: _rTs, localSeenAt: _nowHb, localOfflineSince: _isOff ? _nowHb : 0 };
+                } else {
+                  if (_rTs > 0 && _rTs !== _rec.remoteTs) {
+                    _rec.remoteTs = _rTs;
+                    _rec.localSeenAt = _nowHb;
+                  }
+                  if (_isOff) {
+                    if (!_rec.localOfflineSince) _rec.localOfflineSince = _nowHb;
+                  } else {
+                    _rec.localOfflineSince = 0;
+                    if (pRec && pRec.isOnline === true) _rec.localSeenAt = _nowHb;
+                  }
+                }
+                const _offForMs = _rec.localOfflineSince ? (_nowHb - _rec.localOfflineSince) : 0;
+                const _staleForMs = _nowHb - _rec.localSeenAt;
+                if (_offForMs > 40000 || _staleForMs > 95000) {
                   LIVE.db.ref(`rooms/${roomId}/seats/${st.num}`).update({ occupied: false, userId: "", name: "", avatar: "", muted: false, emoji: "", disconnectedAt: null, ts: _nowHb });
                   try { LIVE.db.ref(`rooms/${roomId}/presence/${suid}`).remove(); } catch (e) {}
+                  delete _clkMap[suid];
                 }
               });
             }
@@ -20780,12 +20799,28 @@ window.SAWAD_FIREBASE_CONFIG = {
           const dbChk = (typeof STATE !== "undefined" && Array.isArray(STATE.usersDb)) ? STATE.usersDb.find(u => String(u.id) === String(p.id || pid)) : null;
           if (dbChk && (dbChk.banned || dbChk.isBanned)) return;
           const lastTs = Number(p.ts || p.lastSeen || 0);
-          const discTs = Number(p.disconnectedAt || 0);
-          const effectiveOfflineMs = (p.isOnline === false && discTs > 0) ? (now - discTs) : (lastTs > 0 ? (now - lastTs) : 0);
-          // Real online check: truly disconnected (isOnline:false) drops mic after 25s; stale heartbeat drops after 45s!
-          const _offLimitMs = (p.isOnline === false && discTs > 0) ? 25000 : 45000;
-          if (effectiveOfflineMs > _offLimitMs) {
-            if (pid !== uid && LIVE.db) {
+          const _clkMap = (window.__sawadPeerClock = window.__sawadPeerClock || {});
+          const _isOffP = (p.isOnline === false);
+          let _recP = _clkMap[pid];
+          if (!_recP) {
+            _recP = _clkMap[pid] = { remoteTs: lastTs, localSeenAt: now, localOfflineSince: _isOffP ? now : 0 };
+          } else {
+            if (lastTs > 0 && lastTs !== _recP.remoteTs) {
+              _recP.remoteTs = lastTs;
+              _recP.localSeenAt = now;
+            }
+            if (_isOffP) {
+              if (!_recP.localOfflineSince) _recP.localOfflineSince = now;
+            } else {
+              _recP.localOfflineSince = 0;
+              _recP.localSeenAt = now;
+            }
+          }
+          const _offForMsP = _recP.localOfflineSince ? (now - _recP.localOfflineSince) : 0;
+          const _staleForMsP = now - _recP.localSeenAt;
+          // Clock-skew-proof: NEVER kick using raw remote Date.now()! Only kick after real local observation.
+          if (pid !== uid && (_offForMsP > 40000 || _staleForMsP > 95000)) {
+            if (LIVE.db) {
               try { LIVE.db.ref(`rooms/${roomId}/presence/${pid}`).remove(); } catch (e) {}
               try {
                 const _rmExp = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
@@ -20798,6 +20833,7 @@ window.SAWAD_FIREBASE_CONFIG = {
                 }
               } catch (e) {}
             }
+            delete _clkMap[pid];
             return;
           }
           active[pid] = p;
