@@ -234,8 +234,8 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      overflow: hidden;
-      animation: swRibbonSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      overflow: visible;
+      animation: none;
     }
     .sw-entry-ribbon::before {
       content: "";
@@ -253,7 +253,7 @@
       inset: 0;
       width: 45%;
       background: linear-gradient(90deg, transparent, rgba(255, 245, 200, 0.18), transparent);
-      animation: swRibbonSheen 3.8s ease-in-out infinite;
+      animation: none; opacity: 0;
       pointer-events: none;
     }
     .sw-entry-ribbon-vip {
@@ -276,9 +276,7 @@
       color: #fef3c7;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 150px;
+      flex-shrink: 0;
     }
     .sw-entry-ribbon-vip-chip {
       padding: 1px 6px;
@@ -1295,6 +1293,39 @@ try {
 </script>
 </head>
 <body class="flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden" style="padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);">
+
+<div id="sawad-boot-splash" style="position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at 50% 42%,#240c46 0%,#0d041d 72%,#060210 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.35s ease,visibility 0.35s ease;direction:rtl;">
+  <div style="position:relative;width:72px;height:72px;display:flex;align-items:center;justify-content:center;">
+    <div style="position:absolute;inset:0;border-radius:9999px;border:3px solid rgba(251,191,36,0.2);border-top-color:#fde047;border-right-color:#a855f7;animation:swBootSpin 0.85s linear infinite;"></div>
+    <span style="font-size:28px;filter:drop-shadow(0 0 12px rgba(251,191,36,0.75));">👑</span>
+  </div>
+  <div style="font-family:sans-serif;font-size:17px;font-weight:900;color:#fef08a;letter-spacing:0.3px;">سواد أونلاين</div>
+  <div id="sawad-boot-splash-txt" style="font-family:sans-serif;font-size:11.5px;font-weight:700;color:#d8b4fe;">جارٍ تجهيز الغرف والصور...</div>
+  <style>@keyframes swBootSpin{to{transform:rotate(360deg)}}</style>
+</div>
+<script>
+(function () {
+  let closed = false;
+  function closeSplash() {
+    if (closed) return;
+    closed = true;
+    const el = document.getElementById("sawad-boot-splash");
+    if (!el) return;
+    el.style.opacity = "0";
+    el.style.visibility = "hidden";
+    setTimeout(function () { if (el && el.parentNode) el.remove(); }, 380);
+  }
+  window.addEventListener("load", function () {
+    setTimeout(closeSplash, 260);
+  }, { once: true });
+  document.addEventListener("DOMContentLoaded", function () {
+    // Safety cap so nobody ever gets stuck on the loader even on slow 3G/4G
+    setTimeout(closeSplash, 1700);
+  }, { once: true });
+  setTimeout(closeSplash, 2400);
+})();
+</script>
+
   <!-- Instant Zero-Dependency Royal Splash / Loading Screen -->
   <style>
     @keyframes swAuraShift {
@@ -7806,6 +7837,19 @@ try {
           </button>
         </div>
 
+                ${STATE.storeMyOnly ? `
+        <div class="mx-3 mt-2 p-2.5 rounded-2xl border border-amber-400/40 bg-[#1a0936]/90 space-y-2" dir="rtl">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-black text-amber-200">✨ إدارة زينتي (إزالة أي عنصر)</span>
+            <button onclick="window.sawadUnequipItem('all')" class="px-2.5 py-0.5 rounded-lg bg-rose-600/80 text-white text-[9.5px] font-black">إزالة الكل</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="window.sawadUnequipItem('frame')" class="py-1.5 rounded-xl bg-white/10 border border-white/15 text-[9.5px] font-black text-purple-100">شيل الإطار</button>
+            <button onclick="window.sawadUnequipItem('car')" class="py-1.5 rounded-xl bg-white/10 border border-white/15 text-[9.5px] font-black text-purple-100">شيل الدخولية</button>
+            <button onclick="window.sawadUnequipItem('top')" class="py-1.5 rounded-xl bg-white/10 border border-white/15 text-[9.5px] font-black text-purple-100">شيل العلوي</button>
+            <button onclick="window.sawadUnequipItem('bubble')" class="py-1.5 rounded-xl bg-white/10 border border-white/15 text-[9.5px] font-black text-purple-100">شيل الفقاعة</button>
+          </div>
+        </div>` : ""}
         ${STATE.storeTab === "إطارة" ? `
         <div class="mx-3 mt-2.5 px-3 py-2 rounded-2xl border border-amber-400/35 bg-black/35 flex items-center justify-between gap-2" dir="rtl">
           <div class="text-[11px] font-black text-amber-100">${window.sawadIsNoFrame && window.sawadIsNoFrame() ? 'وضع بدون إطار مفعّل (صورة أكبر) ✓' : 'تريد تقعد من غير إطار؟'}</div>
@@ -16817,7 +16861,7 @@ ${inviteUrl}`);
                   <div class="text-[10px] font-bold text-purple-300">قائمة المستخدمين (${matches.length}) — اضغط لاختيار العميل:</div>
                   <div class="flex flex-wrap gap-1.5">
                     ${matches.length ? matches.map(u => `
-                      <button onclick="STATE.adminSearchUid='${u.id}'; render()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-black transition ${target && target.id === u.id ? 'bg-amber-400 text-slate-950 border-white shadow' : 'bg-white/5 text-purple-100 border-purple-400/35 hover:bg-white/15'}">
+                      <button onclick="STATE.adminSearchUid='${u.id}'; if(window.openAdminSingleUserModal) window.openAdminSingleUserModal('${u.id}'); else render();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-black transition ${target && target.id === u.id ? 'bg-amber-400 text-slate-950 border-white shadow' : 'bg-white/5 text-purple-100 border-purple-400/35 hover:bg-white/15'}">
                         <span>ID:${u.id}</span>
                         <span>•</span>
                         <span>${u.name}</span>
@@ -22496,12 +22540,37 @@ window.SAWAD_FIREBASE_CONFIG = {
           hasFailedPeer = true;
         }
       });
-      if (hasFailedPeer && otherIds.length > 0) {
-        // Auto-reconnect dropped/missing peers immediately without waiting for user click
+      // Ensure live mic track is attached to every active peer sender (fixes silent mic after ~1 min or YouTube focus grab!)
+      const _liveMicTrack = (isMeOnActiveSeat() && !isMeSeatMuted() && localStream && localStream.getAudioTracks)
+        ? (localStream.getAudioTracks().find(t => t.readyState === "live") || null)
+        : null;
+      if (_liveMicTrack) {
         otherIds.forEach(oid => {
           const pc = peers[oid];
-          if (!pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed") {
-            if (pc) closePeer(oid);
+          if (!pc || !pc.getSenders) return;
+          try {
+            const aSender = pc.getSenders().find(s => s && s.track && s.track.kind === "audio") || pc.getSenders().find(s => !s.track);
+            if (aSender && aSender.track !== _liveMicTrack) {
+              aSender.replaceTrack(_liveMicTrack).catch(() => {});
+            }
+          } catch (e) {}
+        });
+      }
+
+      if (hasFailedPeer && otherIds.length > 0) {
+        const _now = Date.now();
+        otherIds.forEach(oid => {
+          const pc = peers[oid];
+          const isHardFail = !pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed";
+          const isDisc = pc && (pc.iceConnectionState === "disconnected" || pc.connectionState === "disconnected");
+          if (isDisc && !pc.__sawadDiscTs) pc.__sawadDiscTs = _now;
+          if (pc && !isDisc) pc.__sawadDiscTs = 0;
+          const isStaleDisc = isDisc && (_now - pc.__sawadDiscTs > 2500);
+          if (isHardFail || isStaleDisc) {
+            if (pc) {
+              try { if (typeof pc.restartIce === "function" && isStaleDisc) pc.restartIce(); } catch (e) {}
+              closePeer(oid);
+            }
             getOrCreatePeer(vRid, oid, String(uid) < String(oid));
           }
         });
@@ -25816,8 +25885,18 @@ img.sw-frame{-webkit-mask-image:radial-gradient(circle closest-side,transparent 
 <script>
 /* VIP 9 و 10 */
 if (typeof VIP_TIER_META !== "undefined") {
-  VIP_TIER_META.VIP9 = Object.assign({}, VIP_TIER_META.VIP8, { name: "سلطان المجرة", price: 40000000, accent: "#a5b4fc", border: "border-indigo-300" });
-  VIP_TIER_META.VIP10 = Object.assign({}, VIP_TIER_META.VIP8, { name: "أسطورة سواد", price: 60000000, accent: "#f59e0b", border: "border-amber-300" });
+  VIP_TIER_META.VIP9 = Object.assign({}, VIP_TIER_META.VIP8, {
+    name: "سلطان المجرة", price: 40000000, accent: "#a5b4fc", border: "border-indigo-300",
+    label: "VIP 9", shortLabel: "VIP9", title: "سلطان المجرة",
+    frameLabel: "إطار VIP 9", badgeLabel: "إشارة VIP 9",
+    entryName: "دخلة سلطان المجرة", entranceName: "دخلة سلطان المجرة"
+  });
+  VIP_TIER_META.VIP10 = Object.assign({}, VIP_TIER_META.VIP8, {
+    name: "أسطورة سواد", price: 60000000, accent: "#f59e0b", border: "border-amber-300",
+    label: "VIP 10", shortLabel: "VIP10", title: "أسطورة سواد",
+    frameLabel: "إطار VIP 10", badgeLabel: "إشارة VIP 10",
+    entryName: "دخولية تنين البرق والنار", entranceName: "دخولية تنين البرق والنار"
+  });
 }
 /* الإطارات مفرغة، والهدايا تظهر بصوتها لكل الروم */
 (function () {
@@ -26743,6 +26822,391 @@ window.addEventListener("online", function () {
     if (typeof STATE !== "undefined" && STATE.user) STATE.user.hideAvatarFrame = _nf;
     if (_nf && document.body) document.body.classList.add("sw-my-no-frame");
   } catch (e) {}
+})();
+</script>
+
+
+<script>
+/* تصحيح نصوص معاينة VIP 9 و VIP 10 داخل المتجر */
+(function () {
+  function fixVipPreviewLabels() {
+    try {
+      if (typeof STATE === "undefined" || STATE.view !== "store" && !document.querySelector(".store-vip-preview")) {
+        // still scan if text exists
+      }
+      const txt = document.body ? document.body.innerText : "";
+      if (!txt || (!txt.includes("VIP10") && !txt.includes("VIP9"))) return;
+      const is10 = txt.includes("أسطورة سواد") || txt.includes("60,000,000");
+      const is9 = !is10 && (txt.includes("سلطان المجرة") || txt.includes("40,000,000"));
+      if (!is10 && !is9) return;
+      const targetNum = is10 ? "10" : "9";
+      const targetEntry = is10 ? "دخولية تنين البرق والنار" : "دخلة سلطان المجرة";
+      document.querySelectorAll("button, span, div").forEach(function (el) {
+        if (el.children.length > 0) return;
+        const t = (el.textContent || "").trim();
+        if (t === "إطار 8 VIP" || t === "إطار VIP 8") el.textContent = "إطار VIP " + targetNum;
+        else if (t === "إشارة 8 VIP" || t === "إشارة VIP 8") el.textContent = "إشارة VIP " + targetNum;
+        else if (t === "VIP 8" && el.closest(".rounded-full")) el.textContent = "VIP " + targetNum;
+        else if (t === "VIP8" && el.closest(".rounded-full")) el.textContent = "VIP" + targetNum;
+        else if (t.includes("دخلة الشمس الأسطورية")) el.textContent = t.replace("دخلة الشمس الأسطورية", targetEntry);
+      });
+    } catch (e) {}
+  }
+  setInterval(fixVipPreviewLabels, 1500);
+})();
+</script>
+
+
+<script>
+/* إدارة زينتي (للمالك وأي عميل): إزالة الإطار / الدخولية / الإطار العلوي / الفقاعة / الكل */
+window.sawadUnequipItem = function (kind) {
+  try {
+    if (typeof STATE === "undefined" || !STATE.user) return;
+    const u = STATE.user;
+    const dbPatch = {};
+    if (kind === "frame" || kind === "all") {
+      u.equippedFrameId = "";
+      u.hideAvatarFrame = true;
+      localStorage.setItem("sawad_hide_avatar_frame_v1", "1");
+      if (document.body) document.body.classList.add("sw-my-no-frame");
+      dbPatch.equippedFrameId = "";
+      dbPatch.hideAvatarFrame = true;
+    }
+    if (kind === "car" || kind === "all") {
+      u.equippedCarId = "";
+      localStorage.setItem("sawad_equipped_car_v1", "");
+      dbPatch.equippedCarId = "";
+    }
+    if (kind === "top" || kind === "all") {
+      u.topHeaderFrameId = "none";
+      localStorage.setItem("sawad_top_header_frame_v1", "none");
+      dbPatch.topHeaderFrameId = "none";
+    }
+    if (kind === "bubble" || kind === "all") {
+      u.equippedBubbleId = "";
+      localStorage.setItem("sawad_equipped_bubble_v1", "");
+      dbPatch.equippedBubbleId = "";
+    }
+    if (Array.isArray(STATE.usersDb)) {
+      const me = STATE.usersDb.find(x => x && String(x.id) === String(u.id));
+      if (me) Object.assign(me, dbPatch);
+    }
+    if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && u.id) {
+      window.SAWAD_LIVE.db.ref("users_dir/" + u.id).update(dbPatch).catch(() => {});
+    }
+    if (typeof showToast === "function") {
+      const names = { frame: "الإطار", car: "الدخولية", top: "الإطار العلوي", bubble: "الفقاعة", all: "كل الزينة" };
+      showToast("تم إزالة " + (names[kind] || "العنصر") + " ✓", "success");
+    }
+    if (typeof render === "function") render();
+  } catch (e) {}
+};
+</script>
+
+
+<script>
+/* منع علبة اليوتيوب/الأفلام من فصل صوت المايك أو السماعة */
+(function () {
+  setInterval(function () {
+    const yt = document.getElementById("sawad-yt");
+    if (!yt) return;
+    try {
+      if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.unlockAllAudio === "function") {
+        window.SAWAD_LIVE.unlockAllAudio();
+      }
+      document.querySelectorAll("audio").forEach(function (a) {
+        if (a.srcObject && !a.muted && a.paused) {
+          a.volume = 1;
+          a.play().catch(function () {});
+        }
+      });
+    } catch (e) {}
+  }, 1200);
+})();
+</script>
+
+
+<style>
+  /* === Exact Mic Seat Avatar Sizing & Layer Order ===
+     1. Avatar photo fills 100% of the mic circle edge-to-edge (even with no frame!)
+     2. VIP / Store frame overlays cleanly ON TOP with pointer-events: none */
+  .vip-ring {
+    position: relative !important;
+    overflow: visible !important;
+  }
+  .vip-ring > div:first-child,
+  .vip-ring > div.rounded-full {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    inset: 0 !important;
+    z-index: 2 !important;
+    border-radius: 9999px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .vip-ring > div:first-child > img,
+  .vip-ring > div.rounded-full > img {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 20% !important;
+    border-radius: 9999px !important;
+    display: block !important;
+  }
+  .vip-ring > .vip-fx-layer,
+  .vip-ring::after {
+    z-index: 12 !important;
+    pointer-events: none !important;
+  }
+  /* Make frameless mic/profile avatar cleanly fill 100% edge-to-edge (NO shrinking!) */
+  .sw-no-frame-ring {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 9999px !important;
+    transform: none !important;
+    padding: 0 !important;
+  }
+  .sw-no-frame-ring > div {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 9999px !important;
+    overflow: hidden !important;
+  }
+  .sw-no-frame-ring > div > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 20% !important;
+    transform: scale(1.06) !important;
+  }
+</style>
+
+
+<script>
+/* نافذة التحكم في مستخدم واحد فقط (تعديل ID + جيميل + رقم سري + رصيد + VIP + إطار + دخولية + تأكيد) */
+(function () {
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  window.closeAdminSingleUserModal = function () {
+    const old = document.getElementById("sawad-admin-single-user-modal");
+    if (old) old.remove();
+  };
+
+  window.openAdminSingleUserModal = function (uid) {
+    try {
+      const targetId = String(uid || "").trim();
+      if (!targetId) return;
+      const u = (STATE.usersDb || []).find(x => x && String(x.id) === targetId);
+      if (!u) {
+        if (typeof showToast === "function") showToast("المستخدم غير موجود", "error");
+        return;
+      }
+      window.closeAdminSingleUserModal();
+
+      const frames = (STATE.storeItems || []).filter(i => i && (i.cat === "إطارة" || i.cat === "إطار"));
+      const cars = (STATE.storeItems || []).filter(i => i && i.cat === "سيارة");
+      const vipOpts = ["VIP0","VIP1","VIP2","VIP3","VIP4","VIP5","VIP6","VIP7","VIP8","VIP9","VIP10"];
+      const curVip = String(u.vipLabel || "VIP0").toUpperCase().replace(/\s+/g, "");
+      const curCoins = Number(u.coins || 0);
+      const curEmail = String(u.email || "");
+      const curPin = String(u.idPin || u.password || "");
+      const curFrame = String(u.equippedFrameId || "");
+      const curCar = String(u.equippedCarId || "");
+      const av = u.avatar || "";
+      const init = String(u.name || "م").trim().charAt(0) || "م";
+
+      const ov = document.createElement("div");
+      ov.id = "sawad-admin-single-user-modal";
+      ov.setAttribute("dir", "rtl");
+      ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(6,2,16,0.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;";
+      ov.innerHTML = `
+        <div style="width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:24px;background:linear-gradient(165deg,#1d0a3b 0%,#0f0522 100%);border:1.5px solid rgba(251,191,36,0.55);box-shadow:0 18px 50px rgba(0,0,0,0.85);padding:16px;color:#fff;font-family:sans-serif;">
+          <!-- Header: ONLY this single user -->
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <div style="width:48px;height:48px;border-radius:9999px;overflow:hidden;border:2px solid #fde047;background:#241046;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                ${av ? `<img src="${esc(av)}" style="width:100%;height:100%;object-fit:cover;" />` : `<span style="font-size:18px;font-weight:900;color:#fde68a;">${esc(init)}</span>`}
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:15px;font-weight:900;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.name || "مستخدم")}</div>
+                <div style="font-size:11.5px;font-weight:800;color:#fbbf24;">ID: ${esc(u.id)} • ${esc(curVip)} • رصيد: ${curCoins.toLocaleString()} 🪙</div>
+              </div>
+            </div>
+            <button type="button" onclick="window.closeAdminSingleUserModal()" style="width:34px;height:34px;border-radius:9999px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:15px;font-weight:900;flex-shrink:0;">✕</button>
+          </div>
+
+          <div style="font-size:10.5px;font-weight:700;color:#a7f3d0;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);border-radius:12px;padding:7px 10px;margin-bottom:12px;text-align:center;">
+            أنت بتعدّل على هذا المستخدم فقط: <b>${esc(u.name || "مستخدم")} (ID: ${esc(u.id)})</b>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <!-- Change ID -->
+            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;">
+              <label style="display:block;font-size:11px;font-weight:900;color:#fde68a;margin-bottom:5px;">🔢 تغيير الآي دي (ID)</label>
+              <input id="asu-new-id" type="text" value="${esc(u.id)}" placeholder="الآي دي الجديد" style="width:100%;box-sizing:border-box;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px;font-weight:800;outline:none;" />
+            </div>
+
+            <!-- Gmail & Password / PIN -->
+            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;display:grid;grid-template-columns:1fr;gap:8px;">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:900;color:#7dd3fc;margin-bottom:4px;">📧 حساب الجيميل (Gmail)</label>
+                <input id="asu-email" type="email" value="${esc(curEmail)}" placeholder="example@gmail.com" style="width:100%;box-sizing:border-box;background:#120624;border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:700;outline:none;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:900;color:#f9a8d4;margin-bottom:4px;">🔐 الرقم السري / كلمة المرور</label>
+                <input id="asu-pin" type="text" value="${esc(curPin)}" placeholder="اكتب الرقم السري أو اتركه كما هو" style="width:100%;box-sizing:border-box;background:#120624;border:1px solid rgba(244,114,182,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:700;outline:none;" />
+              </div>
+            </div>
+
+            <!-- Manual Balance (Coins) -->
+            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;">
+              <label style="display:block;font-size:11px;font-weight:900;color:#fde68a;margin-bottom:5px;">🪙 رصيد يدوي (كوينز)</label>
+              <div style="display:flex;gap:6px;">
+                <input id="asu-coins-val" type="number" min="0" value="" placeholder="المبلغ (مثال: 500000)" style="flex:1;min-width:0;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:800;outline:none;" />
+                <select id="asu-coins-mode" style="background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px;color:#fde68a;font-size:11.5px;font-weight:900;outline:none;">
+                  <option value="add">+ إضافة</option>
+                  <option value="sub">- خصم</option>
+                  <option value="set">= تعيين</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- VIP Level & Days -->
+            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;">
+              <label style="display:block;font-size:11px;font-weight:900;color:#fbbf24;margin-bottom:5px;">👑 تنزيل VIP</label>
+              <div style="display:flex;gap:6px;">
+                <select id="asu-vip" style="flex:1;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px 10px;color:#fff;font-size:12.5px;font-weight:800;outline:none;">
+                  ${vipOpts.map(v => `<option value="${v}" ${curVip === v ? "selected" : ""}>${v}</option>`).join("")}
+                </select>
+                <input id="asu-vip-days" type="number" min="1" value="${Number(u.vipDays || 30)}" style="width:76px;background:#120624;border:1px solid rgba(251,191,36,0.4);border-radius:10px;padding:8px;color:#fff;font-size:12px;font-weight:800;text-align:center;outline:none;" title="عدد الأيام" />
+              </div>
+            </div>
+
+            <!-- Frame & Entrance -->
+            <div style="background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:10px;display:grid;grid-template-columns:1fr;gap:8px;">
+              <div>
+                <label style="display:block;font-size:11px;font-weight:900;color:#d8b4fe;margin-bottom:4px;">🖼️ تنزيل إطار</label>
+                <select id="asu-frame" style="width:100%;background:#120624;border:1px solid rgba(192,132,252,0.45);border-radius:10px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;">
+                  <option value="__keep__">— الإبقاء على الحالي —</option>
+                  <option value="">بدون إطار (إزالة الإطار)</option>
+                  ${frames.map(f => `<option value="${esc(f.id)}" ${curFrame === f.id ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:11px;font-weight:900;color:#c4b5fd;margin-bottom:4px;">🚗 تنزيل دخولية</label>
+                <select id="asu-car" style="width:100%;background:#120624;border:1px solid rgba(167,139,250,0.45);border-radius:10px;padding:8px 10px;color:#fff;font-size:12px;font-weight:700;outline:none;">
+                  <option value="__keep__">— الإبقاء على الحالية —</option>
+                  <option value="">بدون دخولية (إزالة الدخولية)</option>
+                  ${cars.map(c => `<option value="${esc(c.id)}" ${curCar === c.id ? "selected" : ""}>${esc(c.name || c.id)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Confirm Checkbox + Single Final Confirm Button -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:8px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:#fde68a;cursor:pointer;">
+              <input id="asu-confirm-chk" type="checkbox" style="width:16px;height:16px;accent-color:#f59e0b;" />
+              <span>أؤكد تنفيذ هذه التعديلات على «${esc(u.name || "مستخدم")} (ID: ${esc(u.id)})» فقط</span>
+            </label>
+            <button type="button" onclick="window.saveAdminSingleUserModal('${esc(u.id)}')" style="width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b);color:#0f0522;font-size:13.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 18px rgba(245,158,11,0.4);">
+              ✅ تأكيد وحفظ التعديلات الآن
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+    } catch (e) {}
+  };
+
+  window.saveAdminSingleUserModal = function (origUid) {
+    try {
+      const chk = document.getElementById("asu-confirm-chk");
+      if (!chk || !chk.checked) {
+        if (typeof showToast === "function") showToast("علّم على مربع التأكيد الأول ✅", "error");
+        return;
+      }
+      const u = (STATE.usersDb || []).find(x => x && String(x.id) === String(origUid));
+      if (!u) {
+        if (typeof showToast === "function") showToast("المستخدم غير موجود", "error");
+        return;
+      }
+
+      const newId = String((document.getElementById("asu-new-id") || {}).value || origUid).trim();
+      const newEmail = String((document.getElementById("asu-email") || {}).value || "").trim().toLowerCase();
+      const newPin = String((document.getElementById("asu-pin") || {}).value || "").trim();
+      const coinAmtRaw = (document.getElementById("asu-coins-val") || {}).value;
+      const coinAmt = coinAmtRaw !== "" ? Math.max(0, Number(coinAmtRaw) || 0) : null;
+      const coinMode = String((document.getElementById("asu-coins-mode") || {}).value || "add");
+      const newVip = String((document.getElementById("asu-vip") || {}).value || u.vipLabel || "VIP0");
+      const newVipDays = Math.max(1, Number((document.getElementById("asu-vip-days") || {}).value || 30));
+      const frameVal = String((document.getElementById("asu-frame") || {}).value || "__keep__");
+      const carVal = String((document.getElementById("asu-car") || {}).value || "__keep__");
+
+      const patch = {};
+      if (newEmail !== String(u.email || "").toLowerCase()) { u.email = newEmail; patch.email = newEmail; }
+      if (newPin !== "") { u.idPin = newPin; u.password = newPin; patch.idPin = newPin; patch.password = newPin; }
+      if (coinAmt !== null) {
+        let finalCoins = Number(u.coins || 0);
+        if (coinMode === "add") finalCoins += coinAmt;
+        else if (coinMode === "sub") finalCoins = Math.max(0, finalCoins - coinAmt);
+        else finalCoins = coinAmt;
+        u.coins = finalCoins;
+        patch.coins = finalCoins;
+      }
+      u.vipLabel = newVip; u.vipDays = newVipDays;
+      patch.vipLabel = newVip; patch.vipDays = newVipDays;
+      if (frameVal !== "__keep__") {
+        u.equippedFrameId = frameVal;
+        u.hideAvatarFrame = !frameVal;
+        patch.equippedFrameId = frameVal;
+        patch.hideAvatarFrame = !frameVal;
+      }
+      if (carVal !== "__keep__") {
+        u.equippedCarId = carVal;
+        patch.equippedCarId = carVal;
+      }
+
+      // Sync to current user if editing self
+      const finalUid = newId && newId !== String(origUid) ? newId : String(origUid);
+      if (STATE.user && String(STATE.user.id) === String(origUid)) {
+        Object.assign(STATE.user, patch);
+        if (typeof persistMyCoinsNow === "function" && patch.coins !== undefined) persistMyCoinsNow();
+      }
+
+      // Apply Firebase updates (non-blocking)
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+        const db = window.SAWAD_LIVE.db;
+        db.ref("users_dir/" + origUid).update(patch).catch(() => {});
+        if (newPin !== "") db.ref("id_pins/" + finalUid).set(newPin).catch(() => {});
+        if (newEmail) db.ref("google_email_map/" + newEmail.replace(/[.#$\[\]]/g, "_")).set(finalUid).catch(() => {});
+      }
+
+      // Handle ID change if modified
+      if (newId && newId !== String(origUid)) {
+        if (typeof _reassignUserIdInternal === "function") {
+          _reassignUserIdInternal(String(origUid), newId);
+        } else {
+          u.id = newId;
+        }
+        STATE.adminSearchUid = newId;
+      }
+
+      window.closeAdminSingleUserModal();
+      if (typeof showToast === "function") {
+        showToast("تم حفظ كل التعديلات على " + (u.name || "المستخدم") + " (ID: " + finalUid + ") ✅", "success");
+      }
+      if (typeof render === "function") requestAnimationFrame(render);
+    } catch (e) {
+      if (typeof showToast === "function") showToast("حدث خطأ أثناء الحفظ", "error");
+    }
+  };
 })();
 </script>
 
