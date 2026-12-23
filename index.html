@@ -9707,6 +9707,10 @@ ${inviteUrl}`);
       if (!room) return;
       const seat = room.seats.find(s => s.num === seatNum);
       if (!seat) return;
+      if (seat.occupied && seat.userId && String(seat.userId) !== String(STATE.user.id || "")) {
+        showToast("المايك مشغول بعضو آخر", "error");
+        return;
+      }
       room.seats.forEach(s => {
         if (s && s.occupied && String(s.userId) === String(STATE.user.id)) {
           s.occupied = false; s.userId = null; s.name = null; s.avatar = null; s.emoji = ""; s.charisma = 0; s.muted = false;
@@ -11239,8 +11243,19 @@ ${inviteUrl}`);
         if (winMult > 0) {
         winBonus = Math.round(Number(gift.price || 0) * Number(qty || 1) * Number(mult || 1) * winMult);
         STATE.user.coins = Math.max(0, Math.round(Number(STATE.user.coins || 0) + winBonus));
-        window.__sawadCoinWriteLockUntil = Date.now() + 2500;
+        window.__sawadCoinWriteLockUntil = Date.now() + 8000;
         if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
+        if (typeof addLedger === "function") {
+          try { addLedger("مكسب هدية حظ", STATE.user.name || "عضو", `${gift.name} ×${winMult}`, `+${fmtNum(winBonus)} كوينز`); } catch (e) {}
+        }
+        if (typeof window.SAWAD_LIVE !== "undefined" && window.SAWAD_LIVE && window.SAWAD_LIVE.db && STATE.user && STATE.user.id) {
+          try {
+            window.SAWAD_LIVE.db.ref(`users_dir/${STATE.user.id}`).update({ coins: STATE.user.coins, ts: Date.now() }).catch(() => {});
+          } catch (e) {}
+        }
+        if (typeof showToast === "function") {
+          showToast(`🎉 مبروك! كسبت +${fmtNum(winBonus)} كوينز — دخلت محفظتك فوراً 🪙`, "gold");
+        }
         const luckyTs = Date.now();
         STATE.lastLuckyWin = {
           ts: luckyTs,
@@ -11485,7 +11500,9 @@ ${inviteUrl}`);
       let winBonus = 0;
       if (gift.lucky && Math.random() > 0.45) {
         winBonus = gift.price * 5;
-        STATE.user.coins += winBonus;
+        STATE.user.coins = Math.max(0, Math.round(Number(STATE.user.coins || 0) + winBonus));
+        window.__sawadCoinWriteLockUntil = Date.now() + 8000;
+        if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
       }
 
       room.messages.push({ id: "m" + Date.now(), type: "gift", sender: STATE.user.name, giftName: `${gift.icon} ${gift.name}`, qty: STATE.giftQty, coins: totalCost, winBonus });
@@ -20463,6 +20480,26 @@ window.SAWAD_FIREBASE_CONFIG = {
                   db.ref(`rooms/${rid}/admins`).set(list.map(x => String(x) === o ? n : String(x))).catch(() => {});
                 }
               }).catch(() => {});
+              // Remove old ghost presence immediately
+              db.ref(`rooms/${rid}/presence/${o}`).remove().catch(() => {});
+              // Free/migrate any mic seat still holding the old ID so user NEVER appears twice!
+              db.ref(`rooms/${rid}/seats`).once("value").then(ss => {
+                const seatsObj = ss.val() || {};
+                const keys = Object.keys(seatsObj);
+                const newHasSeat = keys.some(k => seatsObj[k] && seatsObj[k].occupied && String(seatsObj[k].userId) === n);
+                keys.forEach(k => {
+                  const st = seatsObj[k];
+                  if (!st || !st.occupied || String(st.userId) !== o) return;
+                  if (newHasSeat) {
+                    db.ref(`rooms/${rid}/seats/${k}`).update({
+                      occupied: false, userId: "", name: "", avatar: "", vipLabel: "VIP0",
+                      muted: false, emoji: "", disconnectedAt: null, ts: Date.now()
+                    }).catch(() => {});
+                  } else {
+                    db.ref(`rooms/${rid}/seats/${k}`).update({ userId: n, ts: Date.now() }).catch(() => {});
+                  }
+                });
+              }).catch(() => {});
             });
           } catch (e) {}
         }, 0);
@@ -25595,20 +25632,26 @@ window.sawadUnequipItem = function (kind) {
         if (typeof persistMyCoinsNow === "function" && patch.coins !== undefined) persistMyCoinsNow();
       }
 
+      const _isIdChanging = !!(newId && newId !== String(origUid));
       // Apply Firebase updates (non-blocking)
       if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
         const db = window.SAWAD_LIVE.db;
-        db.ref("users_dir/" + origUid).update(patch).catch(() => {});
+        if (!_isIdChanging) {
+          db.ref("users_dir/" + origUid).update(patch).catch(() => {});
+        }
         if (newPin !== "") db.ref("id_pins/" + finalUid).set(newPin).catch(() => {});
         if (newEmail) db.ref("google_email_map/" + newEmail.replace(/[.#$\[\]]/g, "_")).set(finalUid).catch(() => {});
       }
 
-      // Handle ID change if modified
-      if (newId && newId !== String(origUid)) {
+      // Handle ID change atomically: move exact same account to new ID & delete old ID everywhere!
+      if (_isIdChanging) {
         if (typeof _reassignUserIdInternal === "function") {
-          _reassignUserIdInternal(String(origUid), newId);
+          _reassignUserIdInternal(u, String(origUid), newId);
         } else {
           u.id = newId;
+          if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.applyRemoteIdChange === "function") {
+            try { window.SAWAD_LIVE.applyRemoteIdChange(String(origUid), newId, u); } catch (e) {}
+          }
         }
         STATE.adminSearchUid = newId;
       }
