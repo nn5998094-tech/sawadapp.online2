@@ -19895,7 +19895,11 @@ ${inviteUrl}`);
         <input id="fb-apiKey" value="${cur.apiKey || ''}" placeholder="apiKey" dir="ltr" class="w-full rounded-xl bg-black/45 border border-white/20 px-3 py-2 text-xs text-white" />
         <input id="fb-databaseURL" value="${cur.databaseURL || ''}" placeholder="databaseURL (https://xxx-default-rtdb.firebaseio.com)" dir="ltr" class="w-full rounded-xl bg-black/45 border border-white/20 px-3 py-2 text-xs text-white" />
         <input id="fb-projectId" value="${cur.projectId || ''}" placeholder="projectId" dir="ltr" class="w-full rounded-xl bg-black/45 border border-white/20 px-3 py-2 text-xs text-white" />
-        <button onclick="const cfg={apiKey:document.getElementById('fb-apiKey').value.trim(),databaseURL:document.getElementById('fb-databaseURL').value.trim(),projectId:document.getElementById('fb-projectId').value.trim()}; localStorage.setItem('sawad_firebase_cfg_v1',JSON.stringify(cfg)); closeModal(); if(window.SAWAD_LIVE&&window.SAWAD_LIVE.init) window.SAWAD_LIVE.init(); showToast('تم حفظ إعدادات Firebase وجاري الاتصال 🔥','success');" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 font-black text-xs">حفظ واتصال الآن</button>
+        <button onclick="const cfg={apiKey:document.getElementById('fb-apiKey').value.trim(),databaseURL:document.getElementById('fb-databaseURL').value.trim(),projectId:document.getElementById('fb-projectId').value.trim()}; if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(cfg.databaseURL)||!cfg.apiKey||!cfg.projectId){showToast('البيانات ناقصة أو رابط قاعدة البيانات غلط','error');}else{localStorage.setItem('sawad_firebase_cfg_v1',JSON.stringify(cfg)); localStorage.removeItem('sawad_firebase_off'); showToast('تم الحفظ، جاري إعادة الاتصال 🔥','success'); setTimeout(()=>location.reload(),900);}" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 font-black text-xs">حفظ واتصال الآن</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="localStorage.setItem('sawad_firebase_off','1'); location.reload();" class="py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">إلغاء الربط</button>
+          <button onclick="localStorage.removeItem('sawad_firebase_off'); localStorage.removeItem('sawad_firebase_cfg_v1'); location.reload();" class="py-2.5 rounded-xl bg-emerald-600 text-white font-black text-xs">رجوع للربط الأصلي</button>
+        </div>
       </div>
     `);
   }
@@ -20191,6 +20195,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   }
 
   function getStoredConfig() {
+    try { if (localStorage.getItem("sawad_firebase_off") === "1") return null; } catch (e) {}
     const def = (window.SAWAD_FIREBASE_CONFIG && window.SAWAD_FIREBASE_CONFIG.projectId) ? window.SAWAD_FIREBASE_CONFIG : null;
     try {
       const raw = localStorage.getItem("sawad_firebase_cfg_v1");
@@ -21588,7 +21593,7 @@ window.SAWAD_FIREBASE_CONFIG = {
                 const pRec = _presHb[suid];
                 const lastHbTs = pRec ? Number(pRec.ts || pRec.lastSeen || 0) : Number(st.ts || 0);
                 const discHbTs = (pRec && pRec.isOnline === false) ? Number(pRec.disconnectedAt || lastHbTs) : Number(st.disconnectedAt || 0);
-                if ((discHbTs > 0 && (_nowHb - discHbTs) > 180000) || (!pRec && lastHbTs > 0 && (_nowHb - lastHbTs) > 180000)) {
+                if ((discHbTs > 0 && (_nowHb - discHbTs) > 1800000) || (!pRec && lastHbTs > 0 && (_nowHb - lastHbTs) > 1800000)) {
                   LIVE.db.ref(`rooms/${roomId}/seats/${st.num}`).update({ occupied: false, userId: "", name: "", avatar: "", muted: false, emoji: "", disconnectedAt: null, ts: _nowHb });
                   try { LIVE.db.ref(`rooms/${roomId}/presence/${suid}`).remove(); } catch (e) {}
                 }
@@ -21639,7 +21644,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           const discTs = Number(p.disconnectedAt || 0);
           const effectiveOfflineMs = (p.isOnline === false && discTs > 0) ? (now - discTs) : (lastTs > 0 ? (now - lastTs) : 0);
           // 3-minute grace period (180000ms): switching apps keeps user & voice alive; killed app auto-kicks after 3 min!
-          if (effectiveOfflineMs > 180000) {
+          if (effectiveOfflineMs > 1800000) {
             if (pid !== uid && LIVE.db) {
               try { LIVE.db.ref(`rooms/${roomId}/presence/${pid}`).remove(); } catch (e) {}
               try {
@@ -22043,7 +22048,10 @@ window.SAWAD_FIREBASE_CONFIG = {
       // 1. Check if user is on an UNMUTED seat with NO live microphone track
       if (isMeOnActiveSeat() && !isMeSeatMuted()) {
         const hasLiveMic = !!(localStream && localStream.getAudioTracks && localStream.getAudioTracks().some(t => t.readyState === "live"));
+        if (hasLiveMic) window.__sawadMicTries = 0;
         if (!hasLiveMic) {
+          window.__sawadMicTries = (window.__sawadMicTries || 0) + 1;
+          if (window.__sawadMicTries <= 3) { try { window.__sawadRepairAndEnableVoice(); } catch (e) {} _hideVoiceAlert(); return; }
           _showVoiceAlert("🎙️ المايك غير مفعّل — اضغط موافق للسماح وتفعيل صوتك فوراً", "موافق • تفعيل المايك");
           return;
         }
@@ -25681,6 +25689,22 @@ setInterval(function () {
     load(el, "");
   };
 })();
+</script>
+<style>
+#sawad-voice-alert-bar{width:min(92vw,380px)!important;flex-wrap:wrap!important;justify-content:center!important}
+#sawad-voice-alert-msg{flex:1 1 100%!important;text-align:center;white-space:normal!important}
+</style>
+<script>
+/* الربط يفضل شغال لوحده: لو ما اتصلش يحاول تاني */
+setInterval(function () {
+  const L = window.SAWAD_LIVE;
+  if (!L || L.connected || typeof firebase === "undefined") return;
+  if (localStorage.getItem("sawad_firebase_off") === "1") return;
+  try { L.init(); } catch (e) {}
+}, 5000);
+window.addEventListener("online", function () {
+  try { if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) window.SAWAD_LIVE.db.goOnline(); } catch (e) {}
+});
 </script>
 </body>
 </html>
