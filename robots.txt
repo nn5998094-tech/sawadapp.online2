@@ -1,3 +1,2 @@
 User-agent: *
 Allow: /
-Sitemap: https://sawadapp.online/sitemap.xml
