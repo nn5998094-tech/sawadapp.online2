@@ -19243,6 +19243,10 @@ window.SAWAD_FIREBASE_CONFIG = {
         username: "34c55e931a61d06cb2520618",
         credential: "zFo7R1wgJCKE8UFN"
       },
+      { urls: "turn:standard.relay.metered.ca:80", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
+      { urls: "turn:standard.relay.metered.ca:80?transport=tcp", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
+      { urls: "turn:standard.relay.metered.ca:443", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
+      { urls: "turns:standard.relay.metered.ca:443?transport=tcp", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
       { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
       { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
       { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
@@ -19996,14 +20000,18 @@ window.SAWAD_FIREBASE_CONFIG = {
         LIVE.connected = false;
 
         const connRef = LIVE.db.ref(".info/connected");
-        let _wasDisconnected = false;
+        // مستمع واحد بس للاتصال (كان بيتكرر ويعيد بناء الروم كذا مرة)
+        connRef.off("value");
+        let _wasDisconnected = !!LIVE.__wasDown;
         connRef.on("value", snap => {
           const isUp = !!snap.val();
           LIVE.connected = isUp;
           if (!isUp) {
             _wasDisconnected = true;
+            LIVE.__wasDown = true;
             return;
           }
+          LIVE.__wasDown = false;
           LIVE.syncMyUserDirectory();
           const _rId2 = getVoiceRoomId();
           if (_rId2) {
@@ -21111,11 +21119,11 @@ window.SAWAD_FIREBASE_CONFIG = {
           Object.keys(curPres).forEach(otherId => {
             if (!otherId || otherId === uid) return;
             const pc = peers[otherId];
-            const isBad = !pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected";
+            const isBad = !pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed";
             const isStuckNew = pc && pc.iceConnectionState === "new" && pc.connectionState === "new" && (Date.now() - (pc.__createdAt || 0) > 10000);
             if (isBad || isStuckNew) {
               if (pc) closePeer(otherId);
-              getOrCreatePeer(roomId, otherId, String(uid) < String(otherId) || isStuckNew);
+              getOrCreatePeer(roomId, otherId, true);
             } else {
               attachLocalAudioToPeer(pc);
               if (isMeOnActiveSeat() && !isMeSeatMuted() && pc.signalingState === "stable") {
@@ -21151,6 +21159,10 @@ window.SAWAD_FIREBASE_CONFIG = {
         const raw = snap.val() || {};
         const now = Date.now();
         const active = {};
+        // لو الاتصال القديم علّمني أوفلاين بعد ما رجعت، أسجّل نفسي تاني فورًا
+        if (LIVE.connected && activeLiveRoomId === roomId && (!raw[uid] || raw[uid].isOnline === false)) {
+          setTimeout(() => { if (LIVE.connected && activeLiveRoomId === roomId) LIVE.writeMyPresence(roomId); }, 300);
+        }
         Object.keys(raw).forEach(pid => {
           const p = raw[pid];
           if (!p || typeof p !== "object") return;
@@ -21648,13 +21660,13 @@ window.SAWAD_FIREBASE_CONFIG = {
           const isDisc = pc && (pc.iceConnectionState === "disconnected" || pc.connectionState === "disconnected");
           if (isDisc && !pc.__sawadDiscTs) pc.__sawadDiscTs = _now;
           if (pc && !isDisc) pc.__sawadDiscTs = 0;
-          const isStaleDisc = isDisc && (_now - pc.__sawadDiscTs > 2500);
+          const isStaleDisc = isDisc && (_now - pc.__sawadDiscTs > 12000);
           if (isHardFail || isStaleDisc) {
             if (pc) {
               try { if (typeof pc.restartIce === "function" && isStaleDisc) pc.restartIce(); } catch (e) {}
               closePeer(oid);
             }
-            getOrCreatePeer(vRid, oid, String(uid) < String(oid));
+            getOrCreatePeer(vRid, oid, true);
           }
         });
         _hideVoiceAlert();
@@ -21837,7 +21849,7 @@ window.SAWAD_FIREBASE_CONFIG = {
             const pc = peers[otherId];
             if (!pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed") {
               if (pc) closePeer(otherId);
-              getOrCreatePeer(_vRid, otherId, String(uid) < String(otherId));
+              getOrCreatePeer(_vRid, otherId, true);
             }
           });
         }
@@ -21977,11 +21989,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
       if (!vRid) return;
       try { if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx(); } catch (e) {}
-      clearTimeout(_netSwitchTimer);
-      // Wait 1.1s for the new mobile data / Wi-Fi interface to establish routing, then rebuild fresh peers
-      _netSwitchTimer = setTimeout(() => {
-        _rebuildVoiceOnReconnect(vRid);
-      }, 1100);
+      // إعادة بناء الروم والصوت بتحصل مرة واحدة من مستمع .info/connected بعد ما الاتصال يرجع
     } catch (e) {}
   }
   window.__sawadRecoverNetwork = _handleNetworkSwitch;
@@ -21990,10 +21998,10 @@ window.SAWAD_FIREBASE_CONFIG = {
   try {
     const _conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (_conn && typeof _conn.addEventListener === "function") {
-      let _lastNetSig = String(_conn.type || "") + "|" + String(_conn.effectiveType || "");
+      let _lastNetSig = String(_conn.type || "");
       _conn.addEventListener("change", () => {
-        const nextSig = String(_conn.type || "") + "|" + String(_conn.effectiveType || "");
-        if (nextSig !== _lastNetSig) {
+        const nextSig = String(_conn.type || "");
+        if (nextSig !== _lastNetSig && nextSig !== "none") {
           _lastNetSig = nextSig;
           setTimeout(() => _handleNetworkSwitch("conn:" + nextSig), 450);
         }
@@ -25437,13 +25445,19 @@ setInterval(function () {
 </script>
 <style>#sawad-voice-alert-bar{display:none!important;visibility:hidden!important;pointer-events:none!important}#sawad-voice-alert-msg{flex:1 1 100%!important;text-align:center;white-space:normal!important}</style>
 <script>
-/* الربط يفضل شغال لوحده: لو ما اتصلش يحاول تاني */
+/* الربط يفضل شغال لوحده: لو فضل مفصول 12 ثانية يعيد فتح الاتصال */
+let _sawadDownSince = 0;
 setInterval(function () {
   const L = window.SAWAD_LIVE;
-  if (!L || L.connected || typeof firebase === "undefined") return;
+  if (!L || typeof firebase === "undefined") return;
   if (localStorage.getItem("sawad_firebase_off") === "1") return;
-  try { L.init(); } catch (e) {}
-}, 5000);
+  if (!L.db) { try { L.init(); } catch (e) {} return; }
+  if (L.connected || navigator.onLine === false) { _sawadDownSince = 0; return; }
+  if (!_sawadDownSince) { _sawadDownSince = Date.now(); return; }
+  if (Date.now() - _sawadDownSince < 12000) return;
+  _sawadDownSince = Date.now();
+  try { L.db.goOffline(); L.db.goOnline(); } catch (e) {}
+}, 3000);
 window.addEventListener("online", function () {
   try {
     if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("online2");

@@ -1,8 +1,8 @@
-/* Sawad Online — Service Worker (v33)
+/* Sawad Online — Service Worker (v40)
  * - Fast instant launch from cache (fixes stuck splash screen on 18.9MB index.html)
  * - Refreshes in background and clears old caches cleanly on VERSION bump
  */
-const VERSION = 'v38';
+const VERSION = 'v40';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
@@ -30,7 +30,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) =>
       Promise.all(SHELL.map((url) =>
-        fetch(url).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
+        fetch(url, { cache: 'reload' }).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
       ))
     ).then(() => self.skipWaiting())
   );
