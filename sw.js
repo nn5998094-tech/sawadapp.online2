@@ -1,13 +1,11 @@
-/* سواد أونلاين — Service Worker
- * - الصفحة الرئيسية: الشبكة أولاً (التحديثات تصل فوراً) مع نسخة احتياطية بدون إنترنت
- * - الملفات المضمّنة في assets/ (أسماؤها مشتقة من المحتوى): الكاش أولاً
- * - مكتبات CDN: تُحدَّث في الخلفية
- * - Firebase / Agora / WebRTC وكل ما هو مباشر: لا يتدخل فيه إطلاقاً
- * غيّر رقم VERSION عند كل نشر لإجبار الأجهزة على تجديد الكاش.
+/* سواد أونلاين — Service Worker (v20)
+ * - تحديث فوري بدون كاش قديم: cache: 'no-store' عند جلب index.html والملفات الأساسية
+ * - يمسح أي كاش قديم تلقائياً عند كل نشر جديد لرقم VERSION
+ * - لا يتدخل إطلاقاً في Firebase / Agora / WebRTC
  */
-const VERSION = 'v11';
+const VERSION = 'v22';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
-const ASSET_CACHE = 'sawad-assets-v1';   // محتوى ثابت بأسماء هاش، لا يحتاج لتغيير الرقم
+const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
 
 const SHELL = [
@@ -26,13 +24,17 @@ const CDN_HOSTS = [
   'cdn.jsdelivr.net',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
-  'www.gstatic.com'          // firebase-*-compat.js فقط (انظر الشرط في fetch)
+  'www.gstatic.com'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) =>
-      Promise.all(SHELL.map((url) => cache.add(url).catch(() => {})))
+      Promise.all(SHELL.map((url) =>
+        fetch(new Request(url, { cache: 'no-store' }))
+          .then((res) => (res && res.ok ? cache.put(url, res) : null))
+          .catch(() => {})
+      ))
     ).then(() => self.skipWaiting())
   );
 });
@@ -44,6 +46,10 @@ self.addEventListener('activate', (event) => {
         .filter((k) => k.startsWith('sawad-') && k !== SHELL_CACHE && k !== ASSET_CACHE && k !== LIB_CACHE)
         .map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
+     .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+     .then((clients) => clients.forEach((c) => {
+       try { c.postMessage({ type: 'SW_UPDATED', version: VERSION }); } catch (e) {}
+     }))
   );
 });
 
@@ -51,10 +57,11 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
-async function networkFirst(request, cacheName, fallbackUrl) {
+async function networkFirstNoStore(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
   try {
-    const fresh = await fetch(request);
+    const reqUrl = typeof request === 'string' ? request : request.url;
+    const fresh = await fetch(reqUrl, { cache: 'no-store' });
     if (fresh && fresh.ok) cache.put(request, fresh.clone()).catch(() => {});
     return fresh;
   } catch (err) {
@@ -86,33 +93,26 @@ async function staleWhileRevalidate(request, cacheName) {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  // الفيديو/الصوت يستخدم Range — اتركه للمتصفح مباشرة
   if (req.headers.has('range')) return;
 
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    // صفحة التطبيق
-    if (req.mode === 'navigate') {
-      event.respondWith(networkFirst(req, SHELL_CACHE, 'index.html'));
+    if (url.pathname.endsWith('/sw.js')) return;
+    if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
+      event.respondWith(networkFirstNoStore(req, SHELL_CACHE, 'index.html'));
       return;
     }
-    // ملفات الميديا المستخرجة (أسماؤها هاش المحتوى → ثابتة للأبد)
     if (url.pathname.includes('/assets/')) {
       event.respondWith(cacheFirst(req, ASSET_CACHE));
       return;
     }
-    // sw.js نفسه لا يُخزَّن
-    if (url.pathname.endsWith('/sw.js')) return;
-    // باقي الملفات (manifest, icons, vendor)
     event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
     return;
   }
 
-  // مكتبات CDN فقط
   if (CDN_HOSTS.includes(url.hostname)) {
     if (url.hostname === 'www.gstatic.com' && !url.pathname.startsWith('/firebasejs/')) return;
     event.respondWith(staleWhileRevalidate(req, LIB_CACHE));
   }
-  // أي شيء آخر (firebaseio, googleapis, agora, ...) يمر مباشرة بدون تدخل
 });
