@@ -5,14 +5,13 @@
  * - Firebase / Agora / WebRTC وكل ما هو مباشر: لا يتدخل فيه إطلاقاً
  * غيّر رقم VERSION عند كل نشر لإجبار الأجهزة على تجديد الكاش.
  */
-const VERSION = 'v3';
+const VERSION = 'v8';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';   // محتوى ثابت بأسماء هاش، لا يحتاج لتغيير الرقم
 const LIB_CACHE = 'sawad-libs-' + VERSION;
 
 const SHELL = [
   './',
-  'index.html',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -64,6 +63,22 @@ async function networkFirst(request, cacheName, fallbackUrl) {
   }
 }
 
+// افتح المحفوظ فوراً، وراجع التحديث في الخلفية
+async function openPage(event) {
+  const cache = await caches.open(SHELL_CACHE);
+  const saved = await cache.match('./');
+  const update = fetch(event.request.url, { cache: 'no-cache' }).then(async (res) => {
+    if (!res.ok) return res;
+    const tag = (r) => r && (r.headers.get('etag') || r.headers.get('last-modified'));
+    const changed = saved && tag(saved) !== tag(res);
+    await cache.put('./', res.clone());
+    if (changed) setTimeout(async () => (await self.clients.matchAll()).forEach((c) => c.postMessage('sawad-updated')), 1500);
+    return res;
+  });
+  if (saved) { event.waitUntil(update.catch(() => {})); return saved; }
+  return update;
+}
+
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const hit = await cache.match(request);
@@ -94,7 +109,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     // صفحة التطبيق
     if (req.mode === 'navigate') {
-      event.respondWith(networkFirst(req, SHELL_CACHE, 'index.html'));
+      event.respondWith(openPage(event));
       return;
     }
     // ملفات الميديا المستخرجة (أسماؤها هاش المحتوى → ثابتة للأبد)
