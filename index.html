@@ -19110,7 +19110,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   if (window.SAWAD_LIVE && window.SAWAD_LIVE.__ready) return;
 
   const ICE_CFG = {
-    iceCandidatePoolSize: 10,
+    iceCandidatePoolSize: 4,
     bundlePolicy: "max-bundle",
     rtcpMuxPolicy: "require",
     iceServers: [
@@ -19138,9 +19138,6 @@ window.SAWAD_FIREBASE_CONFIG = {
         username: "34c55e931a61d06cb2520618",
         credential: "zFo7R1wgJCKE8UFN"
       },
-      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
     ]
   };
 
@@ -21190,6 +21187,11 @@ window.SAWAD_FIREBASE_CONFIG = {
         const msg = snap.val();
         try { snap.ref.remove(); } catch (e) {}
         if (!msg || !msg.from || msg.from === uid) return;
+        if (msg.type === "reset") {
+          closePeer(msg.from);
+          if (String(uid) < String(msg.from)) await getOrCreatePeer(roomId, msg.from, true);
+          return;
+        }
         let pc = await getOrCreatePeer(roomId, msg.from, false);
         if (!pc) return;
         // لو الطرف التاني عمل اتصال جديد (بصمة مختلفة) نقفل القديم ونبدأ من جديد
@@ -21625,6 +21627,111 @@ window.SAWAD_FIREBASE_CONFIG = {
     el.style.display = "flex";
   };
 
+  
+  // ===== فحص الصوت + ربط TURN من جوه التطبيق =====
+  const TURN_RE = /^https:\/\/[\w-]+\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=[\w-]+$/;
+  let turnNote = "راجع حسابك في metered.ca", turnWatching = false;
+  async function applyTurnUrl(url) {
+    if (!TURN_RE.test(url || "")) return;
+    try {
+      const r = await fetch(url);
+      const list = r.ok ? await r.json() : null;
+      if (!Array.isArray(list) || !list.length) { turnNote = "الرابط مرفوض"; return; }
+      ICE_CFG.iceServers = list;
+      turnNote = "متضاف";
+      closeAllPeers();
+      if (activeLiveRoomId) LIVE.joinRoomLive(activeLiveRoomId);
+    } catch (e) { turnNote = "ما قدرتش أحمّله"; }
+  }
+  const turnTimer = setInterval(() => {
+    if (!LIVE.db || turnWatching) return;
+    turnWatching = true;
+    clearInterval(turnTimer);
+    LIVE.db.ref("app_config/turn_url").on("value", s => applyTurnUrl(String(s.val() || "")), () => {});
+  }, 1000);
+
+  function testRelay() {
+    return new Promise(async done => {
+      let pc, t;
+      const end = v => { clearTimeout(t); try { pc.close(); } catch (e) {} done(v); };
+      try {
+        pc = new RTCPeerConnection({ iceServers: ICE_CFG.iceServers, iceTransportPolicy: "relay" });
+        pc.onicecandidate = ev => { if (ev.candidate) end(true); };
+        t = setTimeout(() => end(false), 7000);
+        pc.createDataChannel("t");
+        await pc.setLocalDescription(await pc.createOffer());
+      } catch (e) { end(false); }
+    });
+  }
+  async function received(pc) {
+    let n = 0;
+    try { (await pc.getStats()).forEach(s => { if (s.type === "inbound-rtp") n += s.bytesReceived || 0; }); } catch (e) {}
+    return n;
+  }
+  const esc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+
+  async function runVoiceCheck() {
+    let box = document.getElementById("sawad-check-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "sawad-check-box";
+      box.dir = "rtl";
+      box.style.cssText = "position:fixed;inset:60px 12px auto 12px;max-height:80vh;overflow:auto;z-index:100000;background:#1e0f3a;color:#fff;border:2px solid #fbbf24;border-radius:16px;padding:14px;font-size:13px;line-height:2;font-weight:700";
+      document.body.appendChild(box);
+    }
+    box.innerHTML = "⏳ بفحص الصوت... استنى 10 ثواني";
+    const before = {};
+    for (const id of Object.keys(peers)) before[id] = await received(peers[id]);
+    const relay = await testRelay();
+    let mic = false;
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); mic = true; s.getTracks().forEach(t => t.stop()); } catch (e) {}
+    const lines = [
+      (LIVE.connected ? "✅ السيرفر متصل" : "❌ السيرفر مش متصل"),
+      (mic ? "✅ إذن المايك شغال" : "❌ المايك مرفوض أو مشغول في تطبيق تاني"),
+      (isMeOnActiveSeat() ? (isMeSeatMuted() ? "⚠️ إنت على المايك بس مكتوم" : "✅ مايكك مفتوح") : "⚠️ إنت مش على مايك"),
+      (relay ? "✅ سيرفر TURN شغال" : "❌ سيرفر TURN مش شغال (" + turnNote + ")")
+    ];
+    const ids = Object.keys(peers);
+    if (!ids.length) lines.push("⚠️ مفيش حد تاني متوصل بيك في الروم");
+    for (const id of ids) {
+      const pc = peers[id];
+      const u = ((typeof STATE !== "undefined" && STATE.usersDb) || []).find(x => String(x.id) === id);
+      const got = (await received(pc)) - (before[id] || 0);
+      const el = remoteAudioEls[id];
+      let st = pc.connectionState !== "connected" ? "❌ الاتصال مش واصل"
+        : got <= 0 ? "⚠️ متوصل ومفيش صوت جاي منه"
+        : (el && (el.paused || el.muted)) ? "⚠️ صوته واصل بس مكتوم أو واقف"
+        : "✅ صوته واصل";
+      lines.push(st + " — " + esc((u && u.name) || ("ID " + id)));
+    }
+    lines.push("النسخة: 24");
+    box.innerHTML = lines.map(l => "<div>" + l + "</div>").join("")
+      + (myUid() === "1" ? '<input id="sawad-turn-in" dir="ltr" placeholder="الصق رابط TURN هنا" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:#000;color:#fff"><button id="sawad-turn-save" style="width:100%;margin-top:6px;padding:8px;border-radius:8px;background:#f59e0b;color:#000">حفظ الرابط لكل الناس</button>' : "")
+      + '<button id="sawad-check-again" style="width:100%;margin-top:6px;padding:8px;border-radius:8px;background:#10b981">🔁 أعد توصيل الصوت</button><button id="sawad-check-close" style="width:100%;margin-top:6px;padding:8px;border-radius:8px;background:#be123c">إغلاق</button>';
+    box.querySelector("#sawad-check-close").onclick = () => box.remove();
+    box.querySelector("#sawad-check-again").onclick = () => {
+      closeAllPeers();
+      if (activeLiveRoomId) LIVE.joinRoomLive(activeLiveRoomId);
+      LIVE.unlockAllAudio();
+      box.remove();
+    };
+    const save = box.querySelector("#sawad-turn-save");
+    if (save) save.onclick = () => {
+      const v = box.querySelector("#sawad-turn-in").value.trim();
+      if (!TURN_RE.test(v)) { showToast("الرابط مش صح: لازم يكون رابط credentials من metered.live", "error"); return; }
+      LIVE.db.ref("app_config/turn_url").set(v)
+        .then(() => showToast("✅ اتحفظ الرابط", "success"))
+        .catch(() => showToast("❌ Firebase رفض الحفظ", "error"));
+    };
+  }
+  const checkBtn = document.createElement("button");
+  checkBtn.type = "button";
+  checkBtn.textContent = "🔊 فحص الصوت";
+  checkBtn.style.cssText = "position:fixed;left:8px;top:45%;z-index:99984;display:none;padding:8px 10px;border-radius:999px;background:#f59e0b;color:#1e1b4b;font-size:11px;font-weight:900;border:none";
+  checkBtn.onclick = runVoiceCheck;
+  document.body.appendChild(checkBtn);
+  setInterval(() => { checkBtn.style.display = (typeof STATE !== "undefined" && STATE.activeRoomId) ? "block" : "none"; }, 1000);
+
   window.SAWAD_LIVE = LIVE;
   // Auto-unlock incoming audio & mic stream on first user gesture (Chrome Android autoplay policy)
   const __autoVoiceUnlock = () => {
@@ -21791,7 +21898,8 @@ window.SAWAD_FIREBASE_CONFIG = {
           }
           activeIds.forEach(pid => {
             if (!pid || pid === uid) return;
-            if (!peers[pid]) {
+            sendSignal(vRid, pid, { type: "reset", data: 1 });
+            if (!peers[pid] && String(uid) < String(pid)) {
               getOrCreatePeer(vRid, pid, true);
             }
           });
