@@ -19394,17 +19394,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     } else if (shouldOffer) {
       try { pc.addTransceiver("audio", { direction: "recvonly" }); } catch (e) {}
     }
-    if (shouldOffer) {
-      setTimeout(async () => {
-        try {
-          if (pc.signalingState === "stable" && !pc.localDescription) {
-            const _off = await pc.createOffer({ offerToReceiveAudio: true });
-            await pc.setLocalDescription(_off);
-            sendSignal(roomId, remoteUid, { type: "offer", data: { type: _off.type, sdp: _off.sdp } });
-          }
-        } catch (e) {}
-      }, 120);
-    }
+
 
     pc.onicecandidate = ev => {
       if (ev.candidate) {
@@ -19778,20 +19768,22 @@ window.SAWAD_FIREBASE_CONFIG = {
         // Renegotiate with all peers so they hear my mic immediately
         const roomPres = LIVE.presence[_smRid] || {};
         const uid = myUid();
-        for (const pid of Object.keys(roomPres)) {
+        const _allTargets = new Set([...Object.keys(roomPres), ...Object.keys(peers)]);
+        for (const pid of _allTargets) {
           if (pid && pid !== uid) {
             const pc = await getOrCreatePeer(_smRid, pid, false);
             if (pc) {
               try {
                 const _txs = pc.getTransceivers ? pc.getTransceivers() : [];
-                const _hasNegotiatedAudioTx = _txs.some(tx =>
-                  tx && tx.mid !== null && tx.currentDirection !== "stopped" &&
+                const _hasSendingAudioTx = _txs.some(tx =>
+                  tx && tx.mid !== null &&
+                  (tx.currentDirection === "sendrecv" || tx.currentDirection === "sendonly") &&
                   ((tx.receiver && tx.receiver.track && tx.receiver.track.kind === "audio") ||
                    (tx.sender && tx.sender.track && tx.sender.track.kind === "audio"))
                 );
                 attachLocalAudioToPeer(pc);
                 const isConnected = (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed" || pc.connectionState === "connected");
-                if ((!isConnected || !_hasNegotiatedAudioTx) && pc.signalingState === "stable") {
+                if ((!isConnected || !_hasSendingAudioTx) && pc.signalingState === "stable") {
                   const offer = await pc.createOffer({ offerToReceiveAudio: true });
                   await pc.setLocalDescription(offer);
                   sendSignal(_smRid, pid, { type: "offer", data: { type: offer.type, sdp: offer.sdp } });
@@ -20769,6 +20761,20 @@ window.SAWAD_FIREBASE_CONFIG = {
               getOrCreatePeer(roomId, otherId, String(uid) < String(otherId) || isStuckNew);
             } else {
               attachLocalAudioToPeer(pc);
+              if (isMeOnActiveSeat() && !isMeSeatMuted() && pc.signalingState === "stable") {
+                const _txs = pc.getTransceivers ? pc.getTransceivers() : [];
+                const _canSend = _txs.some(tx =>
+                  tx && tx.mid !== null &&
+                  (tx.currentDirection === "sendrecv" || tx.currentDirection === "sendonly")
+                );
+                if (!_canSend) {
+                  pc.createOffer({ offerToReceiveAudio: true }).then(off =>
+                    pc.setLocalDescription(off).then(() =>
+                      sendSignal(roomId, otherId, { type: "offer", data: { type: off.type, sdp: off.sdp } })
+                    )
+                  ).catch(() => {});
+                }
+              }
             }
           });
           // Ensure mic stays live if on seat & UNMUTED (never send mic when muted)
