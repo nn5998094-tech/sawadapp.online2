@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="44%" r="46%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#0a0618" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldMain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="45%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="50%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#070512"/>
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+  <g transform="translate(256,238) scale(0.92) translate(-256,-256)">
+    <path d="M138 258L114 138l74 54 68-86 68 86 74-54-24 120H138zm10 22h216v22H148v-22z" fill="url(#goldMain)"/>
+    <circle cx="256" cy="96" r="10" fill="#fef08a"/>
+    <circle cx="110" cy="128" r="7" fill="#fde68a"/>
+    <circle cx="402" cy="128" r="7" fill="#fde68a"/>
+    <text x="256" y="388" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="60" letter-spacing="1" fill="url(#goldText)">Sawad Online</text>
+    <line x1="94" y1="422" x2="232" y2="422" stroke="url(#goldMain)" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+    <polygon points="256,410 268,422 256,434 244,422" fill="#fde047"/>
+    <line x1="280" y1="422" x2="418" y2="422" stroke="url(#goldMain)" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+  </g>
+</svg>
