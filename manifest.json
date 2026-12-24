@@ -1,8 +1,8 @@
 {
   "id": "sawad-online",
-  "name": "سواد أونلاين",
-  "short_name": "سواد أونلاين",
-  "description": "منصة الغرف الصوتية والوكالات والـ VIP",
+  "name": "Sawad Online",
+  "short_name": "Sawad Online",
+  "description": "Royal Voice Rooms & VIP",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,8 +11,8 @@
     "fullscreen"
   ],
   "orientation": "portrait",
-  "background_color": "#070512",
-  "theme_color": "#070512",
+  "background_color": "#0b0716",
+  "theme_color": "#0b0716",
   "lang": "ar",
   "dir": "rtl",
   "categories": [

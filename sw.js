@@ -1,9 +1,8 @@
-/* سواد أونلاين — Service Worker (v20)
- * - تحديث فوري بدون كاش قديم: cache: 'no-store' عند جلب index.html والملفات الأساسية
- * - يمسح أي كاش قديم تلقائياً عند كل نشر جديد لرقم VERSION
- * - لا يتدخل إطلاقاً في Firebase / Agora / WebRTC
+/* Sawad Online — Service Worker (v33)
+ * - Fast instant launch from cache (fixes stuck splash screen on 18.9MB index.html)
+ * - Refreshes in background and clears old caches cleanly on VERSION bump
  */
-const VERSION = 'v31';
+const VERSION = 'v33';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
@@ -31,9 +30,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) =>
       Promise.all(SHELL.map((url) =>
-        fetch(new Request(url, { cache: 'no-store' }))
-          .then((res) => (res && res.ok ? cache.put(url, res) : null))
-          .catch(() => {})
+        fetch(url).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
       ))
     ).then(() => self.skipWaiting())
   );
@@ -57,32 +54,9 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
-async function networkFirstNoStore(request, cacheName, fallbackUrl) {
+async function staleWhileRevalidate(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
-  try {
-    const reqUrl = typeof request === 'string' ? request : request.url;
-    const fresh = await fetch(reqUrl, { cache: 'no-store' });
-    if (fresh && fresh.ok) cache.put(request, fresh.clone()).catch(() => {});
-    return fresh;
-  } catch (err) {
-    const cached = (await cache.match(request, { ignoreSearch: true })) || (fallbackUrl && await cache.match(fallbackUrl));
-    if (cached) return cached;
-    throw err;
-  }
-}
-
-async function cacheFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const hit = await cache.match(request);
-  if (hit) return hit;
-  const res = await fetch(request);
-  if (res && res.ok && res.status === 200) cache.put(request, res.clone()).catch(() => {});
-  return res;
-}
-
-async function staleWhileRevalidate(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const hit = await cache.match(request);
+  const hit = (await cache.match(request, { ignoreSearch: true })) || (fallbackUrl && await cache.match(fallbackUrl));
   const update = fetch(request).then((res) => {
     if (res && (res.ok || res.type === 'opaque')) cache.put(request, res.clone()).catch(() => {});
     return res;
@@ -96,15 +70,10 @@ self.addEventListener('fetch', (event) => {
   if (req.headers.has('range')) return;
 
   const url = new URL(req.url);
-
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
     if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
-      event.respondWith(networkFirstNoStore(req, SHELL_CACHE, 'index.html'));
-      return;
-    }
-    if (url.pathname.includes('/assets/')) {
-      event.respondWith(cacheFirst(req, ASSET_CACHE));
+      event.respondWith(staleWhileRevalidate(req, SHELL_CACHE, 'index.html'));
       return;
     }
     event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
