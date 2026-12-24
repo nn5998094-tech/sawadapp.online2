@@ -9937,9 +9937,6 @@ ${inviteUrl}`);
       window.__sawadLocalMuteVal = nextMuted;
       if (mySeat) {
         mySeat.muted = nextMuted;
-        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
-          try { window.SAWAD_LIVE.syncSeat(room.id, mySeat); } catch (e) {}
-        }
         if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
           try {
             window.SAWAD_LIVE.db.ref(`rooms/${room.id}/seats/${mySeat.num}`).update({
@@ -9948,6 +9945,9 @@ ${inviteUrl}`);
               ts: Date.now()
             });
           } catch (e) {}
+        }
+        if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
+          try { window.SAWAD_LIVE.syncSeat(room.id, mySeat); } catch (e) {}
         }
       }
       const _hasLiveRtc = !!(window.SAWAD_LIVE && window.SAWAD_LIVE.db);
@@ -19622,6 +19622,14 @@ window.SAWAD_FIREBASE_CONFIG = {
     return !st || !!st.muted;
   }
 
+  // أندرويد ممكن يسكّت المايك لما تخرج من التطبيق، فلازم يتفتح من جديد لما ترجع
+  let _micStale = false, _micOpening = null;
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") _micStale = true; });
+  function _micUsable() {
+    if (_micStale && document.visibilityState === "visible") return false;
+    return !!(localStream && localStream.active !== false && localStream.getAudioTracks().some(t => t.readyState === "live" && !t.muted));
+  }
+
   async function ensureLocalMic(forceUnmute) {
     try {
       if (!isMeOnActiveSeat() || (!forceUnmute && isMeSeatMuted())) {
@@ -19630,8 +19638,8 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
       const _tracksNow = (localStream && localStream.getAudioTracks) ? localStream.getAudioTracks() : [];
-      const _hasLiveTrack = !!(localStream && localStream.active !== false && _tracksNow.some(t => t.readyState === "live"));
-      if (!_hasLiveTrack) {
+      if (!_micUsable()) {
+       if (!_micOpening) _micOpening = (async () => {
         if (localStream) {
           try { _tracksNow.forEach(t => { try { t.stop(); } catch (e) {} }); } catch (e) {}
           localStream = null;
@@ -19646,7 +19654,11 @@ window.SAWAD_FIREBASE_CONFIG = {
             latency: 0
           }
         });
+        if (document.visibilityState === "visible") _micStale = false;
+       })().finally(() => { _micOpening = null; });
+       await _micOpening;
       }
+      if (!localStream) return null;
       const shouldMute = isMeSeatMuted();
       localStream.getAudioTracks().forEach(t => { t.enabled = !shouldMute; });
       // Attach/replace live audio track on every open peer connection without duplicate m-lines
@@ -20177,8 +20189,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       // Self-heal: when UNMUTING on an active seat, ensure live mic track exists & is sent to every peer!
       if (!m && isMeOnActiveSeat()) {
         _startBgVoiceKeepAlive();
-        const _liveNow = localStream && localStream.getAudioTracks && localStream.getAudioTracks().some(t => t.readyState === "live");
-        if (!_liveNow) {
+        if (!_micUsable()) {
           ensureLocalMic(true).catch(() => {});
         } else {
           Object.values(peers).forEach(pc => { if (pc) attachLocalAudioToPeer(pc); });
@@ -21059,6 +21070,8 @@ window.SAWAD_FIREBASE_CONFIG = {
         }
       } catch (e) {}
       // Register my own live presence immediately & keep it alive
+      // رسالة صغيرة الأول علشان أظهر بسرعة، وبعدها البيانات الكاملة بالصورة
+      try { LIVE.db.ref(`rooms/${roomId}/presence/${uid}`).update({ id: uid, name: (STATE.user && STATE.user.name) || "مستخدم", isOnline: true, disconnectedAt: null, ts: Date.now() }); } catch (e) {}
       LIVE.writeMyPresence(roomId);
       if (typeof bindRoomEntranceListener === "function") {
         try { bindRoomEntranceListener(roomId); } catch (e) {}
@@ -21074,7 +21087,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
       presenceHeartbeat = setInterval(() => {
         if (activeLiveRoomId === roomId && LIVE.db) {
-          LIVE.writeMyPresence(roomId);
+          try { LIVE.db.ref(`rooms/${roomId}/presence/${uid}`).update({ id: uid, isOnline: true, disconnectedAt: null, ts: Date.now() }); } catch (e) {}
           // Also auto-free any seat whose owner has been offline/disconnected > 3 minutes (180000ms)
           try {
             const _nowHb = Date.now();
