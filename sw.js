@@ -5,7 +5,7 @@
  * - Firebase / Agora / WebRTC وكل ما هو مباشر: لا يتدخل فيه إطلاقاً
  * غيّر رقم VERSION عند كل نشر لإجبار الأجهزة على تجديد الكاش.
  */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';   // محتوى ثابت بأسماء هاش، لا يحتاج لتغيير الرقم
 const LIB_CACHE = 'sawad-libs-' + VERSION;
