@@ -19996,9 +19996,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
       try {
         const app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(cfg);
-        // بعض شبكات الداتا بتعلّق الـ WebSocket، فبنستخدم اتصال HTTPS العادي (long polling)
         LIVE.db = firebase.database(app);
-        try { LIVE.db.INTERNAL.forceLongPolling(); } catch (e) { console.warn("long polling:", e); }
         LIVE.connected = false;
 
         const connRef = LIVE.db.ref(".info/connected");
