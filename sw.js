@@ -3,7 +3,7 @@
  * - يمسح أي كاش قديم تلقائياً عند كل نشر جديد لرقم VERSION
  * - لا يتدخل إطلاقاً في Firebase / Agora / WebRTC
  */
-const VERSION = 'v29';
+const VERSION = 'v31';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
@@ -12,10 +12,10 @@ const SHELL = [
   './',
   'index.html',
   'manifest.json',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon.svg',
-  'icons/apple-touch-icon.png'
+  'icon-192.png',
+  'icon-512.png',
+  'icon.svg',
+  'apple-touch-icon.png'
 ];
 
 const CDN_HOSTS = [
