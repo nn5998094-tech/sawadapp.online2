@@ -19081,6 +19081,21 @@ ${inviteUrl}`);
     }
     if (typeof stopRealMic === "function") { try { stopRealMic(); } catch (e) {} }
     if (STATE.user) { STATE.user.mySeat = null; STATE.user.isMicMuted = true; }
+    // لو السيرفر لسه حاجز كرسي باسمي، أفضّيه
+    if (rid && myId && window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
+      try {
+        const _seatsRef = window.SAWAD_LIVE.db.ref(`rooms/${rid}/seats`);
+        _seatsRef.once("value").then(snap => {
+          if (String(STATE.activeRoomId || STATE.minimizedRoomId || "") === String(rid)) return;
+          const all = snap.val() || {};
+          Object.keys(all).forEach(k => {
+            if (all[k] && all[k].occupied && String(all[k].userId) === myId) {
+              _seatsRef.child(k).update({ occupied: false, userId: "", name: "", avatar: "", muted: false, emoji: "", disconnectedAt: null, ts: Date.now() });
+            }
+          });
+        }).catch(() => {});
+      } catch (e) {}
+    }
     // 2. THEN close live WebRTC & room listeners
     if (rid && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.leaveRoomLive === "function") window.SAWAD_LIVE.leaveRoomLive(rid);
     STATE.activeRoomId = null;
@@ -19720,6 +19735,7 @@ window.SAWAD_FIREBASE_CONFIG = {
   async function getOrCreatePeer(roomId, remoteUid, shouldOffer) {
     if (!remoteUid || String(remoteUid) === myUid()) return null;
     if (peers[remoteUid]) return peers[remoteUid];
+    if (Date.now() < Number(window.__sawadForceOfferUntil || 0)) shouldOffer = true;
     const pc = new RTCPeerConnection(ICE_CFG);
     pc.__createdAt = Date.now();
     peers[remoteUid] = pc;
@@ -20506,7 +20522,9 @@ window.SAWAD_FIREBASE_CONFIG = {
     },
 
     syncSeat(roomId, seat) {
-      if (!LIVE.db || !roomId || !seat || !seat.num) return;
+      if (!seat || !seat.num) return;
+      if (!seat.occupied && _savedMicSeatInfo && _savedMicSeatInfo.roomId === String(roomId) && _savedMicSeatInfo.seatNum === Number(seat.num)) _savedMicSeatInfo = null;
+      if (!LIVE.db || !roomId) return;
       try {
         const av = seat.avatar || "";
         const sRef = LIVE.db.ref(`rooms/${roomId}/seats/${seat.num}`);
@@ -21359,6 +21377,10 @@ window.SAWAD_FIREBASE_CONFIG = {
         const msg = snap.val();
         try { snap.ref.remove(); } catch (e) {}
         if (!msg || !msg.from || msg.from === uid) return;
+        if (msg.type === "reset") {
+          if (Date.now() - Number(window.__sawadForceOfferUntil || 0) > 0) { closePeer(msg.from); await getOrCreatePeer(roomId, msg.from, false); }
+          return;
+        }
         let pc = await getOrCreatePeer(roomId, msg.from, false);
         if (!pc) return;
         // لو الطرف التاني عمل اتصال جديد (بصمة مختلفة) نقفل القديم ونبدأ من جديد
@@ -21527,6 +21549,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     },
 
     leaveRoomLive(roomId) {
+      _savedMicSeatInfo = null;
       if (presenceHeartbeat) { clearInterval(presenceHeartbeat); presenceHeartbeat = null; }
       detachRoomListeners();
       closeAllPeers();
@@ -21912,6 +21935,11 @@ window.SAWAD_FIREBASE_CONFIG = {
       const uid = myUid();
       _rememberMySeatIfOnMic(vRid);
       // 1. Force-close all stale RTCPeerConnections bound to the old Wi-Fi/Data interface
+      // نقول للباقيين يقفلوا خط الصوت القديم، وأنا اللي أعمل العرض الجديد
+      const _others = new Set([...Object.keys(peers), ...Object.keys((LIVE.presence && LIVE.presence[vRid]) || {})]);
+      _others.delete(uid);
+      _others.forEach(pid => sendSignal(vRid, pid, { type: "reset", data: true }));
+      window.__sawadForceOfferUntil = Date.now() + 8000;
       closeAllPeers();
       // 2. Re-bind room listeners cleanly & update presence (even while Firebase finishes connecting on 4G)
       if (LIVE.db) {
@@ -22012,6 +22040,13 @@ window.SAWAD_FIREBASE_CONFIG = {
     const _conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (_conn && typeof _conn.addEventListener === "function") {
       let _lastNetSig = String(_conn.type || "");
+      document.addEventListener("visibilitychange", () => {
+        const nowSig = String(_conn.type || "");
+        if (document.visibilityState === "visible" && nowSig !== _lastNetSig && nowSig !== "none") {
+          _lastNetSig = nowSig;
+          _handleNetworkSwitch("resume:" + nowSig);
+        }
+      });
       _conn.addEventListener("change", () => {
         const nextSig = String(_conn.type || "");
         if (nextSig !== _lastNetSig && nextSig !== "none") {
