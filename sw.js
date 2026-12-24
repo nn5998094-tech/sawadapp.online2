@@ -1,8 +1,8 @@
-/* Sawad Online — Service Worker (v41)
+/* Sawad Online — Service Worker (v42)
  * - Fast instant launch from cache (fixes stuck splash screen on 18.9MB index.html)
  * - Refreshes in background and clears old caches cleanly on VERSION bump
  */
-const VERSION = 'v41';
+const VERSION = 'v42';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
@@ -27,13 +27,18 @@ const CDN_HOSTS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) =>
-      Promise.all(SHELL.map((url) =>
-        fetch(url, { cache: 'reload' }).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
-      ))
-    ).then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL_CACHE);
+    // index.html كبير: ننزّله مرة واحدة بس. ولو التنزيل فشل، النسخة القديمة تفضل شغالة
+    const page = await fetch('index.html', { cache: 'reload' });
+    if (!page.ok) throw new Error('index ' + page.status);
+    await cache.put('./', page.clone());
+    await cache.put('index.html', page);
+    await Promise.all(SHELL.filter((u) => u !== './' && u !== 'index.html').map((url) =>
+      fetch(url).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
+    ));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -73,7 +78,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
     if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
-      event.respondWith(staleWhileRevalidate(req, SHELL_CACHE, 'index.html'));
+      // من الكاش على طول؛ التحديث بييجي لما رقم VERSION يتغير
+      event.respondWith(caches.open(SHELL_CACHE).then(async (cache) =>
+        (await cache.match('index.html')) || fetch(req)));
       return;
     }
     event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));
