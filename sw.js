@@ -3,7 +3,7 @@
  * - يمسح أي كاش قديم تلقائياً عند كل نشر جديد لرقم VERSION
  * - لا يتدخل إطلاقاً في Firebase / Agora / WebRTC
  */
-const VERSION = 'v22';
+const VERSION = 'v23';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-v1';
 const LIB_CACHE = 'sawad-libs-' + VERSION;
