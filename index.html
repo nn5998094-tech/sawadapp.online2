@@ -2954,18 +2954,31 @@ try {
           vid.preload = "auto";
           vid.style.cssText = "width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;";
           host.appendChild(vid);
-          try {
-            const p = vid.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          } catch (e) {}
+          const _tryPlayBg = () => {
+            try {
+              if (!document.body.contains(vid)) return;
+              vid.muted = true;
+              const p = vid.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            } catch (e) {}
+          };
+          vid.addEventListener("canplay", _tryPlayBg, { once: true });
+          vid.addEventListener("loadeddata", _tryPlayBg, { once: true });
+          _tryPlayBg();
+          setTimeout(_tryPlayBg, 180);
         }
       } else if (mediaType === "video") {
         const vid = host.querySelector("video");
-        if (vid && vid.paused) {
-          try {
-            const p = vid.play();
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          } catch (e) {}
+        if (vid) {
+          vid.muted = true;
+          vid.defaultMuted = true;
+          vid.playsInline = true;
+          if (vid.paused || vid.readyState < 2) {
+            try {
+              const p = vid.play();
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            } catch (e) {}
+          }
         }
       }
     }
@@ -10163,7 +10176,25 @@ ${inviteUrl}`);
         if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.setMicMuted === "function") window.SAWAD_LIVE.setMicMuted(false);
         if (window.SAWAD_LIVE && typeof window.SAWAD_LIVE.startMic === "function") window.SAWAD_LIVE.startMic();
       }
-      render();
+      // Lightweight DOM-only mic update to prevent adjacent mics from flickering/rebuilding
+      try {
+        const _mb = document.getElementById("live-mic-badge");
+        if (_mb) {
+          _mb.classList.toggle("bg-rose-500/85", !!nextMuted);
+          _mb.classList.toggle("bg-emerald-500/85", !nextMuted);
+          const _micSvg = nextMuted
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-white"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-white"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+          _mb.innerHTML = _micSvg;
+        }
+        if (nextMuted) {
+          document.querySelectorAll(`[data-seat-uid="${String(STATE.user.id || "")}"]`).forEach(el => {
+            el.classList.remove("mic-speaking-active");
+          });
+        }
+      } catch (e) {
+        render();
+      }
     }
 
 
@@ -11750,19 +11781,15 @@ ${inviteUrl}`);
         const _spawnTargetMode = STATE.giftTargetMode;
         const _spawnSeats = occupiedSeats.map(s => s.num);
         const _spawnDst = (targetSeat && targetSeat.num) ? targetSeat.num : (STATE.giftTargetSeat || 1);
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (_spawnTargetMode === "all_mics") {
-              _spawnSeats.forEach((sn, _idx) => {
-                setTimeout(() => {
-                  flyGiftToSeat(gift, sn, { forceAll: true, fromUid: String((STATE.user && STATE.user.id) || "") });
-                }, _idx * 75);
-              });
-            } else {
-              flyGiftToSeat(gift, _spawnDst);
-            }
-          }, 20);
-        });
+        if (_spawnTargetMode === "all_mics") {
+          _spawnSeats.forEach((sn, _idx) => {
+            setTimeout(() => {
+              flyGiftToSeat(gift, sn, { forceAll: true, fromUid: String((STATE.user && STATE.user.id) || "") });
+            }, _idx * 45);
+          });
+        } else {
+          flyGiftToSeat(gift, _spawnDst);
+        }
       }
       STATE.giftsDrawerOpen = false;
 
@@ -18742,10 +18769,8 @@ ${inviteUrl}`);
         const _onSeatAlready = !!(Array.isArray(rm.seats) && _chkMyId && rm.seats.some(s => s && s.occupied && String(s.userId) === _chkMyId));
         if (
           String(STATE.minimizedRoomId || "") === String(rm.id) ||
-          String(STATE.activeRoomId || "") === String(rm.id) ||
           _lsMinRid === String(rm.id) ||
-          _lsActRid === String(rm.id) ||
-          _onSeatAlready
+          (opts && opts.fromResume === true && (_lsActRid === String(rm.id) || _onSeatAlready))
         ) {
           opts.isRestore = true;
         }
@@ -18766,9 +18791,24 @@ ${inviteUrl}`);
       if (!opts.isRestore) {
         window.__roomEnteredAt = Date.now();
         rm.messages = [];
+        window.__roomChatUserScrolledUp = false;
+        window.__roomChatSavedTop = 0;
+        window.__roomChatSavedRoomId = rm.id;
       } else if (!Array.isArray(rm.messages)) {
         rm.messages = [];
       }
+      setTimeout(() => {
+        try {
+          if (typeof syncPersistentRoomBg === "function") syncPersistentRoomBg();
+          const bgV = document.querySelector("#persistent-room-bg-host video");
+          if (bgV) {
+            bgV.muted = true;
+            bgV.playsInline = true;
+            const pr = bgV.play();
+            if (pr && typeof pr.catch === "function") pr.catch(() => {});
+          }
+        } catch (e) {}
+      }, 120);
       const myName = (STATE.user && STATE.user.name) || "مستخدم";
       const myId = String((STATE.user && STATE.user.id) || "");
       const myAv = (typeof getMyAvatarSrc === "function") ? getMyAvatarSrc() : "";
@@ -19270,7 +19310,9 @@ ${inviteUrl}`);
         vipDays: Number(u.vipDays || 0),
         equippedFrameId: u.equippedFrameId || "",
         equippedCarId: u.equippedCarId || "",
+        hideAvatarFrame: !!u.hideAvatarFrame,
         medals: Array.isArray(u.medals) ? u.medals.slice() : [],
+        _metaTs: Number(u._metaTs || Date.now()),
         ts: Date.now()
       };
       try {
@@ -19298,6 +19340,8 @@ ${inviteUrl}`);
       }
       if (p.equippedFrameId) STATE.user.equippedFrameId = p.equippedFrameId;
       if (p.equippedCarId) STATE.user.equippedCarId = p.equippedCarId;
+      if (typeof p.hideAvatarFrame === "boolean") STATE.user.hideAvatarFrame = p.hideAvatarFrame;
+      if (p._metaTs) STATE.user._metaTs = Number(p._metaTs);
       if (Array.isArray(p.medals) && p.medals.length) STATE.user.medals = p.medals.slice();
     } catch (e) {}
   })();
@@ -19369,6 +19413,14 @@ ${inviteUrl}`);
     STATE.activityCenterOpen = false;
     STATE.roomSettingsOpen = false;
     STATE.roomCupOpen = false;
+    if (rid) {
+      const _rmLeave = (STATE.rooms || []).find(r => String(r.id) === String(rid));
+      if (_rmLeave) _rmLeave.messages = [];
+    }
+    window.__roomEnteredAt = 0;
+    window.__roomChatUserScrolledUp = false;
+    window.__roomChatSavedTop = 0;
+    window.__roomChatSavedRoomId = null;
     if (typeof closeRoomExitPopover === "function") closeRoomExitPopover();
     render();
   }
@@ -20678,9 +20730,12 @@ window.SAWAD_FIREBASE_CONFIG = {
               if (Array.isArray(u.medals) && (u.medalsTs || u.medals.length > (Array.isArray(STATE.user.medals) ? STATE.user.medals.length : 0))) {
                 STATE.user.medals = u.medals.slice();
               }
-              if (u.equippedFrameId && !STATE.user.equippedFrameId) STATE.user.equippedFrameId = u.equippedFrameId;
-              if (u.equippedCarId && !STATE.user.equippedCarId) STATE.user.equippedCarId = u.equippedCarId;
-              if (isValidAvatarSrc(u.avatar) && !isValidAvatarSrc(STATE.user.avatar)) STATE.user.avatar = u.avatar.trim();
+              const _myLocalTs = Number(STATE.user._metaTs || 0);
+              const _myRemTs = Number(u._metaTs || u.ts || 0);
+              if (u.equippedFrameId && (_myRemTs >= _myLocalTs || !STATE.user.equippedFrameId)) STATE.user.equippedFrameId = u.equippedFrameId;
+              if (typeof u.hideAvatarFrame === "boolean" && _myRemTs >= _myLocalTs) STATE.user.hideAvatarFrame = u.hideAvatarFrame;
+              if (u.equippedCarId && (_myRemTs >= _myLocalTs || !STATE.user.equippedCarId)) STATE.user.equippedCarId = u.equippedCarId;
+              if (isValidAvatarSrc(u.avatar) && (_myRemTs >= _myLocalTs || !isValidAvatarSrc(STATE.user.avatar))) STATE.user.avatar = u.avatar.trim();
               if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
             }
           });
@@ -21302,11 +21357,14 @@ window.SAWAD_FIREBASE_CONFIG = {
               if (!rEntry || typeof rEntry !== "object") return;
               const rTs = Number(rEntry._ts || 0);
               const lTs = Number((lEntry && lEntry._ts) || 0);
-              if (!_iAmOwner || !lEntry || rTs >= lTs) {
+              if (!lEntry || rTs >= lTs) {
                 merged[k] = { ...(lEntry || {}), ...rEntry };
-              } else if (_iAmOwner && lTs > rTs) {
-                pushMap[k] = lEntry;
-                needPush = true;
+              } else if (lTs > rTs) {
+                merged[k] = { ...rEntry, ...lEntry };
+                if (_iAmOwner) {
+                  pushMap[k] = merged[k];
+                  needPush = true;
+                }
               }
             });
             if (_iAmOwner) {
@@ -21783,7 +21841,8 @@ window.SAWAD_FIREBASE_CONFIG = {
           });
           LIVE.unlockAllAudio();
         }
-        if (STATE.activeRoomId === roomId && changed) safeRender();
+        const _skipSelfMuteEcho = (Date.now() - Number(window.__sawadLocalMuteTs || 0)) < 1600;
+        if (STATE.activeRoomId === roomId && changed && !_skipSelfMuteEcho) safeRender();
       };
       seatsRef.on("value", onSeatsVal);
       roomListeners.push({ ref: seatsRef, ev: "value", fn: onSeatsVal });
@@ -21865,13 +21924,35 @@ window.SAWAD_FIREBASE_CONFIG = {
         rm.messages.push({ ...msg, id: mid });
         if (rm.messages.length > 60) rm.messages = rm.messages.slice(-60);
         if (typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
-          if (typeof window.__sawadIsTyping === "function" && window.__sawadIsTyping()) {
+          const sc = document.getElementById("room-chat-scroll");
+          const _isUserUp = !!(window.__roomChatUserScrolledUp && String(window.__roomChatSavedRoomId || "") === String(STATE.activeRoomId));
+          if (sc && typeof renderChatMessageBubble === "function") {
+            try {
+              const _tab = STATE.roomChatTab || "all";
+              const _msgItem = rm.messages[rm.messages.length - 1];
+              const _show = (_tab === "all") || (_tab === "gifts" && _msgItem.type === "gift") || (_tab === "msgs" && _msgItem.type !== "gift");
+              if (_show) {
+                sc.insertAdjacentHTML("beforeend", renderChatMessageBubble(_msgItem, rm));
+                while (sc.children.length > 65) sc.removeChild(sc.firstElementChild);
+              }
+              if (!_isUserUp) {
+                sc.scrollTop = sc.scrollHeight;
+                window.__roomChatSavedTop = sc.scrollTop;
+              }
+            } catch (e) {
+              if (!_isUserUp) {
+                const sc2 = document.getElementById("room-chat-scroll");
+                if (sc2) sc2.scrollTop = sc2.scrollHeight;
+              }
+            }
+          } else if (typeof window.__sawadIsTyping === "function" && window.__sawadIsTyping()) {
             window.__sawadPendingSafeRender = true;
           } else {
             safeRender();
             setTimeout(() => {
-              const sc = document.getElementById("room-chat-scroll");
-              if (sc) sc.scrollTop = sc.scrollHeight;
+              const sc2 = document.getElementById("room-chat-scroll");
+              const up2 = !!(window.__roomChatUserScrolledUp && String(window.__roomChatSavedRoomId || "") === String(STATE.activeRoomId));
+              if (sc2 && !up2) sc2.scrollTop = sc2.scrollHeight;
             }, 20);
           }
         }
@@ -25828,7 +25909,7 @@ setInterval(function () {
     var _v10Obs = new MutationObserver(function () { _mountVip10(document); });
     _v10Obs.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {
-    setInterval(function () { _mountVip10(document); }, 800);
+    setInterval(function () { if (!window.__activeFlyGifts) _mountVip10(document); }, 2500);
   }
 })();
 </script>
@@ -26382,7 +26463,7 @@ window.addEventListener("online", function () {
       });
     } catch (e) {}
   }
-  setInterval(fixVipPreviewLabels, 1500);
+  setInterval(function () { if (!window.__activeFlyGifts) fixVipPreviewLabels(); }, 3000);
 })();
 </script>
 
@@ -26954,7 +27035,8 @@ try {
             if (el.scrollHeight > el.clientHeight + 40 && el.querySelector("[class*='rounded']")) {
               // Keep room chat near bottom when typing
               if (el.id === "room-chat-scroll" || (el.className || "").indexOf("space-y-1.5") !== -1) {
-                el.scrollTop = el.scrollHeight;
+                var _kbUp = !!(window.__roomChatUserScrolledUp && String(window.__roomChatSavedRoomId || "") === String((typeof STATE !== "undefined" && STATE.activeRoomId) || ""));
+                if (!_kbUp) el.scrollTop = el.scrollHeight;
               }
             }
           });
@@ -27388,7 +27470,7 @@ img.sw-v22-anim-frame {
       }
     });
   }
-  setInterval(polishAnimatedFrames, 900);
+  setInterval(function () { if (!window.__activeFlyGifts) polishAnimatedFrames(); }, 2500);
   if (document.readyState !== "loading") polishAnimatedFrames();
   else document.addEventListener("DOMContentLoaded", polishAnimatedFrames);
 
@@ -28113,7 +28195,7 @@ img {
     });
     _v9Obs.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {
-    setInterval(function () { _mountVip9(document); }, 900);
+    setInterval(function () { if (!window.__activeFlyGifts) _mountVip9(document); }, 2500);
   }
 })();
 </script>
