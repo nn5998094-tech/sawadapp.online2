@@ -5935,9 +5935,9 @@ try {
             <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="star" class="w-4 h-4 text-purple-300"></i> مستواي <span class="text-[11px] text-amber-300">Lv${STATE.user.level}</span></div>
             <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i>
           </button>
-          <button onclick="openMyAgencyModal()" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
-            <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> دخلي والوكالة</div>
-            <div class="flex items-center gap-1.5 text-[11px] text-emerald-300">${myAgency ? myAgency.name : 'غير منضم'} <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i></div>
+          <button onclick="sawadAgencyOpen()" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
+            <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> الوكالة</div>
+            <div class="flex items-center gap-1.5 text-[11px] text-emerald-300">${STATE.user.isHostAgency ? 'وكيل' : ''} <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i></div>
           </button>
           <button onclick="STATE.vipPreviewLevel=STATE.user.vipLabel; openSubPage('vip_page')" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
             <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> شارة وإطار الـ VIP</div>
@@ -6418,6 +6418,7 @@ try {
         "هدايا": "🎁 هدايا",
         "فقاعة": "💬 فقاعات"
       };
+      if (isCurrentUserAdmin()) (STATE.storeItems || []).forEach(x => { x.owned = true; });
       const allTabItems = (STATE.storeItems || []).filter(it => it.enabled !== false && it.cat === STATE.storeTab && (!STATE.storeMyOnly || it.owned));
       const items = allTabItems;
       const selected = (STATE.storeItems || []).find(it => it.id === STATE.selectedStoreItemId && it.cat === STATE.storeTab) || items[0] || STATE.storeItems[0];
@@ -6445,19 +6446,11 @@ try {
           </div>
         </div>
 
-        <!-- Store Category Tabs (Horizontally Scrollable RTL + Left/Right Arrows) -->
-        <div class="flex items-center gap-1 px-1.5 py-2 border-b border-white/10 bg-[#120624]/90">
-          <button onclick="const el=document.getElementById('store-tabs-scroll'); if(el) el.scrollBy({left:110,behavior:'smooth'})" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 flex items-center justify-center shrink-0" title="يمين">
-            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-          </button>
-          <div id="store-tabs-scroll" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-black scroll-smooth px-0.5">
+        <!-- Store categories -->
+        <div class="sw-tabs">
             ${tabs.map(t => `
-              <button onclick="STATE.storeTab='${t}'; STATE.selectedStoreItemId=null; render()" class="shrink-0 px-3 py-1.5 rounded-full whitespace-nowrap transition ${STATE.storeTab === t ? 'gold-gradient text-slate-950 shadow-[0_0_14px_rgba(251,191,36,0.45)] scale-[1.02]' : 'text-purple-100/85 hover:text-white bg-white/[0.06] border border-white/10'}">${tabLabels[t] || t}</button>
+              <button onclick="STATE.storeTab='${t}'; STATE.selectedStoreItemId=null; render()" class="sw-tab ${STATE.storeTab === t ? 'on' : ''}"><i>${tabLabels[t].split(' ')[0]}</i>${tabLabels[t].split(' ').slice(1).join(' ')}</button>
             `).join("")}
-          </div>
-          <button onclick="const el=document.getElementById('store-tabs-scroll'); if(el) el.scrollBy({left:-110,behavior:'smooth'})" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 flex items-center justify-center shrink-0" title="شمال">
-            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-          </button>
         </div>
 
         ${STATE.storeMyOnly ? `
@@ -6513,7 +6506,7 @@ try {
         </div>
 
         <!-- Luxury Product Grid -->
-        <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-5 pt-1 grid grid-cols-3 gap-2.5 content-start" style="-webkit-overflow-scrolling:touch;">
+        <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-5 pt-1 grid grid-cols-2 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
           ${items.length === 0 ? `<div class="col-span-3 text-center text-xs text-purple-300 py-10">لا توجد مقتنيات مملوكة في هذا القسم بعد.</div>` : ""}
           ${items.map(it => {
             const isVid = !!(it.isVideo && it.videoKey && ASSETS[it.videoKey]);
@@ -6533,7 +6526,7 @@ try {
             <div onclick="if(window.__storeLongPressFired){window.__storeLongPressFired=false;return;}${clickAct}" onpointerdown="window.__storeLongPressStart && window.__storeLongPressStart('${it.id}')" onpointerup="window.__storeLongPressCancel && window.__storeLongPressCancel()" onpointerleave="window.__storeLongPressCancel && window.__storeLongPressCancel()" onpointercancel="window.__storeLongPressCancel && window.__storeLongPressCancel()" oncontextmenu="if(window.__isSawadStoreOwner && window.__isSawadStoreOwner()){event.preventDefault();window.openAdminEditStoreItemModal('${it.id}');}" class="cursor-pointer select-none rounded-2xl p-2 bg-gradient-to-b from-[#26114d]/95 to-[#15082d]/98 border ${cardStyle} flex flex-col items-center text-center gap-1 relative transition active:scale-[0.97]">
               <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full ${badgeCls} text-[7.5px] font-black z-10 shadow">${badgeText}</span>
               ${isVid ? `<button type="button" onclick="event.stopPropagation(); STATE.selectedStoreItemId='${it.id}'; previewEntranceItem('${it.id}');" title="تجربة بالصوت" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black flex items-center justify-center z-20 shadow-[0_0_10px_rgba(251,191,36,0.75)]">▶</button>` : ''}
-              <div class="w-16 h-16 flex items-center justify-center mt-2.5 overflow-hidden rounded-xl bg-black/25 border border-white/5">
+              <div class="w-full h-24 flex items-center justify-center mt-4 overflow-hidden rounded-2xl" style="background:radial-gradient(circle,rgba(168,85,247,.28),rgba(0,0,0,.28) 75%)">
                 ${getStoreItemVisual(it, false)}
               </div>
               <div class="text-[10px] font-extrabold text-white truncate w-full mt-1">${it.name}</div>
@@ -6855,73 +6848,7 @@ try {
             <div class="pointer-events-none absolute inset-0 rounded-t-[28px] border-t border-purple-300/20" style="background:radial-gradient(circle at 50% 0%,rgba(168,85,247,0.2),transparent 65%);"></div>
             `}
 
-            <!-- Avatar + CP Partner Side-by-Side -->
-            <div class="relative z-30 -mt-[70px] mb-2.5 flex items-end justify-start gap-1.5 pr-1">
-              <div class="relative shrink-0">
-                <div class="relative ${hasVip ? 'w-[66px] h-[66px]' : 'w-[80px] h-[80px]'} flex items-center justify-center shrink-0">
-                  <div class="${hasVip ? 'w-[66px] h-[66px] ' + frameCls : 'absolute z-10'} rounded-full overflow-hidden" style="${hasVip ? '' : 'left:50%;top:46.8%;transform:translate(-50%,-50%);width:59%;height:59%;background:#120624;'}">
-                    ${pAvatar ? `<img src="${pAvatar}" alt="avatar" class="w-full h-full rounded-full object-cover object-center block" />` : `<div class="w-full h-full rounded-full bg-[#241042] flex items-center justify-center text-base font-black text-purple-200">${(pName || "ع").charAt(0)}</div>`}
-                  </div>
-                  ${!hasVip ? `<img src="${getLevelTierSet(pLevel).frame}" class="pointer-events-none absolute inset-0 w-full h-full wolf-frame-alive object-contain z-20" />` : ''}
-                </div>
-                ${isSelf ? `
-                <label class="cursor-pointer absolute -bottom-1 -left-1 z-30 w-6 h-6 rounded-full bg-amber-400 border-2 border-[#14072b] text-slate-950 flex items-center justify-center text-[11px] shadow hover:scale-110 transition" title="تغيير الصورة الشخصية فوراً">
-                  📷
-                  <input type="file" accept="image/*" class="hidden" onchange="instantUploadMyAvatar(this)" />
-                </label>` : ''}
-              </div>
-
-              ${cp ? (() => {
-                const _hdrCm = (typeof window.getSawadCpMeta === 'function')
-                  ? window.getSawadCpMeta(cp, targetId)
-                  : { days: 1 };
-                const _hdrPartnerId = String(cp.id || '');
-                const _hdrDbU = (Array.isArray(STATE.usersDb) && _hdrPartnerId)
-                  ? STATE.usersDb.find(x => x && String(x.id) === _hdrPartnerId)
-                  : null;
-                const _hdrVipRaw = String((_hdrDbU && _hdrDbU.vipLabel) || cp.vipLabel || '').trim();
-                const _hdrVipNorm = _hdrVipRaw.toUpperCase().replace(/\s+/g, '');
-                const _hdrHasVip = !!(_hdrVipNorm && _hdrVipNorm !== 'VIP0' && /^S?VIP\d+/i.test(_hdrVipNorm));
-                const _hdrHideFrame = !!(_hdrDbU && _hdrDbU.hideAvatarFrame);
-                const _hdrShowVipFrame = _hdrHasVip && !_hdrHideFrame && typeof getVipFrameClass === 'function';
-                const _hdrVipCls = _hdrShowVipFrame ? getVipFrameClass(_hdrVipRaw) : '';
-                const _hdrCpFrame = window.SAWAD_CP_FRAME_IMG || '';
-                const _hdrCpHeart = window.SAWAD_CP_HEART_IMG || '';
-                const _hdrDayTxt = _hdrCm.days <= 1 ? 'CP • يوم 1' : ('CP • ' + _hdrCm.days + ' يوم');
-                return `
-                <!-- Animated Royal Heart + Flowing Red Pulse + Rising Hearts Bridge -->
-                <div class="relative z-40 -mx-2 mb-5 w-[44px] h-[64px] flex items-center justify-center shrink-0" title="علاقة CP">
-                  <svg viewBox="0 0 120 28" class="pointer-events-none absolute -inset-x-3 w-[calc(100%+24px)] h-[24px] overflow-visible" fill="none">
-                    <path d="M0 14 L26 14 L34 4 L40 24 L48 14 L72 14 L80 4 L86 24 L94 14 L120 14" stroke="rgba(255,46,85,0.42)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path class="cp-ecg-flow" d="M60 14 L48 14 L40 24 L34 4 L26 14 L0 14" stroke="#ff2e55" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path class="cp-ecg-flow" d="M60 14 L72 14 L80 4 L86 24 L94 14 L120 14" stroke="#ff2e55" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  ${_hdrCpHeart
-                    ? `<img src="${_hdrCpHeart}" alt="قلب CP" class="cp-heart-wing-beat relative z-[3] w-[38px] h-[38px] object-contain drop-shadow-[0_0_9px_rgba(244,63,94,0.9)]" />`
-                    : `<span class="cp-heart-wing-beat relative z-[3] text-[20px] leading-none text-rose-500">❤</span>`
-                  }
-                  <span class="sw-cp-hdr-rh" style="left:4px;animation-delay:0s;">❤</span>
-                  <span class="sw-cp-hdr-rh" style="left:18px;animation-delay:0.75s;font-size:8.5px;color:#fda4af;">❤</span>
-                  <span class="sw-cp-hdr-rh" style="right:4px;animation-delay:1.5s;font-size:9px;color:#fb7185;">❤</span>
-                </div>
-
-                <!-- Partner Avatar: Live VIP Frame if wearing VIP, otherwise Transparent CP Crystal Rose Frame -->
-                <div ${cp.id ? `onclick="openPublicProfile('${cp.id}')"` : (isSelf ? `onclick="openCpPairModal()"` : '')} class="relative shrink-0 cursor-pointer group flex flex-col items-center mb-1" title="${cp.name || 'شريك CP'}">
-                  <div class="relative w-[68px] h-[68px] flex items-center justify-center">
-                    ${_hdrShowVipFrame
-                      ? `<div class="w-[54px] h-[54px] ${_hdrVipCls}"><div class="w-full h-full rounded-full overflow-hidden bg-[#1e0619] flex items-center justify-center text-base font-black text-pink-100">${cpPartnerAvatar ? `<img src="${cpPartnerAvatar}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center" />` : `<span>${String(cp.name || '؟').charAt(0)}</span>`}</div></div>`
-                      : `<div class="w-[46px] h-[46px] rounded-full overflow-hidden bg-[#1a0624] flex items-center justify-center text-base font-black text-pink-100 mt-1.5 relative z-[2]">${cpPartnerAvatar ? `<img src="${cpPartnerAvatar}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center" />` : `<span>${String(cp.name || '؟').charAt(0)}</span>`}</div>${_hdrCpFrame ? `<img src="${_hdrCpFrame}" alt="" class="pointer-events-none absolute -inset-[5%] w-[110%] h-[110%] object-contain z-[4] drop-shadow-[0_0_6px_rgba(192,132,252,0.65)]" />` : ''}`
-                    }
-                  </div>
-                  <span class="-mt-1.5 relative z-20 px-2 py-0.5 rounded-full text-[8px] font-black text-white border border-amber-200/70 shadow-[0_2px_8px_rgba(244,63,94,0.65)] whitespace-nowrap" style="background:linear-gradient(90deg,#be123c,#ec4899);">${_hdrDayTxt}</span>
-                </div>
-              `;
-              })() : (isSelf ? `
-                <button onclick="openCpPairModal()" class="mb-4 mr-1 px-2.5 py-1 rounded-full bg-black/60 border border-pink-400/50 text-[10px] font-black text-pink-200 backdrop-blur-sm">
-                  + ربط CP 💍
-                </button>
-              ` : '')}
-            </div>
+            ${window.sawadProfileHeader({ isSelf: isSelf, targetId: targetId, cp: cp, avatar: pAvatar, name: pName, vip: pVipLabel, partnerAvatar: cpPartnerAvatar, levelFrame: hasVip ? '' : getLevelTierSet(pLevel).frame })}
 
             <!-- Identity Block -->
             <div class="relative z-20 space-y-1.5 text-right pt-1">
@@ -7101,8 +7028,8 @@ try {
                   <div class="relative z-10 flex items-center justify-between gap-0.5">
                     <!-- Right Avatar (Profile Owner — REAL PHOTO inside Transparent Crystal Rose Frame) -->
                     <div class="flex flex-col items-center gap-0.5 shrink-0">
-                      <div class="relative w-[82px] h-[82px] flex items-center justify-center">
-                        <div class="w-[52px] h-[52px] rounded-full overflow-hidden bg-[#1a0624] flex items-center justify-center text-lg font-black text-amber-200 mt-1.5 relative z-[2]">
+                      <div class="relative w-[100px] h-[100px] flex items-center justify-center">
+                        <div class="w-[64px] h-[64px] rounded-full overflow-hidden bg-[#1a0624] flex items-center justify-center text-xl font-black text-amber-200 mt-2 relative z-[2]">
                           ${pAvatar ? `<img src="${pAvatar}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center" />` : (pName || 'ع').charAt(0)}
                         </div>
                         ${_frImg ? `<img src="${_frImg}" alt="" class="pointer-events-none absolute -inset-[5%] w-[110%] h-[110%] object-contain z-[4] drop-shadow-[0_0_6px_rgba(192,132,252,0.55)]" />` : ''}
@@ -7112,15 +7039,16 @@ try {
                     </div>
 
                     <!-- Center Royal Crimson Crowned Heart + Flowing Red ECG Pulse Connecting BOTH Photos -->
-                    <div class="flex-1 flex flex-col items-center justify-center gap-1 min-w-0 -mx-2 z-[5]">
-                      <div class="relative w-full h-[68px] flex items-center justify-center">
-                        <svg viewBox="0 0 220 44" class="pointer-events-none absolute -inset-x-4 w-[calc(100%+32px)] h-[40px] overflow-visible z-[1]" fill="none">
-                          <path d="M0 22 L42 22 L52 8 L60 36 L70 22 L150 22 L160 8 L168 36 L178 22 L220 22" stroke="rgba(255,46,85,0.4)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-                          <path class="cp-ecg-flow" d="M110 22 L70 22 L60 36 L52 8 L42 22 L0 22" stroke="#ff2e55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                          <path class="cp-ecg-flow" d="M110 22 L150 22 L160 8 L168 36 L178 22 L220 22" stroke="#ff2e55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <div class="flex-1 flex flex-col items-center justify-center gap-1 min-w-0 z-[5]">
+                      <div class="relative w-full h-[86px] flex items-center justify-center">
+                        <span class="sw-cp-halo" style="width:88px;height:88px;"></span>
+                        <svg viewBox="0 0 140 44" preserveAspectRatio="none" class="pointer-events-none absolute left-[3px] w-[calc(100%-6px)] h-[40px] z-[1]" fill="none">
+                          <path d="M0 22 L8 22 L15 8 L23 36 L30 22 L110 22 L117 8 L125 36 L132 22 L140 22" stroke="rgba(255,46,85,0.38)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                          <path class="cp-ecg-flow" d="M70 22 L30 22 L23 36 L15 8 L8 22 L0 22" stroke="#ff5473" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                          <path class="cp-ecg-flow" d="M70 22 L110 22 L117 8 L125 36 L132 22 L140 22" stroke="#ff5473" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
                         </svg>
                         ${_htImg
-                          ? `<img src="${_htImg}" alt="قلب السي بي" class="cp-heart-wing-beat relative z-[3] w-[66px] h-[66px] object-contain drop-shadow-[0_0_12px_rgba(244,63,94,0.85)]" />`
+                          ? `<img src="${_htImg}" alt="قلب السي بي" class="cp-heart-wing-beat relative z-[3] w-[82px] h-[82px] max-w-none object-contain drop-shadow-[0_0_12px_rgba(244,63,94,0.85)]" />`
                           : `<span class="cp-heart-wing-beat relative z-[3] text-[36px] text-rose-500">❤</span>`
                         }
                       </div>
@@ -7139,8 +7067,8 @@ try {
 
                     <!-- Left Avatar (CP Partner — REAL PHOTO inside Transparent Crystal Rose Frame) -->
                     <div class="flex flex-col items-center gap-0.5 shrink-0" ${cp && cp.id ? `onclick="openPublicProfile('${cp.id}')"` : ''} style="${cp && cp.id ? 'cursor:pointer;' : ''}">
-                      <div class="relative w-[82px] h-[82px] flex items-center justify-center">
-                        <div class="w-[52px] h-[52px] rounded-full overflow-hidden bg-[#1a0624] flex items-center justify-center text-lg font-black text-pink-200 mt-1.5 relative z-[2]">
+                      <div class="relative w-[100px] h-[100px] flex items-center justify-center">
+                        <div class="w-[64px] h-[64px] rounded-full overflow-hidden bg-[#1a0624] flex items-center justify-center text-xl font-black text-pink-200 mt-2 relative z-[2]">
                           ${cp
                             ? (cpPartnerAvatar
                                 ? `<img src="${cpPartnerAvatar}" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center" />`
@@ -10423,7 +10351,7 @@ ${inviteUrl}`);
         return { label: "المالك", icon: "👑", bg: "linear-gradient(90deg,#92400e 0%,#f59e0b 45%,#fef08a 55%,#b45309 100%)", text: "#1f1202" };
       }
       if (isHost) {
-        return { label: "مضيف", icon: "🎙️", bg: "linear-gradient(90deg,#713f12 0%,#eab308 55%,#fef08a 100%)", text: "#1f1202" };
+        return { label: "وكيل", icon: "🎙️", bg: "linear-gradient(90deg,#713f12 0%,#eab308 55%,#fef08a 100%)", text: "#1f1202" };
       }
       if (room && Array.isArray(room.adminIds) && room.adminIds.includes(userId)) {
         return { label: "أدمن", icon: "🛡️", bg: "linear-gradient(90deg,#1e3a8a 0%,#3b82f6 55%,#bfdbfe 100%)", text: "#fff" };
@@ -10878,7 +10806,7 @@ ${inviteUrl}`);
         pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-slate-950 border border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.65)] shrink-0" style="background:linear-gradient(90deg,#f59e0b,#fef08a,#d97706);">⚡ وكيل شحن</span>`);
       }
       if (isHostAg) {
-        pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-sky-200/80 shadow-[0_0_8px_rgba(14,165,233,0.6)] shrink-0" style="background:linear-gradient(90deg,#0369a1,#0ea5e9,#38bdf8);">🎙️ وكيل مضيفين</span>`);
+        pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-sky-200/80 shadow-[0_0_8px_rgba(14,165,233,0.6)] shrink-0" style="background:linear-gradient(90deg,#0369a1,#0ea5e9,#38bdf8);">🎙️ وكيل</span>`);
       }
       if (pw.canActivateAgencies) {
         pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-purple-300/75 shadow-[0_0_8px_rgba(147,51,234,0.55)] shrink-0" style="background:linear-gradient(90deg,#4c1d95,#7c3aed);">🏢 وكالات وآيديهات</span>`);
@@ -11552,15 +11480,15 @@ ${inviteUrl}`);
         occupiedSeats.forEach(s => {
           s.charisma = addUserRoomCharisma(room, s.userId, _eachAdd);
           if (s.userId === STATE.user.id) STATE.user.diamonds += _eachAdd;
-          if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
-            try { window.SAWAD_LIVE.syncSeat(room.id, s); } catch (e) {}
+          if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncCharisma === "function") {
+            try { window.SAWAD_LIVE.syncCharisma(room.id, s); } catch (e) {}
           }
         });
       } else if (targetSeat) {
         targetSeat.charisma = addUserRoomCharisma(room, targetSeat.userId, totalCost);
         if (targetSeat.userId === STATE.user.id) STATE.user.diamonds += totalCost;
-        if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncSeat === "function") {
-          try { window.SAWAD_LIVE.syncSeat(room.id, targetSeat); } catch (e) {}
+        if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncCharisma === "function") {
+          try { window.SAWAD_LIVE.syncCharisma(room.id, targetSeat); } catch (e) {}
         }
       }
       if (totalCost >= 100000) {
@@ -15803,35 +15731,8 @@ ${inviteUrl}`);
             </div>
           </div>
 
-          <!-- Admin Sub-Tabs (Dedicated Owner-Only Control Sections) -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            ${[
-              ["manual_charge", "💰 شحن يدوي للعملاء"],
-              ["charging", "⚡ وكالات الشحن"],
-              ["hosts", "🎙️ وكالات المضيفين"],
-              ["database", "👥 المستخدمين"],
-              ["medals_manage", "🏅 قسم الإشارات"],
-              ["vip_manage", "👑 قسم الـ VIP"],
-              ["vip_badges_studio", "✨ إشارات وشرائط VIP"],
-              ["special_ids", "💎 الآيديهات المميزة"],
-              ["revoke_ids", "🔙 سحب الآيديهات"],
-              ["id_credentials", "🔑 ربط ID وجيميل برقم سري"],
-              ["frames_manage", "🖼️ قسم الإطارات"],
-              ["logos_manage", "🎨 اللوجوهات والهوية"],
-              ["entrances_manage", "🚗 قسم الدخوليات"],
-              ["activate_new_entrance", "✨ تفعيل دخولية جديدة"],
-              ["gifts_manage", "🎁 قسم الهدايا"],
-              ["overview", "🪙 الخزينة والشحن"],
-              ["banners_rewards", "🎯 البنرات والتارجت"],
-              ["rooms_cup", "🏆 الغرف وكأس الروم"],
-              ["owner_powers", "🛡️ الصلاحيات الحصرية"],
-              ["store_manage", "🛍️ تسعير وتقييم المتجر"],
-              ["ledger", "📜 سجل العمليات"]
-            ].map(([id, label]) => `
-              <button onclick="STATE.adminTab='${id}'; render()" class="px-3 py-2 rounded-xl text-[11.5px] font-black text-center transition ${STATE.adminTab === id ? 'gold-gradient text-slate-950 shadow-lg' : 'bg-white/5 border border-white/10 text-purple-100 hover:bg-white/10'}">${label}</button>
-            `).join("")}
-          </div>
-
+          <!-- Admin menu -->
+          ${window.sawadAdminMenu()}
 
           <!-- TAB: MANUAL DIRECT CLIENT RECHARGE (NO MINIMUM - EVEN 1 OR 3 COINS) -->
           ${STATE.adminTab === "manual_charge" ? (() => {
@@ -21029,6 +20930,12 @@ window.SAWAD_FIREBASE_CONFIG = {
       } catch (e) {}
     },
 
+    // الهدية بتغيّر الكاريزما بس، فمش محتاجين نرفع صورة صاحب الكرسي معاها
+    syncCharisma(roomId, seat) {
+      if (!LIVE.db || !roomId || !seat || !seat.num || !seat.occupied) return;
+      try { LIVE.db.ref(`rooms/${roomId}/seats/${seat.num}`).update({ charisma: Number(seat.charisma || 0), ts: Date.now() }); } catch (e) {}
+    },
+
     broadcastGlobalGiftBanner(payload) {
       if (!LIVE.db || !payload) return;
       try {
@@ -26091,6 +25998,25 @@ setInterval(function () {
   _sawadDownSince = Date.now();
   try { L.db.goOffline(); L.db.goOnline(); } catch (e) {}
 }, 3000);
+/* اختبار حقيقي للاتصال: أبعت إشارة صغيرة ولو السيرفر ما ردّش في 8 ثواني أعيد الاتصال */
+(function () {
+  let waiting = false;
+  function ping() {
+    const L = window.SAWAD_LIVE;
+    if (waiting || !L || !L.db || !L.connected || navigator.onLine === false || typeof STATE === "undefined" || !STATE.user) return;
+    const rid = String(STATE.activeRoomId || STATE.minimizedRoomId || ""), uid = String(STATE.user.id || "");
+    if (!rid || !uid) return;
+    waiting = true;
+    const timer = setTimeout(function () {
+      waiting = false;
+      if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("ping");
+    }, 8000);
+    const answered = function () { clearTimeout(timer); waiting = false; };
+    try { L.db.ref("rooms/" + rid + "/ping/" + uid).set(Date.now()).then(answered, answered); } catch (e) { answered(); }
+  }
+  setInterval(ping, 10000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") ping(); });
+})();
 window.addEventListener("online", function () {
   try {
     if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("online2");
@@ -28199,6 +28125,15 @@ img {
   25%  { opacity: 1; }
   100% { transform: translateY(-48px) scale(1.1); opacity: 0; }
 }
+.sw-cp-halo {
+  position: absolute; left: 50%; top: 50%; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,46,85,0.55) 0%, rgba(236,72,153,0.22) 45%, transparent 70%);
+  transform: translate(-50%,-50%); animation: swCpHalo 1.55s ease-in-out infinite;
+}
+@keyframes swCpHalo {
+  0%,100% { opacity: 0.55; transform: translate(-50%,-50%) scale(0.9); }
+  30%     { opacity: 1;    transform: translate(-50%,-50%) scale(1.15); }
+}
 .sw-cp-hdr-rh {
   position: absolute; bottom: 12px; font-size: 10px; color: #ff2e55;
   text-shadow: 0 0 7px #ff2e55; opacity: 0; pointer-events: none;
@@ -28274,5 +28209,348 @@ window.sawadUnlinkCp = function () {
 };
 </script>
 
+<script id="sawad-agency">
+/* ===== نظام الوكالة (وكيل + مضيفين) ===== */
+(function () {
+  const ROOT = "sawad_agency", MILLION = 1000000, VALID_MIN = 60;
+  const HOST_PAY = 10, AGENT_PAY = 2; // دولار عن كل مليون ماس للمضيف الواحد في الأسبوع
+  const usd = n => num(n) + "$";
+  const $db = () => window.SAWAD_LIVE && window.SAWAD_LIVE.db;
+  const ref = p => $db().ref(ROOT + "/" + p);
+  const me = () => String((STATE.user && STATE.user.id) || "");
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const num = n => Number(n || 0).toLocaleString("en-US");
+  const toast = (m, t) => { if (typeof showToast === "function") showToast(m, t || "info"); };
+
+  /* ---- التاريخ بتوقيت القاهرة ---- */
+  const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
+  const addDays = (k, n) => { const d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const weekStart = k => addDays(k, -((new Date(k + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const weekDays = s => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(s, i));
+  const md = k => k.slice(5, 7) + "." + k.slice(8, 10);
+  const sum = (days, keys) => keys.reduce((a, k) => { const x = (days || {})[k]; if (x) { a.d += Number(x.d || 0); a.m += Number(x.m || 0); if (Number(x.m || 0) >= VALID_MIN) a.v++; } return a; }, { d: 0, m: 0, v: 0 });
+  const monthKeys = days => Object.keys(days || {}).filter(k => k.slice(0, 7) === dayKey().slice(0, 7));
+  const hm = m => Math.floor(m / 60) + "h" + (m % 60) + "min";
+
+  /* ---- الماس بيترحّل لحد ما يكمل مليون ---- */
+  const total = (days, until) => sum(days, Object.keys(days || {}).filter(k => !until || k <= until)).d;
+  const sinceJoin = u => { const from = dayKey(new Date((D.mem[u] || {}).ts || 0)); return Object.fromEntries(Object.entries(D.stats[u] || {}).filter(e => e[0] >= from)); };
+  const weekMillions = (days, start) => Math.floor(total(days, addDays(start, 6)) / MILLION) - Math.floor(total(days, addDays(start, -1)) / MILLION);
+  const requestsList = () => Object.entries(D.withdrawals).flatMap(([w, all]) => Object.entries(all || {}).filter(e => e[1] && e[1].kind).map(([k, x]) => Object.assign({ week: w, key: k }, x)));
+  const askedThisWeek = kind => !!((D.withdrawals[weekStart(dayKey())] || {})[kind + "_" + me()]);
+  const hostPaid = () => requestsList().filter(x => x.kind === "host" && x.uid === me()).reduce((a, x) => a + Number(x.millions || 0), 0);
+  const hostDue = () => Math.max(0, Math.floor(total(D.myStats) / MILLION) - hostPaid());
+  function agentDue() {
+    const claims = requestsList().filter(x => x.kind === "agent" && x.uid === me());
+    const by = {};
+    (D.memberIds || []).forEach(u => {
+      const done = claims.filter(x => x.ts >= (D.mem[u].ts || 0)).reduce((a, x) => a + Number((x.by || {})[u] || 0), 0);
+      const due = Math.floor(total(sinceJoin(u)) / MILLION) - done;
+      if (due > 0) by[u] = due;
+    });
+    return { by, millions: Object.values(by).reduce((a, n) => a + n, 0) };
+  }
+
+  /* ---- السحب يوم الأحد بس، بساعة السيرفر مش ساعة الموبايل ---- */
+  const WITHDRAW_DAY = 0; // 0 = الأحد ، 6 = السبت
+  let clockOffset = 0;
+  const isWithdrawDay = () => new Date(dayKey(new Date(Date.now() + clockOffset)) + "T12:00:00Z").getUTCDay() === WITHDRAW_DAY;
+  const withdrawLabel = (kind, text) => !isWithdrawDay() ? "السحب يوم الأحد بس" : askedThisWeek(kind) ? "سحبت الأسبوع ده" : text;
+
+  /* ---- الصلاحيات ---- */
+  const isOwner = () => typeof isMainAppOwner === "function" && isMainAppOwner();
+  const canActivate = () => { if (isOwner()) return true; const p = typeof getUserExclusivePowers === "function" ? getUserExclusivePowers(me()) : {}; return !!(p.isSuperAdmin || p.isBD); };
+
+  /* ---- تسجيل ماس الهدايا للمستلم ---- */
+  function addStat(uid, field, amount) {
+    if (!$db() || !uid || !(amount > 0)) return;
+    const inc = firebase.database.ServerValue.increment(amount);
+    ref("stats/" + uid + "/" + dayKey() + "/" + field).set(inc).catch(() => {});
+  }
+  const sendGiftOriginal = window.triggerGiftExecution;
+  if (typeof sendGiftOriginal === "function") {
+    window.triggerGiftExecution = function (gift, qty, seatNum) {
+      const room = STATE.rooms.find(r => r.id === STATE.activeRoomId);
+      const seats = room ? room.seats.filter(s => s.occupied) : [];
+      const all = STATE.giftTargetMode === "all_mics";
+      const target = seats.find(s => s.num === seatNum) || seats[0];
+      const each = gift ? Number(gift.price || 0) * Number(qty || 0) : 0;
+      const cost = each * (all ? Math.max(1, seats.length) : 1);
+      const enough = Number(STATE.user.coins || 0) >= cost;
+      const to = (all ? seats : target ? [target] : []).map(s => String(s.userId)).filter(u => u && u !== me());
+      const out = sendGiftOriginal.apply(this, arguments);
+      if (room && enough) to.forEach(u => addStat(u, "d", each));
+      return out;
+    };
+  }
+  /* ---- وقت العمل: دقيقة لكل دقيقة على المايك ---- */
+  setInterval(function () {
+    try {
+      const room = STATE.rooms.find(r => String(r.id) === String(STATE.activeRoomId || STATE.minimizedRoomId || ""));
+      if (!room || !room.seats.some(s => s.occupied && String(s.userId) === me() && !s.muted)) return;
+      addStat(me(), "m", 1);
+    } catch (e) {}
+  }, 60000);
+
+  /* ---- البيانات ---- */
+  const get = async p => (await ref(p).once("value")).val();
+  async function load() {
+    try { clockOffset = Number((await $db().ref(".info/serverTimeOffset").once("value")).val() || 0); } catch (e) {}
+    const uid = me();
+    const [agencies, members, myStats, withdrawals] = await Promise.all([get("agencies"), get("members"), get("stats/" + uid), get("withdrawals")]);
+    const list = agencies || {}, mem = members || {};
+    const mine = Object.values(list).find(a => String(a.ownerId) === uid || (a.admins || {})[uid]) || null;
+    const joined = mem[uid] ? list[mem[uid].agencyId] : null;
+    const data = { list, mem, myStats: myStats || {}, withdrawals: withdrawals || {}, mine, joined, stats: {}, requests: {} };
+    if (mine) {
+      const ids = Object.keys(mem).filter(u => mem[u].agencyId === mine.id);
+      data.memberIds = ids;
+      await Promise.all(ids.map(async u => { data.stats[u] = (await get("stats/" + u)) || {}; }));
+      data.requests = (await get("requests/" + mine.id)) || {};
+    }
+    return data;
+  }
+  const userInfo = id => {
+    const u = String(id) === me() ? STATE.user : (STATE.usersDb || []).find(x => String(x.id) === String(id)) || {};
+    const av = String(String(id) === me() && typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : u.avatar || "");
+    return { name: u.name || "عضو " + id, av: /^(data:image\/|https:)/.test(av) ? av : "" };
+  };
+  const avatar = (id, size) => { const u = userInfo(id), st = `width:${size}px;height:${size}px;border-radius:50%;flex:none;border:2px solid #7c22d8;background:#241238;`; return u.av ? `<img src="${esc(u.av)}" style="${st}object-fit:cover">` : `<div style="${st}display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">${esc(u.name[0])}</div>`; };
+
+  /* ---- العرض ---- */
+  let view = "personal", week = "", D = null, box = null, reqType = "join";
+  const btn = (act, text, style, arg) => `<button data-a="${act}" data-v="${esc(arg || "")}" style="border:0;cursor:pointer;font:inherit;font-weight:800;${style}">${text}</button>`;
+  const card = (html, style) => `<div style="background:#f1e8fd;border-radius:14px;padding:12px;margin-top:10px;${style || ""}">${html}</div>`;
+  const cell = (v, l) => `<div style="flex:1;background:#ded0f8;border-radius:10px;padding:12px 4px;text-align:center"><div style="font-size:18px;font-weight:700">${v}</div><div style="font-size:11px;color:#777">${l}</div></div>`;
+  const row = (...c) => `<div style="display:flex;gap:8px;margin-top:8px">${c.join("")}</div>`;
+  const wide = "display:block;width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#fff;color:#7c22d8;border:1.5px solid #7c22d8;";
+  const solid = "display:block;width:100%;margin-top:8px;padding:11px;border-radius:22px;background:#fff;color:#222;";
+  const title = t => `<div style="font-weight:800;margin-top:12px;border-inline-start:4px solid #7c22d8;padding-inline-start:8px">${t}</div>`;
+  const input = (id, ph) => `<input id="${id}" placeholder="${ph}" style="width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #cbb6ee;font:inherit;background:#fff;color:#222">`;
+
+  function personal() {
+    const today = sum(D.myStats, [dayKey()]), w = sum(D.myStats, weekDays(weekStart(dayKey()))), m = sum(D.myStats, monthKeys(D.myStats));
+    const balance = Math.max(0, total(D.myStats) - hostPaid() * MILLION);
+    let h = `<div style="background:#9333ea;color:#fff;border-radius:16px;padding:16px;text-align:center"><div style="font-size:52px">💎</div><div>رصيد الماس:${num(balance)}</div><div>المتاح للسحب: ${usd(hostDue() * HOST_PAY)}</div>${btn("withdraw", withdrawLabel("host", "سحب"), solid)}</div>`;
+    h += btn("salary", "حساب راتبي", "display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;background:#d9c21c;color:#222;");
+    h += card(`<div style="text-align:center;font-weight:800">بياناتي الشخصية</div>${title("بيانات اليوم(" + md(dayKey()) + ")")}${row(cell(hm(today.m), "وقت العمل"), cell(num(today.d), "بيانات الماس"))}${title("بيانات هذا الأسبوع")}${row(cell(w.v, "الأيام الصلاحية"), cell(hm(w.m), "وقت العمل"), cell(num(w.d), "بيانات الماس"))}${title("بيانات هذا الشهر")}${row(cell(m.v, "الأيام الصلاحية"), cell(hm(m.m), "وقت العمل"), cell(num(m.d), "بيانات الماس"))}`);
+    if (D.joined) h += card(`أنت مضيف في وكالة <b>${esc(D.joined.name)}</b> (${esc(D.joined.id)})${btn("leave", "طلب مغادرة الوكالة", wide)}`);
+    else if (!D.mine) h += card(`<b>الانضمام لوكالة</b>${input("ag-join", "اي دي الوكالة")}${btn("join", "إرسال طلب انضمام", wide)}`);
+    return h;
+  }
+  function totals(keys) { return (D.memberIds || []).reduce((a, u) => { a.d += sum(D.stats[u], typeof keys === "function" ? keys(D.stats[u]) : keys).d; a.lv += weekMillions(sinceJoin(u), weekStart(dayKey())); return a; }, { d: 0, lv: 0 }); }
+  function agencyTab() {
+    const a = D.mine;
+    let h = "";
+    if (a) {
+      const boss = String(a.ownerId) === me(), w = totals(weekDays(weekStart(dayKey()))), m = totals(monthKeys), admins = Object.keys(a.admins || {});
+      const slots = [0, 1, 2].map(i => admins[i] ? (boss ? btn("delAdmin", avatar(admins[i], 38), "background:none;padding:0;", admins[i]) : avatar(admins[i], 38)) : boss ? btn("addAdmin", "+", "width:38px;height:38px;border-radius:50%;background:#fff;color:#c99a1d;border:2px solid #e8bc45;font-size:20px;") : "").join("");
+      h += `<div style="background:#8b24e0;color:#fff;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center">${avatar(a.ownerId, 64)}<div style="flex:1"><b>${esc(a.name)}</b><div style="font-size:12px">اي دي الوكالة ${esc(a.id)}</div><div style="font-size:12px">👤 ${D.memberIds.length}</div></div>${boss ? btn("rename", "✎", "background:none;color:#fff;font-size:22px;") : ""}</div>`;
+      h += `<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:#fdf0bd;border-radius:14px;padding:10px"><b>وكيل</b><div style="display:flex;gap:8px;align-items:center;margin-top:8px">${avatar(a.ownerId, 38)}<div style="font-size:11px">${esc(userInfo(a.ownerId).name)}<br>ID: ${esc(a.ownerId)}</div></div></div><div style="flex:1;background:#fbdcf2;border-radius:14px;padding:10px"><b>أدمن</b><div style="display:flex;gap:6px;margin-top:8px">${slots}</div></div></div>`;
+      h += card(`<b>بيانات وكالتي(${md(weekStart(dayKey()))}-${md(addDays(weekStart(dayKey()), 6))})</b><div style="margin-top:8px">رواتب المضيفين:${usd(w.lv * HOST_PAY)}</div><div>راتب الوكيل:${usd(w.lv * AGENT_PAY)}</div><div style="font-weight:800">الإجمالي (مضيفين + وكيل):${usd(w.lv * (HOST_PAY + AGENT_PAY))}</div><hr style="border:0;border-top:1px solid #d6c5f3"><div>عضو الوكالة:${D.memberIds.length}</div><div>الماس الوكالة:${num(w.d)}</div>`);
+      h += card(`<b>بيانات وكالتي (هذا الشهر)</b><div style="background:#ded0f8;border-radius:10px;padding:10px;margin-top:8px">الماس الوكالة:${num(m.d)}</div>`);
+      if (boss) { const due = agentDue(); h += card(`<b>فايدة الوكيل المتاحة: ${usd(due.millions * AGENT_PAY)}</b>${btn("withdrawAgent", withdrawLabel("agent", "سحب فايدة الوكالة"), wide)}`); }
+      h += btn("go", "بيانات أعضاء الوكالة", wide, "members") + btn("go", "طلب عضوية الوكالة" + (Object.keys(D.requests).length ? " (" + Object.keys(D.requests).length + ")" : ""), wide, "requests");
+    } else h += card("حسابك مش وكيل. تفعيل الوكالة بيتم من الإدارة.", "text-align:center");
+    if (canActivate()) {
+      h += card(`<b>تفعيل وكيل جديد (للإدارة)</b>${input("ag-new-id", "ID الحساب")}${input("ag-new-name", "اسم الوكالة")}${btn("activate", "تفعيل وكيل", wide)}`);
+      const all = Object.values(D.list);
+      if (all.length) h += card("<b>الوكالات</b>" + all.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span>${esc(x.name)} • ${esc(x.id)}<br><small>وكيل ID: ${esc(x.ownerId)}</small></span>${btn("revoke", "إلغاء", "background:#e11d48;color:#fff;border-radius:8px;padding:6px 12px;", x.id)}</div>`).join(""));
+    }
+    if (isOwner()) {
+      const pend = requestsList().filter(x => !x.paid);
+      h += card("<b>طلبات السحب</b>" + (pend.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span>${x.kind === "host" ? "مضيف" : "وكيل"} ${esc(userInfo(x.uid).name)} (ID: ${esc(x.uid)})<br><b>${usd(x.usd)}</b></span>${btn("paid", "تم الدفع", "background:#16a34a;color:#fff;border-radius:8px;padding:6px 12px;", x.week + "/" + x.key)}</div>`).join("") || "<div>مفيش طلبات</div>"));
+    }
+    return h;
+  }
+  function membersView() {
+    const weeks = [3, 2, 1, 0].map(i => addDays(weekStart(dayKey()), -7 * i));
+    let h = `<div style="display:flex;justify-content:space-between;gap:4px">${weeks.map(s => btn("week", md(s) + "-" + md(addDays(s, 6)), "font-size:11px;padding:5px;border-radius:8px;background:" + (s === week ? "#7c22d8;color:#fff" : "#eee;color:#444"), s)).join("")}</div>`;
+    h += (D.memberIds || []).map(u => {
+      const s = sum(D.stats[u], weekDays(week)), lv = weekMillions(sinceJoin(u), week), carried = total(sinceJoin(u), addDays(week, 6)) % MILLION;
+      return `<div style="border:1px solid #eee;border-radius:14px;padding:10px;margin-top:10px"><div style="display:flex;gap:10px;align-items:center">${avatar(u, 46)}<div><b>${esc(userInfo(u).name)}</b><div style="font-size:11px;color:#888">ID: ${esc(u)} • ${hm(s.m)}</div></div></div>${card(`<div>مستوى راتب الوكيل:Lv.${lv}</div><div>راتب المضيف:${usd(lv * HOST_PAY)}</div><div>راتب الوكيل:${usd(lv * AGENT_PAY)}</div><div style="font-weight:800">الإجمالي (مضيف + وكيل):${usd(lv * (HOST_PAY + AGENT_PAY))}</div><hr style="border:0;border-top:1px solid #d6c5f3"><div>دخل الماس المضيف:${num(s.d)}</div><div style="height:5px;background:#d9ccf2;border-radius:5px;margin:6px 0"><div style="height:5px;border-radius:5px;background:#7c22d8;width:${carried / MILLION * 100}%"></div></div><div>المترحّل:${num(carried)} • الباقي للمليون:${num(MILLION - carried)}</div>`)}</div>`;
+    }).join("") || card("لسه مفيش أعضاء", "text-align:center");
+    return h;
+  }
+  function requestsView() {
+    const tab = (k, t) => btn("reqType", t, "flex:1;padding:9px;border-radius:20px;" + (reqType === k ? "background:#8b24e0;color:#fff" : "background:#eee;color:#777"), k);
+    return row(tab("join", "طلب الانضمام إلى الوكالة"), tab("leave", "طلب مغادرة الوكالة")) + Object.entries(D.requests).filter(e => e[1].type === reqType).map(([u]) => card(`<div style="display:flex;gap:8px;align-items:center">${avatar(u, 40)}<div style="flex:1"><b>${esc(userInfo(u).name)}</b><br><small>ID: ${esc(u)}</small></div>${btn("accept", "قبول", "background:#16a34a;color:#fff;border-radius:8px;padding:7px 12px;", u)}${btn("reject", "رفض", "background:#e11d48;color:#fff;border-radius:8px;padding:7px 12px;", u)}</div>`)).join("");
+  }
+  function paint() {
+    if (!box || !D) return;
+    const tabs = view === "personal" || view === "agency";
+    const tab = (k, t) => btn("go", t, "background:none;padding:6px 18px;border-bottom:3px solid " + (view === k ? "#7c22d8;color:#111" : "transparent;color:#aaa"), k);
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px">${btn("back", "›", "background:none;font-size:28px;color:#222;")}<div style="flex:1;display:flex;justify-content:center;font-weight:800">${tabs ? tab("agency", "وكالة") + tab("personal", "شخصي") : view === "members" ? "بيانات أعضاء الوكالة" : "طلب عضوية الوكالة"}</div><span style="width:20px"></span></div><div style="padding:0 12px 40px">${view === "personal" ? personal() : view === "agency" ? agencyTab() : view === "members" ? membersView() : requestsView()}</div>`;
+  }
+  const fail = e => { const denied = /permission/i.test(String(e && (e.message || e.code))); toast(denied ? "قواعد Firebase مانعة نظام الوكالة (sawad_agency)" : "حصلت مشكلة في الاتصال، جرّب تاني", "error"); };
+  async function refresh() { D = await load(); paint(); }
+
+  async function act(a, v) {
+    const val = id => ((box.querySelector("#" + id) || {}).value || "").trim();
+    const validId = s => /^[A-Za-z0-9_-]{1,40}$/.test(s);
+    if (a === "back") { if (view === "members" || view === "requests") { view = "agency"; return paint(); } box.remove(); box = null; return; }
+    if (a === "go") { view = v; return paint(); }
+    if (a === "week") { week = v; return paint(); }
+    if (a === "reqType") { reqType = v; return paint(); }
+    const mine = D.mine;
+    if (a === "salary") { const left = total(D.myStats) % MILLION; return alert("المتاح للسحب: " + usd(hostDue() * HOST_PAY) + "\nالماس المترحّل: " + num(left) + "\nالباقي للمليون الجاي: " + num(MILLION - left)); }
+    if (a === "withdraw" || a === "withdrawAgent") {
+      const kind = a === "withdraw" ? "host" : "agent";
+      if (!isWithdrawDay()) return toast("السحب يوم الأحد بس (24 ساعة)", "error");
+      D.withdrawals = (await get("withdrawals")) || {};
+      if (askedThisWeek(kind)) return toast("السحب مرة واحدة في الأسبوع", "error");
+      const due = kind === "host" ? { millions: hostDue() } : agentDue();
+      if (!due.millions) return toast("لسه ما كملتش مليون", "error");
+      const money = due.millions * (kind === "host" ? HOST_PAY : AGENT_PAY);
+      if (!confirm("تبعت طلب سحب " + money + "$ ؟")) return;
+      await ref("withdrawals/" + weekStart(dayKey()) + "/" + kind + "_" + me()).set(Object.assign({ uid: me(), kind, usd: money, ts: Date.now(), paid: false }, due));
+      toast("طلب السحب اتبعت للإدارة", "success");
+    }
+    if (a === "paid") { if (!isOwner()) return; await ref("withdrawals/" + v + "/paid").set(true); }
+    if (a === "join") {
+      const id = val("ag-join"); if (!D.list[id]) return toast("اي دي الوكالة غير صحيح", "error");
+      await ref("requests/" + id + "/" + me()).set({ type: "join", ts: Date.now() }); return toast("الطلب اتبعت للوكيل", "success");
+    }
+    if (a === "leave") { await ref("requests/" + D.joined.id + "/" + me()).set({ type: "leave", ts: Date.now() }); return toast("طلب المغادرة اتبعت", "success"); }
+    if (a === "accept" || a === "reject") {
+      if (a === "accept") {
+        if (D.requests[v].type === "join") { if (D.mem[v]) toast("العضو ده في وكالة بالفعل", "error"); else await ref("members/" + v).set({ agencyId: mine.id, ts: Date.now() }); }
+        else await ref("members/" + v).remove();
+      }
+      await ref("requests/" + mine.id + "/" + v).remove();
+    }
+    if (a === "addAdmin") { const id = (prompt("ID الأدمن") || "").trim(); if (!validId(id) || id === String(mine.ownerId)) return; await ref("agencies/" + mine.id + "/admins/" + id).set(true); }
+    if (a === "delAdmin") { if (!confirm("تشيل الأدمن " + v + "؟")) return; await ref("agencies/" + mine.id + "/admins/" + v).remove(); }
+    if (a === "rename") { const n = (prompt("اسم الوكالة", mine.name) || "").trim().slice(0, 30); if (!n) return; await ref("agencies/" + mine.id + "/name").set(n); }
+    if (a === "activate") {
+      if (!canActivate()) return;
+      const id = val("ag-new-id"), name = val("ag-new-name").slice(0, 30);
+      if (!validId(id)) return toast("اكتب ID صحيح", "error");
+      if (Object.values(D.list).some(x => String(x.ownerId) === id)) return toast("الحساب ده وكيل بالفعل", "error");
+      let aid; do { aid = String(10000 + Math.floor(Math.random() * 90000)); } while (D.list[aid]);
+      await ref("agencies/" + aid).set({ id: aid, ownerId: id, name: name || "وكالة " + userInfo(id).name, by: me(), ts: Date.now() });
+      await $db().ref("users_dir/" + id).update({ id: id, isHostAgency: true });
+      toast("تم تفعيل الوكيل ✅", "success");
+    }
+    if (a === "revoke") {
+      if (!canActivate() || !confirm("تلغي الوكالة دي؟")) return;
+      const owner = D.list[v].ownerId;
+      await Promise.all(Object.keys(D.mem).filter(u => D.mem[u].agencyId === v).map(u => ref("members/" + u).remove()));
+      await ref("requests/" + v).remove(); await ref("agencies/" + v).remove();
+      await $db().ref("users_dir/" + owner).update({ isHostAgency: false });
+      const u = (STATE.usersDb || []).find(x => String(x.id) === String(owner)); if (u) u.isHostAgency = false;
+      if (String(owner) === me()) STATE.user.isHostAgency = false;
+    }
+    await refresh();
+  }
+
+  window.sawadAgencyOpen = async function () {
+    if (!$db()) return toast("لسه بيتصل، جرّب بعد ثانيتين", "error");
+    if (box) box.remove();
+    box = document.createElement("div"); box.dir = "rtl";
+    box.style.cssText = "position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;max-width:520px;margin:auto;font-size:14px";
+    box.innerHTML = '<div style="text-align:center;padding:40vh 0">تحميل...</div>';
+    box.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && D) act(b.dataset.a, b.dataset.v).catch(fail); });
+    document.body.appendChild(box);
+    view = "personal"; week = weekStart(dayKey()); D = null;
+    try { await refresh(); } catch (e) { fail(e); if (box) { box.remove(); box = null; } }
+  };
+})();
+</script>
+<style id="sawad-app-ui-style">
+.sw-cpw{display:flex;align-items:center;justify-content:flex-start;direction:rtl;position:relative;z-index:30;margin-top:-92px;margin-bottom:22px;padding-right:2px}
+.sw-slot{position:relative;width:118px;height:118px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sw-slot img.sw-ph,.sw-slot .sw-ph{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#2a0b22;color:#fecdd3;font-weight:900;font-size:22px}
+.sw-slot>.sw-fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 8px rgba(225,29,72,.55))}
+.sw-slot.heart .sw-hole{position:absolute;left:18%;right:18%;top:27%;bottom:15%;-webkit-mask:var(--hm) center/100% 100% no-repeat;mask:var(--hm) center/100% 100% no-repeat}
+.sw-slot.heart .sw-hole .sw-ph{border-radius:0}
+.sw-slot.plain .sw-hole{width:62%;height:62%;margin-top:4px}
+.sw-mid{width:34px;margin:0 -12px;z-index:8;display:flex;justify-content:center;flex-shrink:0}
+.sw-mid img{width:38px;height:38px;max-width:none;filter:drop-shadow(0 0 8px rgba(244,63,94,.95))}
+.sw-cpbadge{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);z-index:9;padding:1px 16px;border-radius:99px;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#fb3b53,#b0102c);border:1.5px solid #fff}
+.sw-cam{position:absolute;bottom:2px;right:2px;z-index:20;width:24px;height:24px;border-radius:50%;background:#fbbf24;border:2px solid #14072b;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer}
+.sw-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px;direction:rtl}
+.sw-tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:10px;font-weight:900;color:#e9d5ff}
+.sw-tab i{font-style:normal;font-size:20px;line-height:1.2}
+.sw-tab.on{background:linear-gradient(160deg,#fde68a,#f59e0b);color:#1b0633;border-color:#fde68a;box-shadow:0 6px 16px rgba(245,158,11,.4)}
+.sw-grp{border-radius:22px;background:linear-gradient(160deg,rgba(76,29,149,.38),rgba(20,7,43,.9));border:1px solid rgba(196,181,253,.18);padding:12px 8px 8px}
+.sw-grp h4{font-size:12px;font-weight:900;color:#fde68a;margin:0 8px 8px;text-align:right}
+.sw-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:rtl}
+.sw-tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;border-radius:14px;font-size:10px;line-height:1.35;font-weight:800;color:#f5f3ff;text-align:center}
+.sw-tile i{font-style:normal;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:21px;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+.sw-tile.on{background:rgba(251,191,36,.16);outline:1.5px solid #fbbf24}
+</style>
+<script id="sawad-app-ui">
+(function () {
+  var svg = function (s) { return "data:image/svg+xml," + encodeURIComponent(s); };
+  var H = "M100 188C62 162 18 128 18 84C18 56 38 40 60 40C78 40 92 50 100 66C108 50 122 40 140 40C162 40 182 56 182 84C182 128 138 162 100 188Z";
+  var IN = "M100 170C70 148 36 122 36 86C36 68 48 57 62 57C79 57 92 68 100 88C108 68 121 57 138 57C152 57 164 68 164 86C164 122 130 148 100 170Z";
+  var gems = [[24,70],[20,102],[36,132],[62,156],[176,70],[180,102],[164,132],[138,156],[60,42],[140,42]].map(function (p) {
+    return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#fff" stroke="#fda4af" stroke-width="2"/>'; }).join("");
+  var FRAME = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a9b"/><stop offset=".45" stop-color="#e11d48"/><stop offset="1" stop-color="#7f0c2a"/></linearGradient></defs>'
+    + '<path fill="url(#r)" fill-rule="evenodd" stroke="#fde2e8" stroke-width="4" d="' + H + IN + '"/><path fill="none" stroke="#ffd9df" stroke-width="2" opacity=".8" d="' + IN + '"/>' + gems
+    + '<path d="M66 46L62 14L82 28L100 4L118 28L138 14L134 46Q100 34 66 46Z" fill="url(#r)" stroke="#fff1c9" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="30" r="7" fill="#fff" stroke="#fbbf24" stroke-width="3"/><circle cx="62" cy="13" r="5" fill="#fde68a"/><circle cx="100" cy="5" r="5" fill="#fde68a"/><circle cx="138" cy="13" r="5" fill="#fde68a"/>'
+    + '<path d="M100 180l12 10-12 9-12-9z" fill="#fff" stroke="#e11d48" stroke-width="3"/></svg>');
+  var MASK = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 57 128 113" preserveAspectRatio="none"><path d="' + IN + '"/></svg>');
+  ASSETS.cpHeartFrame = FRAME;
+  if (!(STATE.storeItems || []).some(function (x) { return x.id === "st_cp_heart"; }))
+    STATE.storeItems.unshift({ id: "st_cp_heart", cat: "إطارة", name: "إطار قلب CP الملكي", price: 2000000, days: 30, tag: "جديد", stars: 5, icon: "💖", color: "border-rose-400", imgKey: "cpHeartFrame", isTransparent: true, owned: false });
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  /* o: {av,name,vip,eq,hidden,pair,fallback} — الإطار المفعّل أولاً، ثم VIP، ثم قلب الـCP */
+  function slot(o, extra, click) {
+    var ph = o.av ? '<img class="sw-ph" src="' + esc(o.av) + '" referrerpolicy="no-referrer">' : '<div class="sw-ph">' + esc(String(o.name || "؟").charAt(0)) + '</div>';
+    var it = !o.hidden && o.eq ? (STATE.storeItems || []).find(function (x) { return x.id === o.eq && x.imgKey && ASSETS[x.imgKey] && !x.vipKey; }) : null;
+    var vip = !o.hidden && getVipNumber(o.vip) > 0;
+    var cls = "", inner;
+    if (it && it.id !== "st_cp_heart") { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + ASSETS[it.imgKey] + '">'; }
+    else if (!it && vip) inner = '<div class="' + getVipFrameClass(o.vip) + '" style="width:74px;height:74px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">' + ph + '</div></div>';
+    else if (it || (o.pair && !o.hidden)) { cls = "heart"; inner = '<div class="sw-hole" style="--hm:url(&quot;' + MASK.replace(/'/g, "%27") + '&quot;)">' + ph + '</div><img class="sw-fr" src="' + FRAME + '">'; }
+    else if (o.fallback) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr wolf-frame-alive" src="' + o.fallback + '">'; }
+    else inner = '<div style="width:78px;height:78px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.85)">' + ph + '</div>';
+    return '<div class="sw-slot ' + cls + '"' + (click ? ' onclick="' + click + '" style="cursor:pointer"' : '') + '>' + inner + (extra || "") + '</div>';
+  }
+  window.sawadProfileHeader = function (d) {
+    var self = d.isSelf, cp = d.cp;
+    var dir = function (id) { return (STATE.usersDb || []).find(function (x) { return x && String(x.id) === String(id); }) || {}; };
+    var meta = function (id) {
+      if (String(id) === String(STATE.user.id)) return { vip: STATE.user.vipLabel, eq: STATE.user.equippedFrameId, hidden: !!STATE.user.hideAvatarFrame };
+      var u = dir(id); return { vip: u.vipLabel, eq: u.equippedFrameId, hidden: !!u.hideAvatarFrame };
+    };
+    var m = meta(d.targetId);
+    var main = { av: d.avatar, name: d.name, vip: self ? m.vip : d.vip, eq: m.eq, hidden: m.hidden, pair: !!cp, fallback: d.levelFrame };
+    var cam = self ? '<label class="sw-cam">📷<input type="file" accept="image/*" class="hidden" onchange="instantUploadMyAvatar(this)"></label>' : '';
+    var html = '<div class="sw-cpw"' + (cp ? '' : ' style="margin-bottom:6px"') + '>' + slot(main, cam);
+    if (cp) {
+      var pm = meta(cp.id), heart = window.SAWAD_CP_HEART_IMG;
+      var safeId = String(cp.id || "").replace(/[^\w-]/g, "");
+      html += '<div class="sw-mid">' + (heart ? '<img class="cp-heart-wing-beat" src="' + heart + '">' : '<span class="cp-heart-wing-beat" style="font-size:28px">❤️</span>') + '</div>'
+        + slot({ av: d.partnerAvatar, name: cp.name, vip: pm.vip || cp.vipLabel, eq: pm.eq, hidden: pm.hidden, pair: true }, '<span class="sw-cpbadge">CP</span>',
+               safeId ? "openPublicProfile('" + safeId + "')" : (self ? "openCpPairModal()" : ""));
+    } else if (self) {
+      html += '<button onclick="openCpPairModal()" class="mr-1 px-2.5 py-1 rounded-full bg-black/60 border border-pink-400/50 text-[10px] font-black text-pink-200">+ ربط CP 💍</button>';
+    }
+    return html + '</div>';
+  };
+
+  var G = [
+    ["💰 الفلوس والشحن", "#f59e0b", "#b45309", [["overview", "🪙", "الخزينة"], ["manual_charge", "💳", "شحن يدوي"], ["charging", "⚡", "وكالات الشحن"], ["ledger", "📜", "سجل العمليات"]]],
+    ["👥 الأعضاء والوكالات", "#3b82f6", "#1e40af", [["database", "👥", "المستخدمين"], ["hosts", "🎙️", "وكالات المضيفين"], ["owner_powers", "🛡️", "الصلاحيات"], ["id_credentials", "🔑", "ربط ID وجيميل"], ["special_ids", "💎", "آيديهات مميزة"], ["revoke_ids", "🔙", "سحب الآيديهات"]]],
+    ["🛍️ المتجر والزينة", "#ec4899", "#9d174d", [["store_manage", "🏷️", "أسعار المتجر"], ["vip_manage", "👑", "قسم VIP"], ["vip_badges_studio", "✨", "شرائط VIP"], ["frames_manage", "🖼️", "الإطارات"], ["entrances_manage", "🚗", "الدخوليات"], ["activate_new_entrance", "🎬", "دخولية جديدة"], ["gifts_manage", "🎁", "الهدايا"], ["medals_manage", "🏅", "الإشارات"]]],
+    ["⚙️ التطبيق", "#8b5cf6", "#5b21b6", [["logos_manage", "🎨", "اللوجو والهوية"], ["banners_rewards", "🎯", "البنرات والتارجت"], ["rooms_cup", "🏆", "الغرف والكأس"]]]
+  ];
+  window.sawadAdminMenu = function () {
+    return G.map(function (g) {
+      return '<div class="sw-grp"><h4>' + g[0] + '</h4><div class="sw-tiles">' + g[3].map(function (t) {
+        return '<button class="sw-tile' + (STATE.adminTab === t[0] ? ' on' : '') + '" onclick="sawadAdminGo(\'' + t[0] + '\')"><i style="--a:' + g[1] + ';--b:' + g[2] + '">' + t[1] + '</i>' + t[2] + '</button>';
+      }).join("") + '</div></div>';
+    }).join("") + '<div id="sw-admin-body"></div>';
+  };
+  window.sawadAdminGo = function (id) {
+    STATE.adminTab = id; render();
+    setTimeout(function () { var el = document.getElementById("sw-admin-body"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+  };
+})();
+</script>
 </body>
 </html>
