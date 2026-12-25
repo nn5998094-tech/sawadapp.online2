@@ -11805,7 +11805,7 @@ ${inviteUrl}`);
       }
       if (gift.lucky && winBonus > 0) {
         const _fnNow = Date.now();
-        if (!window.__lastLuckyAudioMs || _fnNow - window.__lastLuckyAudioMs > 450) {
+        if (!window.__lastLuckyAudioMs || _fnNow - window.__lastLuckyAudioMs > 220) {
           window.__lastLuckyAudioMs = _fnNow;
           if (typeof playLuckyWinFanfare === "function") playLuckyWinFanfare(winBonus, luckyWinMult || 100);
         }
@@ -11815,7 +11815,7 @@ ${inviteUrl}`);
       const _msgObj = { id: "m" + _mNow + "_" + Math.floor(Math.random() * 999), type: "gift", sender: STATE.user.name, giftName: `${gift.icon} ${gift.name}`, qty, coins: totalCost, winBonus, ts: _mNow, senderId: String(STATE.user.id), text: `🎁 ${STATE.user.name} أرسل ${gift.icon} ${gift.name} × ${qty || 1}` };
       room.messages.push(_msgObj);
       if (room.messages.length > 35) room.messages = room.messages.slice(-35);
-      if (!isCombo || !window.__lastRoomMsgPushMs || (_mNow - window.__lastRoomMsgPushMs >= 450) || winBonus > 0) {
+      if (!isCombo || !window.__lastRoomMsgPushMs || (_mNow - window.__lastRoomMsgPushMs >= 120) || winBonus > 0) {
         window.__lastRoomMsgPushMs = _mNow;
         if (window.SAWAD_LIVE && window.SAWAD_LIVE.sendRoomMessage) {
           try { window.SAWAD_LIVE.sendRoomMessage(room.id, _msgObj); } catch (e) {}
@@ -11931,10 +11931,28 @@ ${inviteUrl}`);
         }
         const cSec = document.getElementById("combo-sec-txt");
         if (cSec) cSec.textContent = "5ث";
+        // INSTANT 0ms chat row append during rapid lucky combos (never waits until you stop tapping!)
+        try {
+          const _chatEl = document.getElementById("room-chat-scroll");
+          if (_chatEl && STATE.roomChatTab !== "chat") {
+            const _escG = (t) => String(t || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+            const _winHtml = (typeof winBonus === "number" && winBonus > 0)
+              ? ` <span style="color:#4ade80;font-weight:900;">• 🎉 +${fmtNum(winBonus)}</span>`
+              : "";
+            const _rowHtml = `<div class="rounded-full px-3 py-1 text-[11px] font-bold text-amber-100 border border-amber-300/35 bg-amber-900/45 shadow-sm flex items-center gap-1 flex-wrap" data-msg-id="${_escG(_msgObj.id)}">🎁 <span style="color:#fde047;font-weight:900;">${_escG(_msgObj.sender)}:</span> <span>${_escG(_msgObj.giftName)} ×${qty || 1} (${fmtNum(totalCost)})</span>${_winHtml}</div>`;
+            _chatEl.insertAdjacentHTML("beforeend", _rowHtml);
+            while (_chatEl.children.length > 36) { _chatEl.removeChild(_chatEl.firstElementChild); }
+            if (!window.__roomChatUserScrolledUp) { _chatEl.scrollTop = _chatEl.scrollHeight; }
+          }
+        } catch (e) {}
+        // Sync coins & cup counter gently without rebuilding the whole room DOM
         clearTimeout(window.__comboRenderDeb);
         window.__comboRenderDeb = setTimeout(() => {
-          if (!document.getElementById("persistent-video-stage")) render();
-        }, 750);
+          try {
+            const _cupEl = document.querySelector("[data-room-cup-total]");
+            if (_cupEl) _cupEl.textContent = fmtNum(room.cupTotal || 0);
+          } catch (e) {}
+        }, 180);
       } else {
         render();
       }
@@ -21075,7 +21093,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           const imgs = new Set();
           (STATE && Array.isArray(STATE.rooms) ? STATE.rooms : []).forEach((rm) => {
             if (!rm) return;
-            [rm.cover, rm.bg, rm.image, rm.avatar, rm.hostAvatar].forEach((u) => {
+            [rm.customCover, rm.customBgPoster, (rm.customBgVideo && typeof isRoomAnimImageSrc === "function" && isRoomAnimImageSrc(rm.customBgVideo) ? rm.customBgVideo : ""), rm.customBg, rm.logo, rm.ownerAvatar, rm.cover, rm.bg, rm.image, rm.avatar, rm.hostAvatar].forEach((u) => {
               if (typeof u === "string" && u.trim() && (u.startsWith("http") || u.startsWith("data:"))) {
                 imgs.add(u.trim());
               }
@@ -21100,14 +21118,24 @@ window.SAWAD_FIREBASE_CONFIG = {
           const safetyTimer = setTimeout(finishAll, 8000);
           urlList.forEach((src) => {
             const img = new Image();
+            img.referrerPolicy = "no-referrer";
+            let handled = false;
             const onDone = () => {
+              if (handled) return;
+              handled = true;
               doneCount++;
               if (doneCount >= urlList.length) {
                 clearTimeout(safetyTimer);
                 finishAll();
               }
             };
-            img.onload = onDone;
+            img.onload = () => {
+              if (typeof img.decode === "function") {
+                img.decode().then(onDone).catch(onDone);
+              } else {
+                onDone();
+              }
+            };
             img.onerror = onDone;
             img.src = src;
           });
@@ -22740,8 +22768,34 @@ window.SAWAD_FIREBASE_CONFIG = {
       } else if (getStoredConfig()) {
         try { LIVE.init(); } catch (e) {}
       }
-      if (!vRid) return;
+      if (!vRid) {
+        // Retry loading real live room images after network switch (Wi-Fi <-> Data)
+        setTimeout(() => {
+          if (LIVE.db && !window.__sawadRoomsHydrated && typeof window.__sawadHydrateRoomsWithImages === "function") {
+            window.__sawadRoomsHydrating = false;
+            LIVE.db.ref("rooms").once("value").then((s) => window.__sawadHydrateRoomsWithImages(s)).catch(() => {});
+          }
+        }, 1200);
+        return;
+      }
       try { if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx(); } catch (e) {}
+      // Force quick ICE restart on all active peers after Wi-Fi <-> Mobile Data switch so audio never stays silent
+      setTimeout(() => {
+        try {
+          if (typeof peers === "object" && peers) {
+            Object.keys(peers).forEach((pid) => {
+              const pc = peers[pid];
+              if (pc && typeof pc.restartIce === "function" && pc.connectionState !== "closed") {
+                try { pc.restartIce(); } catch (e) {}
+              }
+            });
+          }
+          if (typeof _rebuildVoiceOnReconnect === "function") {
+            const _curRoom = getVoiceRoomId();
+            if (_curRoom) _rebuildVoiceOnReconnect(_curRoom);
+          }
+        } catch (e) {}
+      }, 1500);
       // إعادة بناء الروم والصوت بتحصل مرة واحدة من مستمع .info/connected بعد ما الاتصال يرجع
     } catch (e) {}
   }
@@ -23380,7 +23434,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         clearInterval(_dbWaitInt);
         if (statusEl) statusEl.textContent = "جاري الاتصال بالسيرفر وتحديث الغرف...";
         Promise.all([
-          window.SAWAD_LIVE.db.ref("rooms").once("value").then(function(s){ if (typeof window.__sawadHydrateRoomsWithImages === "function") window.__sawadHydrateRoomsWithImages(s); return s; }).catch(function(){ return null; }),
+          window.SAWAD_LIVE.db.ref("rooms").once("value").then(function(s){ window.__sawadRoomsHydrating = false; if (typeof window.__sawadHydrateRoomsWithImages === "function") window.__sawadHydrateRoomsWithImages(s); return s; }).catch(function(){ return null; }),
           window.SAWAD_LIVE.db.ref("users_dir").once("value").catch(function(){ return null; })
         ]).then(function(res){
           var roomsSnap = res && res[0];
