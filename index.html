@@ -21554,6 +21554,7 @@ window.SAWAD_FIREBASE_CONFIG = {
                     if (pRec && pRec.isOnline === true) _rec.localSeenAt = _nowHb;
                   }
                 }
+                if (peers[suid] && peers[suid].connectionState === "connected") { _rec.localOfflineSince = 0; _rec.localSeenAt = _nowHb; }
                 const _offForMs = _rec.localOfflineSince ? (_nowHb - _rec.localOfflineSince) : 0;
                 const _staleForMs = _nowHb - _rec.localSeenAt;
                 if (_offForMs > 180000 || _staleForMs > 300000) {
@@ -21568,6 +21569,7 @@ window.SAWAD_FIREBASE_CONFIG = {
           const curPres = LIVE.presence[roomId] || {};
           Object.keys(curPres).forEach(otherId => {
             if (!otherId || otherId === uid) return;
+            if (!peers[otherId] && curPres[otherId] && curPres[otherId].isOnline === false) return;
             const pc = peers[otherId];
             const isBad = !pc || pc.connectionState === "failed" || pc.connectionState === "closed" || pc.iceConnectionState === "failed";
             const isStuckNew = pc && pc.iceConnectionState === "new" && pc.connectionState === "new" && (Date.now() - (pc.__createdAt || 0) > 10000);
@@ -21636,6 +21638,7 @@ window.SAWAD_FIREBASE_CONFIG = {
               _recP.localSeenAt = now;
             }
           }
+          if (peers[pid] && peers[pid].connectionState === "connected") { _recP.localOfflineSince = 0; _recP.localSeenAt = now; }
           const _offForMsP = _recP.localOfflineSince ? (now - _recP.localOfflineSince) : 0;
           const _staleForMsP = now - _recP.localSeenAt;
           // Clock-skew-proof: NEVER kick using raw remote Date.now()! Only kick after real local observation.
@@ -21664,7 +21667,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         LIVE.presence[roomId] = active;
         // Connect WebRTC audio only with actively online peers
         Object.keys(active).forEach(otherId => {
-          if (otherId && otherId !== uid && !peers[otherId]) {
+          if (otherId && otherId !== uid && !peers[otherId] && active[otherId].isOnline !== false) {
             const shouldOffer = String(uid) < String(otherId);
             getOrCreatePeer(roomId, otherId, shouldOffer);
           }
@@ -22054,7 +22057,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (!vRid || !LIVE.connected) { _hideVoiceAlert(); return; }
       const uid = myUid();
       const pres = LIVE.presence[vRid] || {};
-      const otherIds = Object.keys(pres).filter(id => id && id !== uid);
+      const otherIds = Object.keys(pres).filter(id => id && id !== uid && (peers[id] || (pres[id] && pres[id].isOnline !== false)));
 
       // 1. Silent auto-heal: if user is on an UNMUTED seat with NO live mic track, re-acquire immediately!
       if (isMeOnActiveSeat() && !isMeSeatMuted()) {
@@ -22116,7 +22119,9 @@ window.SAWAD_FIREBASE_CONFIG = {
           if (isDisc && !pc.__sawadDiscTs) pc.__sawadDiscTs = _now;
           if (pc && !isDisc) pc.__sawadDiscTs = 0;
           const isStaleDisc = isDisc && (_now - pc.__sawadDiscTs > 12000);
-          if (isHardFail || isStaleDisc) {
+          const _tries = (window.__sawadPeerRetry = window.__sawadPeerRetry || {});
+          if ((isHardFail || isStaleDisc) && _now - (_tries[oid] || 0) > 10000) {
+            _tries[oid] = _now;
             if (pc) {
               try { if (typeof pc.restartIce === "function" && isStaleDisc) pc.restartIce(); } catch (e) {}
               closePeer(oid);
@@ -22189,7 +22194,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     }
   };
 
-  setInterval(_checkVoiceHealthAndAlert, 800);
+  setInterval(_checkVoiceHealthAndAlert, 3000);
 
   // === Instant Floating Mic Request Banner for Owner/Admin ===
   window.__hideMicReqBanner = function() {
@@ -22348,18 +22353,33 @@ window.SAWAD_FIREBASE_CONFIG = {
     } catch (e) {}
   }
 
-  function _rebuildVoiceOnReconnect(vRid) {
+  async function _voiceStillFlowing() {
+    const list = Object.values(peers);
+    if (!list.length || list.some(pc => pc.connectionState !== "connected")) return false;
+    const read = pc => pc.getStats().then(st => { let n = 0; st.forEach(r => { if (r.type === "transport") n += Number(r.bytesReceived || 0); else if (r.type === "inbound-rtp") n += Number(r.bytesReceived || 0); }); return n; });
+    try {
+      const a = await Promise.all(list.map(read));
+      await new Promise(res => setTimeout(res, 2500));
+      const b = await Promise.all(list.map(read));
+      return list.every((pc, i) => pc.connectionState === "connected" && b[i] > a[i]);
+    } catch (e) { return false; }
+  }
+
+  async function _rebuildVoiceOnReconnect(vRid) {
     try {
       if (!vRid) return;
       const uid = myUid();
       _rememberMySeatIfOnMic(vRid);
+      const keepVoice = await _voiceStillFlowing();
       // 1. Force-close all stale RTCPeerConnections bound to the old Wi-Fi/Data interface
       // نقول للباقيين يقفلوا خط الصوت القديم، وأنا اللي أعمل العرض الجديد
       const _others = new Set([...Object.keys(peers), ...Object.keys((LIVE.presence && LIVE.presence[vRid]) || {})]);
       _others.delete(uid);
-      _others.forEach(pid => sendSignal(vRid, pid, { type: "reset", data: true }));
-      window.__sawadForceOfferUntil = Date.now() + 8000;
-      closeAllPeers();
+      if (!keepVoice) {
+        _others.forEach(pid => sendSignal(vRid, pid, { type: "reset", data: true }));
+        window.__sawadForceOfferUntil = Date.now() + 8000;
+        closeAllPeers();
+      }
       // 2. Re-bind room listeners cleanly & update presence (even while Firebase finishes connecting on 4G)
       if (LIVE.db) {
         LIVE.joinRoomLive(vRid);
@@ -26000,7 +26020,7 @@ setInterval(function () {
 }, 3000);
 /* اختبار حقيقي للاتصال: أبعت إشارة صغيرة ولو السيرفر ما ردّش في 8 ثواني أعيد الاتصال */
 (function () {
-  let waiting = false;
+  let waiting = false, misses = 0;
   function ping() {
     const L = window.SAWAD_LIVE;
     if (waiting || !L || !L.db || !L.connected || navigator.onLine === false || typeof STATE === "undefined" || !STATE.user) return;
@@ -26009,9 +26029,11 @@ setInterval(function () {
     waiting = true;
     const timer = setTimeout(function () {
       waiting = false;
+      if (++misses < 2) return;
+      misses = 0;
       if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("ping");
-    }, 8000);
-    const answered = function () { clearTimeout(timer); waiting = false; };
+    }, 15000);
+    const answered = function () { clearTimeout(timer); waiting = false; misses = 0; };
     try { L.db.ref("rooms/" + rid + "/ping/" + uid).set(Date.now()).then(answered, answered); } catch (e) { answered(); }
   }
   setInterval(ping, 10000);
@@ -28462,8 +28484,6 @@ window.sawadUnlinkCp = function () {
 .sw-slot{position:relative;width:118px;height:118px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .sw-slot img.sw-ph,.sw-slot .sw-ph{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#2a0b22;color:#fecdd3;font-weight:900;font-size:22px}
 .sw-slot>.sw-fr{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 8px rgba(225,29,72,.55))}
-.sw-slot.heart .sw-hole{position:absolute;left:18%;right:18%;top:27%;bottom:15%;-webkit-mask:var(--hm) center/100% 100% no-repeat;mask:var(--hm) center/100% 100% no-repeat}
-.sw-slot.heart .sw-hole .sw-ph{border-radius:0}
 .sw-slot.plain .sw-hole{width:62%;height:62%;margin-top:4px}
 .sw-mid{width:34px;margin:0 -12px;z-index:8;display:flex;justify-content:center;flex-shrink:0}
 .sw-mid img{width:38px;height:38px;max-width:none;filter:drop-shadow(0 0 8px rgba(244,63,94,.95))}
@@ -28482,20 +28502,6 @@ window.sawadUnlinkCp = function () {
 </style>
 <script id="sawad-app-ui">
 (function () {
-  var svg = function (s) { return "data:image/svg+xml," + encodeURIComponent(s); };
-  var H = "M100 188C62 162 18 128 18 84C18 56 38 40 60 40C78 40 92 50 100 66C108 50 122 40 140 40C162 40 182 56 182 84C182 128 138 162 100 188Z";
-  var IN = "M100 170C70 148 36 122 36 86C36 68 48 57 62 57C79 57 92 68 100 88C108 68 121 57 138 57C152 57 164 68 164 86C164 122 130 148 100 170Z";
-  var gems = [[24,70],[20,102],[36,132],[62,156],[176,70],[180,102],[164,132],[138,156],[60,42],[140,42]].map(function (p) {
-    return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#fff" stroke="#fda4af" stroke-width="2"/>'; }).join("");
-  var FRAME = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a9b"/><stop offset=".45" stop-color="#e11d48"/><stop offset="1" stop-color="#7f0c2a"/></linearGradient></defs>'
-    + '<path fill="url(#r)" fill-rule="evenodd" stroke="#fde2e8" stroke-width="4" d="' + H + IN + '"/><path fill="none" stroke="#ffd9df" stroke-width="2" opacity=".8" d="' + IN + '"/>' + gems
-    + '<path d="M66 46L62 14L82 28L100 4L118 28L138 14L134 46Q100 34 66 46Z" fill="url(#r)" stroke="#fff1c9" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="30" r="7" fill="#fff" stroke="#fbbf24" stroke-width="3"/><circle cx="62" cy="13" r="5" fill="#fde68a"/><circle cx="100" cy="5" r="5" fill="#fde68a"/><circle cx="138" cy="13" r="5" fill="#fde68a"/>'
-    + '<path d="M100 180l12 10-12 9-12-9z" fill="#fff" stroke="#e11d48" stroke-width="3"/></svg>');
-  var MASK = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 57 128 113" preserveAspectRatio="none"><path d="' + IN + '"/></svg>');
-  ASSETS.cpHeartFrame = FRAME;
-  if (!(STATE.storeItems || []).some(function (x) { return x.id === "st_cp_heart"; }))
-    STATE.storeItems.unshift({ id: "st_cp_heart", cat: "إطارة", name: "إطار قلب CP الملكي", price: 2000000, days: 30, tag: "جديد", stars: 5, icon: "💖", color: "border-rose-400", imgKey: "cpHeartFrame", isTransparent: true, owned: false });
-
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   /* o: {av,name,vip,eq,hidden,pair,fallback} — الإطار المفعّل أولاً، ثم VIP، ثم قلب الـCP */
   function slot(o, extra, click) {
@@ -28503,9 +28509,10 @@ window.sawadUnlinkCp = function () {
     var it = !o.hidden && o.eq ? (STATE.storeItems || []).find(function (x) { return x.id === o.eq && x.imgKey && ASSETS[x.imgKey] && !x.vipKey; }) : null;
     var vip = !o.hidden && getVipNumber(o.vip) > 0;
     var cls = "", inner;
-    if (it && it.id !== "st_cp_heart") { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + ASSETS[it.imgKey] + '">'; }
-    else if (!it && vip) inner = '<div class="' + getVipFrameClass(o.vip) + '" style="width:74px;height:74px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">' + ph + '</div></div>';
-    else if (it || (o.pair && !o.hidden)) { cls = "heart"; inner = '<div class="sw-hole" style="--hm:url(&quot;' + MASK.replace(/'/g, "%27") + '&quot;)">' + ph + '</div><img class="sw-fr" src="' + FRAME + '">'; }
+    var cpFr = window.SAWAD_CP_FRAME_IMG || "";
+    if (it) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + ASSETS[it.imgKey] + '">'; }
+    else if (vip) inner = '<div class="' + getVipFrameClass(o.vip) + '" style="width:74px;height:74px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">' + ph + '</div></div>';
+    else if (o.pair && !o.hidden && cpFr) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + cpFr + '">'; }
     else if (o.fallback) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr wolf-frame-alive" src="' + o.fallback + '">'; }
     else inner = '<div style="width:78px;height:78px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.85)">' + ph + '</div>';
     return '<div class="sw-slot ' + cls + '"' + (click ? ' onclick="' + click + '" style="cursor:pointer"' : '') + '>' + inner + (extra || "") + '</div>';
