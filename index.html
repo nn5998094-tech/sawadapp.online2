@@ -11651,12 +11651,16 @@ ${inviteUrl}`);
       }
       // Debounced batch sync to Firebase so rapid lucky gift taps never freeze the phone!
       window.__sawadPendingGiftSync = { roomId: room.id, cupTotal: Number(room.cupTotal || 0), wEntry, charmUid: _charmUid, charmEntry: _charmEntry, targetSeat };
-      clearTimeout(window.__sawadGiftSyncTimer);
-      window.__sawadGiftSyncTimer = setTimeout(() => {
+      if (STATE.giftTargetMode === "all_mics") window.__sawadGiftSeats = occupiedSeats;
+      else if (targetSeat) window.__sawadGiftSeats = (window.__sawadGiftSeats || []).filter(x => x !== targetSeat).concat(targetSeat);
+      clearTimeout(window.__sawadFullSaveTimer);
+      window.__sawadFullSaveTimer = setTimeout(() => { if (typeof persistMyCoinsNow === "function") persistMyCoinsNow(); }, 3500);
+      if (!window.__sawadGiftSyncTimer) window.__sawadGiftSyncTimer = setTimeout(() => {
+        window.__sawadGiftSyncTimer = null;
         const p = window.__sawadPendingGiftSync;
         if (!p) return;
         window.__sawadPendingGiftSync = null;
-        if (typeof persistMyCoinsNow === "function") persistMyCoinsNow();
+        try { localStorage.setItem("sawad_my_coins_v1_" + STATE.user.id, String(STATE.user.coins)); } catch (e) {}
         if (window.SAWAD_LIVE && window.SAWAD_LIVE.db) {
           try {
             if (STATE.user && STATE.user.id) {
@@ -11689,12 +11693,11 @@ ${inviteUrl}`);
                 vipLabel: p.charmEntry.vipLabel || "VIP0", score: p.charmEntry.score, ts: Date.now()
               });
             }
-            if (p.targetSeat && typeof window.SAWAD_LIVE.syncSeat === "function") {
-              window.SAWAD_LIVE.syncSeat(p.roomId, p.targetSeat);
-            }
+            (window.__sawadGiftSeats || []).forEach(x => window.SAWAD_LIVE.syncCharisma(p.roomId, x));
+            window.__sawadGiftSeats = [];
           } catch (e) {}
         }
-      }, 600);
+      }, 900);
 
       if (isCombo && STATE.lastGiftSent && STATE.lastGiftSent.gift.id === gift.id) {
         STATE.comboCount += 1;
@@ -11703,6 +11706,12 @@ ${inviteUrl}`);
         STATE.lastGiftSent = { gift, qty, targetSeatNum };
       }
 
+      if (isCombo) {
+        window.__sawadComboTs = Date.now();
+        document.body.classList.add("sw-combo");
+        clearTimeout(window.__sawadComboCls);
+        window.__sawadComboCls = setTimeout(() => document.body.classList.remove("sw-combo"), 1200);
+      }
       let winBonus = 0;
       if (gift.lucky) {
         // Dynamic owner-controlled lucky gift odds (0% - 100% from Admin Panel)
@@ -11757,7 +11766,7 @@ ${inviteUrl}`);
       const luckyWinMult = (gift.lucky && winBonus > 0 && STATE.lastLuckyWin) ? STATE.lastLuckyWin.mult : 0;
       // Broadcast gift visual + sound + lucky win to ALL users in the room immediately!
       const _bNow = Date.now();
-      const _allowBcast = !isCombo || !window.__lastGiftBcastMs || (_bNow - window.__lastGiftBcastMs >= 180) || winBonus > 0;
+      const _allowBcast = !isCombo || !window.__lastGiftBcastMs || (_bNow - window.__lastGiftBcastMs >= (winBonus > 0 ? 400 : 700));
       if (_allowBcast && typeof window.__sawadBroadcastGiftFx === "function") {
         window.__lastGiftBcastMs = _bNow;
         try {
@@ -11782,14 +11791,15 @@ ${inviteUrl}`);
             targetName: STATE.giftTargetMode === "all_mics" ? "الميك الكامل" : (targetSeat ? targetSeat.name : room.name),
             senderId: String(STATE.user.id || ""),
             senderName: STATE.user.name || "عضو",
-            senderAvatar: (function(){ const a = (typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : ""); return (a && a.length < 90000) ? a : ""; })(),
+            senderAvatar: (function(){ const a = (typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : ""); return (a && a.length < (isCombo ? 12000 : 90000)) ? a : ""; })(),
             winBonus: Number(winBonus || 0),
             luckyWinMult: Number(luckyWinMult || 0),
             ts: Date.now()
           });
         } catch (e) {}
       }
-      if (!gift.isVideo && !(gift.lucky && winBonus > 0)) {
+      if (!gift.isVideo && !(gift.lucky && winBonus > 0) && (!isCombo || _bNow - (window.__lastGiftSndMs || 0) >= 200)) {
+        window.__lastGiftSndMs = _bNow;
         playGiftSound(STATE.comboCount, false, 0);
       }
       if (typeof window.sawadTrackCpGift === "function") {
@@ -11818,11 +11828,18 @@ ${inviteUrl}`);
       const _msgObj = { id: "m" + _mNow + "_" + Math.floor(Math.random() * 999), type: "gift", sender: STATE.user.name, giftName: `${gift.icon} ${gift.name}`, qty, coins: totalCost, winBonus, ts: _mNow, senderId: String(STATE.user.id), text: `🎁 ${STATE.user.name} أرسل ${gift.icon} ${gift.name} × ${qty || 1}` };
       room.messages.push(_msgObj);
       if (room.messages.length > 35) room.messages = room.messages.slice(-35);
-      if (!isCombo || !window.__lastRoomMsgPushMs || (_mNow - window.__lastRoomMsgPushMs >= 120) || winBonus > 0) {
-        window.__lastRoomMsgPushMs = _mNow;
-        if (window.SAWAD_LIVE && window.SAWAD_LIVE.sendRoomMessage) {
-          try { window.SAWAD_LIVE.sendRoomMessage(room.id, _msgObj); } catch (e) {}
-        }
+      {
+        const pend = window.__sawadMsgPend;
+        const flush = () => {
+          clearTimeout(window.__sawadMsgTimer); window.__sawadMsgTimer = null;
+          const m = window.__sawadMsgPend; window.__sawadMsgPend = null;
+          if (m && window.SAWAD_LIVE && window.SAWAD_LIVE.sendRoomMessage) { try { window.SAWAD_LIVE.sendRoomMessage(m.roomId, m.msg); } catch (e) {} }
+        };
+        if (pend && (pend.roomId !== room.id || pend.gift !== gift.id)) flush();
+        const cur = window.__sawadMsgPend;
+        window.__sawadMsgPend = { roomId: room.id, gift: gift.id, msg: cur ? { ..._msgObj, qty: Number(cur.msg.qty || 0) + Number(_msgObj.qty || 0), coins: Number(cur.msg.coins || 0) + Number(_msgObj.coins || 0), winBonus: Number(cur.msg.winBonus || 0) + Number(_msgObj.winBonus || 0) } : _msgObj };
+        if (!isCombo) flush();
+        else if (!window.__sawadMsgTimer) window.__sawadMsgTimer = setTimeout(flush, 1000);
       }
       if (Array.isArray(STATE.ledger) && STATE.ledger.length > 60) STATE.ledger = STATE.ledger.slice(-60);
       if (!isCombo || STATE.comboCount % 5 === 1) {
@@ -11869,7 +11886,8 @@ ${inviteUrl}`);
               flyGiftToSeat(gift, sn, { forceAll: true, fromUid: String((STATE.user && STATE.user.id) || "") });
             }, _idx * 45);
           });
-        } else {
+        } else if (!isCombo || Date.now() - (window.__lastFlyMs || 0) >= 260) {
+          window.__lastFlyMs = Date.now();
           flyGiftToSeat(gift, _spawnDst);
         }
       }
@@ -15545,7 +15563,7 @@ ${inviteUrl}`);
         isHostActivated: "تفعيل حساب مضيف"
       };
       if (typeof window.SAWAD_LIVE !== "undefined" && window.SAWAD_LIVE.db) {
-        window.SAWAD_LIVE.db.ref("owner_powers/" + key).set(cur).catch(()=>{});
+        window.SAWAD_LIVE.db.ref("owner_powers/" + key).update({ [powerKey]: cur[powerKey], _ts: cur._ts }).catch(()=>{});
         window.SAWAD_LIVE.db.ref("user_commands/" + key).push({
           type: "set_power",
           powerKey,
@@ -15568,7 +15586,7 @@ ${inviteUrl}`);
       if (!STATE.ownerPowers[uid]) {
         STATE.ownerPowers[uid] = {
           isSuperAdmin: false, isAdminRole: false, isBD: false, canActivateAgencies: false,
-          canBanSystem: false, canDeployChargingAgency: false, isHostActivated: false, _ts: Date.now()
+          canBanSystem: false, canDeployChargingAgency: false, isHostActivated: false, _ts: 0
         };
         try { localStorage.setItem("sawad_owner_powers_v1", JSON.stringify(STATE.ownerPowers)); } catch (e) {}
       }
@@ -19472,7 +19490,11 @@ ${inviteUrl}`);
   })();
 
   function leaveRoom() {
-    if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
+    clearInterval(window.__comboTickInterval);
+    STATE.comboCount = 0; STATE.comboSecondsLeft = 0;
+    window.__sawadComboTs = 0; document.body.classList.remove("sw-combo");
+    ["repeat-gift-fx-layer", "lucky-win-banner"].forEach(i => { const x = document.getElementById(i); if (x) x.remove(); });
+    setTimeout(() => { if (typeof saveUserProfilePersist === "function") saveUserProfilePersist(); }, 50);
     if (typeof closePersistentVideo === "function") closePersistentVideo();
     clearTimeout(window.__entranceTimer);
     STATE.activeEntranceEffect = null;
@@ -19908,6 +19930,10 @@ window.SAWAD_FIREBASE_CONFIG = {
       return;
     }
     if (__sawadSafeRenderTimer) return;
+    if (Date.now() - (window.__sawadComboTs || 0) < 900) {
+      __sawadSafeRenderTimer = setTimeout(() => { __sawadSafeRenderTimer = null; safeRender(); }, 900);
+      return;
+    }
     __sawadSafeRenderTimer = setTimeout(() => {
       __sawadSafeRenderTimer = null;
       if (window.__sawadTouchActive || _isUserTypingInField()) {
@@ -28640,6 +28666,13 @@ window.sawadUnlinkCp = function () {
     const inc = firebase.database.ServerValue.increment(amount);
     ref("stats/" + uid + "/" + dayKey() + "/" + field).set(inc).catch(() => {});
   }
+  let pendingStats = {}, statTimer = null;
+  function flushStats() {
+    clearTimeout(statTimer); statTimer = null;
+    const b = pendingStats; pendingStats = {};
+    Object.keys(b).forEach(u => addStat(u, "d", b[u]));
+  }
+  window.addEventListener("pagehide", flushStats);
   const sendGiftOriginal = window.triggerGiftExecution;
   if (typeof sendGiftOriginal === "function") {
     window.triggerGiftExecution = function (gift, qty, seatNum) {
@@ -28652,7 +28685,11 @@ window.sawadUnlinkCp = function () {
       const enough = Number(STATE.user.coins || 0) >= cost;
       const to = (all ? seats : target ? [target] : []).map(s => String(s.userId)).filter(u => u && u !== me());
       const out = sendGiftOriginal.apply(this, arguments);
-      if (room && enough) to.forEach(u => addStat(u, "d", each));
+      if (room && enough) {
+        const val = gift.lucky ? Math.round(each * 0.3) : each;
+        to.forEach(u => { pendingStats[u] = (pendingStats[u] || 0) + val; });
+        if (!statTimer) statTimer = setTimeout(flushStats, 1500);
+      }
       return out;
     };
   }
@@ -29045,5 +29082,9 @@ window.sawadUnlinkCp = function () {
 })();
 </script>
 
+<style id="sawad-combo-light">body.sw-combo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.sw-combo *{animation-play-state:paused!important}
+body.sw-combo #lucky-win-portal *,body.sw-combo #repeat-gift-fx-layer *,body.sw-combo #combo-live-wrap,body.sw-combo #combo-live-wrap *{animation-play-state:running!important}
+#combo-live-wrap,#combo-live-wrap *{touch-action:manipulation;-webkit-user-select:none;user-select:none}</style>
 </body>
 </html>
