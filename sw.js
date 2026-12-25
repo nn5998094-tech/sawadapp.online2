@@ -1,8 +1,8 @@
-/* Sawad Online — Service Worker (v65)
+/* Sawad Online — Service Worker (v66)
  * - Instant launch from cache (never blocks splash screen re-downloading 21MB index.html)
  * - Purges all old caches cleanly on VERSION bump
  */
-const VERSION = 'v65';
+const VERSION = 'v66';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-' + VERSION;
 const LIB_CACHE = 'sawad-libs-' + VERSION;
