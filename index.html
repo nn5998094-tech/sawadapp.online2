@@ -3077,6 +3077,9 @@ try {
         }
       })();
 
+      try { if (typeof _mountVip9 === "function") _mountVip9(document); } catch (e) {}
+      try { if (typeof _mountVip10 === "function") _mountVip10(document); } catch (e) {}
+      try { if (typeof polishAnimatedFrames === "function") polishAnimatedFrames(); } catch (e) {}
       if (typeof syncPersistentRoomBg === "function") syncPersistentRoomBg();
       if (typeof syncMinimizedRoomPill === "function") syncMinimizedRoomPill();
       if (typeof syncLuckyWinPortal === "function") syncLuckyWinPortal();
@@ -9794,31 +9797,40 @@ ${inviteUrl}`);
           ${STATE.comboCount > 0 && STATE.lastGiftSent && (STATE.comboSecondsLeft || 0) > 0 && !STATE.lastGiftSent.gift.isVideo ? (() => {
             const _cg = STATE.lastGiftSent.gift;
             const _cgImg = (typeof getGiftArtImg === "function" ? getGiftArtImg(_cg) : "") || (_cg.imgKey && ASSETS[_cg.imgKey] ? ASSETS[_cg.imgKey] : "") || (_cg.posterKey && ASSETS[_cg.posterKey] ? ASSETS[_cg.posterKey] : "");
+            const _myAvC = (typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : "");
+            const _myNameC = String((STATE.user && STATE.user.name) || "عضو");
+            const _cc = Number(STATE.comboCount || 1);
+            const _ringCol = _cc >= 100 ? "#67e8f9" : (_cc >= 30 ? "#fb7185" : (_cc >= 10 ? "#fb923c" : "#fde047"));
+            const _pillGrad = _cc >= 100
+              ? "linear-gradient(90deg, rgba(6,182,212,0.72), rgba(236,72,153,0.78), rgba(250,204,21,0.78))"
+              : (_cc >= 30
+                  ? "linear-gradient(90deg, rgba(225,29,72,0.75), rgba(190,24,93,0.75))"
+                  : (_cc >= 10
+                      ? "linear-gradient(90deg, rgba(234,88,12,0.75), rgba(245,158,11,0.72))"
+                      : "linear-gradient(90deg, rgba(126,34,206,0.58), rgba(88,28,135,0.48))"));
             return `
-            <div id="combo-live-wrap" class="absolute bottom-[88px] left-1/2 -translate-x-1/2 z-40 flex flex-col items-center select-none">
-              <span class="px-3 py-0.5 rounded-full border border-white/85 font-black tracking-tight mb-1 transition-all duration-150 ${
-                STATE.comboCount >= 15
-                  ? 'bg-gradient-to-l from-red-500 via-rose-600 to-red-700 text-white text-[13px] scale-110 shadow-[0_0_18px_rgba(239,68,68,0.95),0_0_30px_rgba(220,38,38,0.75)] animate-pulse'
-                  : (STATE.comboCount >= 5
-                      ? 'bg-gradient-to-l from-orange-500 via-red-500 to-rose-600 text-white text-[12px] scale-105 shadow-[0_0_14px_rgba(249,115,22,0.85)]'
-                      : 'bg-gradient-to-l from-amber-300 via-yellow-400 to-orange-500 text-slate-950 text-[11px] shadow-[0_3px_12px_rgba(251,191,36,0.75)]')
-              }">×${STATE.comboCount}</span>
-              <button onclick="sendComboGift()" title="اضغط متكرر لإرسال هدايا ورا بعض" class="combo-btn-royal relative w-[76px] h-[76px] rounded-full flex items-center justify-center transition p-1" style="background:conic-gradient(from 190deg,#fde047,#f59e0b,#ec4899,#9333ea,#f59e0b,#fde047);">
-                <div class="absolute inset-[4px] rounded-full bg-[radial-gradient(circle_at_32%_22%,rgba(255,244,196,0.42),rgba(134,25,143,0.92)_46%,rgba(30,10,56,0.98)_100%)] border border-white/35 shadow-inner pointer-events-none"></div>
-                <div class="absolute top-[7px] left-1/2 -translate-x-1/2 w-[44px] h-[18px] rounded-full bg-white/25 blur-[2px] pointer-events-none"></div>
-                <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none drop-shadow-[0_0_6px_rgba(254,240,138,0.8)]" viewBox="0 0 76 76">
-                  <circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4" />
-                  <circle id="combo-ring-arc" cx="38" cy="38" r="34" fill="none" stroke="#fef08a" stroke-width="4.2" stroke-linecap="round"
+            <div id="combo-live-wrap" class="absolute bottom-[74px] left-2.5 z-40 flex items-center gap-2 select-none" dir="ltr">
+              <button onclick="sendComboGift()" title="اضغط متكرر لإرسال هدايا ورا بعض" class="combo-btn-royal relative w-[68px] h-[68px] rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform" style="background:radial-gradient(circle at 35% 28%, rgba(233,213,255,0.55), rgba(126,34,206,0.68) 52%, rgba(30,10,56,0.82) 100%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,0.45);box-shadow:0 0 18px ${_ringCol}99, inset 0 1px 10px rgba(255,255,255,0.35);">
+                <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 76 76">
+                  <circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3.6" />
+                  <circle id="combo-ring-arc" cx="38" cy="38" r="34" fill="none" stroke="${_ringCol}" stroke-width="4.2" stroke-linecap="round"
                     stroke-dasharray="213.63" stroke-dashoffset="${(213.63 * (1 - Math.min(5, Math.max(0, STATE.comboSecondsLeft || 0)) / 5)).toFixed(2)}"
-                    style="transition:stroke-dashoffset 0.2s linear;" />
+                    style="transition:stroke-dashoffset 0.2s linear, stroke 0.25s ease;" />
                 </svg>
-                <div class="relative z-10 flex flex-col items-center justify-center gap-0.5">
-                  ${_cgImg
-                    ? `<img src="${_cgImg}" alt="${_cg.name || ''}" class="w-9 h-9 object-contain drop-shadow-[0_2px_8px_rgba(251,191,36,0.85)]" />`
-                    : `<span class="text-[30px] leading-none drop-shadow-[0_2px_10px_rgba(251,191,36,0.9)]">${_cg.icon || '🎁'}</span>`}
-                  <span id="combo-sec-txt" class="px-1.5 py-[1px] rounded-full bg-black/65 border border-amber-300/60 text-[10px] font-black text-amber-200 leading-none shadow">${Math.ceil(STATE.comboSecondsLeft || 0)}ث</span>
+                <div class="relative z-10 flex flex-col items-center justify-center">
+                  <span style="font-size:13px;font-weight:900;color:#fff;text-shadow:0 0 8px ${_ringCol};letter-spacing:0.3px;">Combo</span>
+                  <span id="combo-sec-txt" style="font-size:9px;font-weight:900;color:#fef08a;line-height:1.1;">${Math.ceil(STATE.comboSecondsLeft || 0)}ث</span>
                 </div>
               </button>
+              <div id="combo-glass-strip" style="display:flex;align-items:center;gap:6px;padding:4px 11px 4px 5px;border-radius:999px;background:${_pillGrad};backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.38);box-shadow:0 4px 16px rgba(0,0,0,0.38),0 0 12px ${_ringCol}55;transition:background 0.25s ease,box-shadow 0.25s ease;">
+                ${_myAvC ? `<img src="${_myAvC}" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover border border-white/60 shrink-0" />` : `<span class="w-7 h-7 rounded-full bg-purple-900/80 border border-white/60 flex items-center justify-center text-[11px] font-black text-amber-200 shrink-0">${_myNameC.charAt(0)}</span>`}
+                <div class="flex flex-col leading-tight min-w-0 max-w-[100px]" dir="rtl">
+                  <span class="text-[10.5px] font-black text-white truncate drop-shadow">${_myNameC}</span>
+                  <span class="text-[9px] font-bold text-amber-100/90 truncate">${_cg.name || 'هدية'}</span>
+                </div>
+                ${_cgImg ? `<img src="${_cgImg}" class="w-7 h-7 object-contain shrink-0 drop-shadow" />` : `<span class="text-[20px] leading-none shrink-0">${_cg.icon || '🎁'}</span>`}
+                <span id="combo-count-txt" style="font-size:17px;font-weight:900;font-style:italic;color:${_ringCol};text-shadow:0 2px 10px rgba(0,0,0,0.75),0 0 10px ${_ringCol};line-height:1;padding-left:2px;">×${_cc}</span>
+              </div>
             </div>`;
           })() : ""}
 
@@ -10187,10 +10199,41 @@ ${inviteUrl}`);
             : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-white"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
           _mb.innerHTML = _micSvg;
         }
-        if (nextMuted) {
-          document.querySelectorAll(`[data-seat-uid="${String(STATE.user.id || "")}"]`).forEach(el => {
-            el.classList.remove("mic-speaking-active");
-          });
+        // Sync the red mute badge (.mic-mute-badge) directly on my own seat card (zero flicker on adjacent mics!)
+        const _mySeatNodes = document.querySelectorAll(`[data-seat-uid="${String(STATE.user.id || "")}"]`);
+        _mySeatNodes.forEach(el => {
+          if (nextMuted) el.classList.remove("mic-speaking-active");
+          const _oldBadge = el.querySelector(".mic-mute-badge");
+          if (nextMuted) {
+            if (!_oldBadge) {
+              const _b = document.createElement("span");
+              _b.className = "mic-mute-badge";
+              _b.style.cssText = "position:absolute;bottom:-9px;right:-11px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
+              _b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+              el.appendChild(_b);
+            }
+          } else if (_oldBadge) {
+            _oldBadge.remove();
+          }
+        });
+        // Fallback by seat number if wrapper uses data-seat-num
+        if (mySeat && mySeat.num != null) {
+          const _snEl = document.querySelector(`[data-seat-num="${mySeat.num}"]`);
+          if (_snEl && !_snEl.matches(`[data-seat-uid="${String(STATE.user.id || "")}"]`)) {
+            const _target = _snEl.querySelector(".relative") || _snEl;
+            const _ob = _snEl.querySelector(".mic-mute-badge");
+            if (nextMuted) {
+              if (!_ob) {
+                const _b2 = document.createElement("span");
+                _b2.className = "mic-mute-badge";
+                _b2.style.cssText = "position:absolute;bottom:-9px;right:-11px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
+                _b2.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+                _target.appendChild(_b2);
+              }
+            } else if (_ob) {
+              _ob.remove();
+            }
+          }
         }
       } catch (e) {
         render();
@@ -11236,7 +11279,10 @@ ${inviteUrl}`);
           micNum.setAttribute("dir", "ltr");
           micNum.style.left = endX.toFixed(1) + "px";
           micNum.style.top = (endY - 30).toFixed(1) + "px";
-          micNum.textContent = "+" + comboVal + "×";
+          const _mCol = comboVal >= 100 ? "#67e8f9" : (comboVal >= 30 ? "#fb7185" : (comboVal >= 10 ? "#fb923c" : "#fde047"));
+          micNum.style.color = _mCol;
+          micNum.style.textShadow = "0 2px 10px rgba(0,0,0,0.9), 0 0 12px " + _mCol;
+          micNum.textContent = "×" + comboVal;
           try {
             micNum.animate([
               { transform: "translate(-50%, -50%) scale(0.86)" },
@@ -11506,18 +11552,34 @@ ${inviteUrl}`);
       const targetSeat = room.seats.find(s => s.num === targetSeatNum && s.occupied) || occupiedSeats[0];
 
       STATE.user.coins = Math.max(0, (Number(STATE.user.coins) || 0) - totalCost);
+      // Fixed gifts => 100% diamonds to recipient | Lucky gifts => 30% diamonds to recipient
+      const _diamondRate = gift.lucky ? 0.30 : 1.0;
+      const _creditRecipientDiamonds = (recipientUid, rawCoinVal) => {
+        const _rid = String(recipientUid || "").trim();
+        if (!_rid) return;
+        const _dAdd = Math.max(0, Math.round(Number(rawCoinVal || 0) * _diamondRate));
+        if (_dAdd <= 0) return;
+        if (_rid === String(STATE.user.id)) {
+          STATE.user.diamonds = Math.max(0, Math.round(Number(STATE.user.diamonds || 0) + _dAdd));
+          try { localStorage.setItem("sawad_my_diamonds_v1", String(STATE.user.diamonds)); } catch (e) {}
+        }
+        const _rDbU = (Array.isArray(STATE.usersDb) ? STATE.usersDb.find(x => x && String(x.id) === _rid) : null);
+        if (_rDbU) _rDbU.diamonds = Math.max(0, Math.round(Number(_rDbU.diamonds || 0) + _dAdd));
+        window.__sawadPendingDiamondCredits = window.__sawadPendingDiamondCredits || {};
+        window.__sawadPendingDiamondCredits[_rid] = (Number(window.__sawadPendingDiamondCredits[_rid]) || 0) + _dAdd;
+      };
       if (STATE.giftTargetMode === "all_mics") {
         const _eachAdd = gift.price * qty;
         occupiedSeats.forEach(s => {
           s.charisma = addUserRoomCharisma(room, s.userId, _eachAdd);
-          if (s.userId === STATE.user.id) STATE.user.diamonds += _eachAdd;
+          _creditRecipientDiamonds(s.userId, _eachAdd);
           if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncCharisma === "function") {
             try { window.SAWAD_LIVE.syncCharisma(room.id, s); } catch (e) {}
           }
         });
       } else if (targetSeat) {
         targetSeat.charisma = addUserRoomCharisma(room, targetSeat.userId, totalCost);
-        if (targetSeat.userId === STATE.user.id) STATE.user.diamonds += totalCost;
+        _creditRecipientDiamonds(targetSeat.userId, totalCost);
         if (!isCombo && window.SAWAD_LIVE && typeof window.SAWAD_LIVE.syncCharisma === "function") {
           try { window.SAWAD_LIVE.syncCharisma(room.id, targetSeat); } catch (e) {}
         }
@@ -11591,6 +11653,18 @@ ${inviteUrl}`);
           try {
             if (STATE.user && STATE.user.id) {
               window.SAWAD_LIVE.db.ref(`users_dir/${STATE.user.id}`).update({ coins: STATE.user.coins, ts: Date.now() }).catch(() => {});
+            }
+            const _dBatch = window.__sawadPendingDiamondCredits;
+            window.__sawadPendingDiamondCredits = {};
+            if (_dBatch && typeof _dBatch === "object") {
+              Object.keys(_dBatch).forEach(_duid => {
+                const _delta = Math.max(0, Math.round(Number(_dBatch[_duid] || 0)));
+                if (_delta <= 0) return;
+                window.SAWAD_LIVE.db.ref(`users_dir/${_duid}/diamonds`).transaction(cur => {
+                  return Math.max(0, Math.round(Number(cur || 0))) + _delta;
+                }).catch(() => {});
+                window.SAWAD_LIVE.db.ref(`users_dir/${_duid}/ts`).set(Date.now()).catch(() => {});
+              });
             }
           } catch (e) {}
           try {
@@ -11821,10 +11895,35 @@ ${inviteUrl}`);
 
       if (isCombo && !gift.isVideo) {
         // Lightweight fast-path for rapid lucky gift combos: update counter without full DOM rebuild!
+        const _ccNow = Number(STATE.comboCount || 1);
+        const _wonNow = (typeof winBonus === "number" && winBonus > 0);
+        const _tierCol = (_ccNow >= 100 || (typeof luckyWinMult === "number" && luckyWinMult >= 100))
+          ? "#67e8f9"
+          : (_ccNow >= 30 || _wonNow ? "#fb7185" : (_ccNow >= 10 ? "#fb923c" : "#fde047"));
+        const _tierBg = (_ccNow >= 100 || (typeof luckyWinMult === "number" && luckyWinMult >= 100))
+          ? "linear-gradient(90deg, rgba(6,182,212,0.78), rgba(236,72,153,0.82), rgba(250,204,21,0.82))"
+          : (_ccNow >= 30 || _wonNow
+              ? "linear-gradient(90deg, rgba(225,29,72,0.8), rgba(190,24,93,0.8))"
+              : (_ccNow >= 10
+                  ? "linear-gradient(90deg, rgba(234,88,12,0.8), rgba(245,158,11,0.76))"
+                  : "linear-gradient(90deg, rgba(126,34,206,0.58), rgba(88,28,135,0.48))"));
         const cEl = document.getElementById("combo-count-txt");
-        if (cEl) cEl.textContent = "×" + STATE.comboCount;
+        if (cEl) {
+          cEl.textContent = "×" + _ccNow;
+          cEl.style.color = _tierCol;
+          cEl.style.textShadow = "0 2px 10px rgba(0,0,0,0.75), 0 0 12px " + _tierCol;
+          try { cEl.animate([{ transform: "scale(1.38)" }, { transform: "scale(1)" }], { duration: 180, easing: "ease-out" }); } catch (e) {}
+        }
+        const cStrip = document.getElementById("combo-glass-strip");
+        if (cStrip) {
+          cStrip.style.background = _tierBg;
+          cStrip.style.boxShadow = "0 4px 16px rgba(0,0,0,0.42), 0 0 14px " + _tierCol + "88";
+        }
         const cArc = document.getElementById("combo-ring-arc");
-        if (cArc) cArc.setAttribute("stroke-dashoffset", "0");
+        if (cArc) {
+          cArc.setAttribute("stroke-dashoffset", "0");
+          cArc.setAttribute("stroke", _tierCol);
+        }
         const cSec = document.getElementById("combo-sec-txt");
         if (cSec) cSec.textContent = "5ث";
         clearTimeout(window.__comboRenderDeb);
@@ -20735,6 +20834,14 @@ window.SAWAD_FIREBASE_CONFIG = {
               if (u.equippedFrameId && (_myRemTs >= _myLocalTs || !STATE.user.equippedFrameId)) STATE.user.equippedFrameId = u.equippedFrameId;
               if (typeof u.hideAvatarFrame === "boolean" && _myRemTs >= _myLocalTs) STATE.user.hideAvatarFrame = u.hideAvatarFrame;
               if (u.equippedCarId && (_myRemTs >= _myLocalTs || !STATE.user.equippedCarId)) STATE.user.equippedCarId = u.equippedCarId;
+              if (u.diamonds !== undefined && u.diamonds !== null && Number.isFinite(Number(u.diamonds))) {
+                const _remD = Math.max(0, Math.round(Number(u.diamonds)));
+                const _locD = Math.max(0, Math.round(Number(STATE.user.diamonds || 0)));
+                if (_remD !== _locD && _remD > _locD) {
+                  STATE.user.diamonds = _remD;
+                  try { localStorage.setItem("sawad_my_diamonds_v1", String(_remD)); } catch (e) {}
+                }
+              }
               if (isValidAvatarSrc(u.avatar) && (_myRemTs >= _myLocalTs || !isValidAvatarSrc(STATE.user.avatar))) STATE.user.avatar = u.avatar.trim();
               if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
             }
@@ -25884,7 +25991,7 @@ setInterval(function () {
   if (typeof ASSETS !== "undefined") { ASSETS.vipBadge10 = BADGE; ASSETS.vip10Anim = BADGE; }
   if (typeof VIP15_BADGES !== "undefined") VIP15_BADGES.vipBadge10 = BADGE;
   if (typeof VIP_TIER_META !== "undefined" && VIP_TIER_META.VIP10) VIP_TIER_META.VIP10.crestKey = "vip10Anim";
-  function _mountVip10(root) {
+  window._mountVip10 = function _mountVip10(root) {
     var list = (root && root.querySelectorAll) ? root.querySelectorAll(".vip-ring-vip10:not(.sw-art)") : [];
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
@@ -27291,7 +27398,13 @@ window.sawadToggleEquipOwnedItem = function (id) {
   setInterval(function() {
     try {
       const oldSvg = document.getElementById("sawad-cp-bridge-svg");
-      if (typeof STATE === "undefined" || !STATE.activeRoomId) {
+      const _drawerOpen = (typeof STATE !== "undefined") && (
+        STATE.roomSettingsOpen || STATE.giftsDrawerOpen || STATE.emojiDrawerOpen ||
+        STATE.roomCupOpen || STATE.rocketOpen || STATE.activityCenterOpen ||
+        STATE.micQueueDrawerOpen || STATE.selectedSeatProfile || STATE.viewingChatProfile ||
+        STATE.selectedEmptySeat
+      );
+      if (typeof STATE === "undefined" || !STATE.activeRoomId || _drawerOpen) {
         if (oldSvg) oldSvg.remove();
         return;
       }
@@ -27319,7 +27432,7 @@ window.sawadToggleEquipOwnedItem = function (id) {
       if (!svg) {
         svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.id = "sawad-cp-bridge-svg";
-        svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45;";
+        svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15;";
         document.body.appendChild(svg);
       }
       let pathsHtml = "";
@@ -27347,7 +27460,7 @@ window.sawadToggleEquipOwnedItem = function (id) {
           const hx = mx + jitter;
           const hy = my - 8;
           const h = document.createElement("span");
-          h.style.cssText = `position:fixed;left:${hx.toFixed(1)}px;top:${hy.toFixed(1)}px;pointer-events:none;z-index:46;font-size:${10 + Math.floor(Math.random() * 5)}px;color:#ff2346;line-height:1;text-shadow:0 0 6px rgba(255,35,70,0.85);opacity:0;will-change:transform,opacity;`;
+          h.style.cssText = `position:fixed;left:${hx.toFixed(1)}px;top:${hy.toFixed(1)}px;pointer-events:none;z-index:16;font-size:${10 + Math.floor(Math.random() * 5)}px;color:#ff2346;line-height:1;text-shadow:0 0 6px rgba(255,35,70,0.85);opacity:0;will-change:transform,opacity;`;
           h.textContent = "❤";
           document.body.appendChild(h);
           const sway = ((Math.random() - 0.5) * 22).toFixed(1);
@@ -28138,7 +28251,7 @@ img {
     }, 68);
   }
 
-  function _mountVip9(root) {
+  window._mountVip9 = function _mountVip9(root) {
     var list = (root && root.querySelectorAll) ? root.querySelectorAll(".vip-ring-vip9:not(.sw-art)") : [];
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
@@ -28589,11 +28702,16 @@ window.sawadUnlinkCp = function () {
   function slot(o, extra, click) {
     var ph = o.av ? '<img class="sw-ph" src="' + esc(o.av) + '" referrerpolicy="no-referrer">' : '<div class="sw-ph">' + esc(String(o.name || "؟").charAt(0)) + '</div>';
     var it = !o.hidden && o.eq ? (STATE.storeItems || []).find(function (x) { return x.id === o.eq && x.imgKey && ASSETS[x.imgKey] && !x.vipKey; }) : null;
-    var vip = !o.hidden && getVipNumber(o.vip) > 0;
+    var vipNum = (typeof getVipNumber === "function") ? getVipNumber(o.vip) : (parseInt(String(o.vip || "").replace(/\D/g, ""), 10) || 0);
+    var vip = (!o.hidden || o.forceVip) && vipNum > 0;
     var cls = "", inner;
     var cpFr = window.SAWAD_CP_FRAME_IMG || "";
     if (it) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + ASSETS[it.imgKey] + '">'; }
-    else if (vip) inner = '<div class="' + getVipFrameClass(o.vip) + '" style="width:74px;height:74px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">' + ph + '</div></div>';
+    else if (vip) {
+      var _vLbl = "VIP" + Math.min(10, vipNum);
+      var _vCls = (typeof getVipFrameClass === "function") ? getVipFrameClass(o.vip && getVipNumber(o.vip) > 0 ? o.vip : _vLbl) : "vip-ring";
+      inner = '<div class="' + _vCls + '" style="width:74px;height:74px"><div style="width:100%;height:100%;border-radius:50%;overflow:hidden">' + ph + '</div></div>';
+    }
     else if (o.pair && !o.hidden && cpFr) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr" src="' + cpFr + '">'; }
     else if (o.fallback) { cls = "plain"; inner = '<div class="sw-hole">' + ph + '</div><img class="sw-fr wolf-frame-alive" src="' + o.fallback + '">'; }
     else inner = '<div style="width:78px;height:78px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.85)">' + ph + '</div>';
@@ -28602,19 +28720,33 @@ window.sawadUnlinkCp = function () {
   window.sawadProfileHeader = function (d) {
     var self = d.isSelf, cp = d.cp;
     var dir = function (id) { return (STATE.usersDb || []).find(function (x) { return x && String(x.id) === String(id); }) || {}; };
+    var seatVip = function (id) {
+      var sid = String(id || "");
+      if (!sid || !Array.isArray(STATE.rooms)) return "";
+      for (var i = 0; i < STATE.rooms.length; i++) {
+        var r = STATE.rooms[i];
+        if (!r || !Array.isArray(r.seats)) continue;
+        var st = r.seats.find(function (s) { return s && s.occupied && String(s.userId) === sid && s.vipLabel && s.vipLabel !== "VIP0"; });
+        if (st) return st.vipLabel;
+      }
+      return "";
+    };
     var meta = function (id) {
-      if (String(id) === String(STATE.user.id)) return { vip: STATE.user.vipLabel, eq: STATE.user.equippedFrameId, hidden: !!STATE.user.hideAvatarFrame };
-      var u = dir(id); return { vip: u.vipLabel, eq: u.equippedFrameId, hidden: !!u.hideAvatarFrame };
+      if (String(id) === String(STATE.user.id)) return { vip: STATE.user.vipLabel || STATE.user.vip || "", eq: STATE.user.equippedFrameId, hidden: !!STATE.user.hideAvatarFrame };
+      var u = dir(id);
+      var bestVip = (u.vipLabel && u.vipLabel !== "VIP0") ? u.vipLabel : ((u.vip && u.vip !== "VIP0") ? u.vip : seatVip(id));
+      return { vip: bestVip || "", eq: u.equippedFrameId, hidden: !!u.hideAvatarFrame };
     };
     var m = meta(d.targetId);
-    var main = { av: d.avatar, name: d.name, vip: self ? m.vip : d.vip, eq: m.eq, hidden: m.hidden, pair: !!cp, fallback: d.levelFrame };
+    var main = { av: d.avatar, name: d.name, vip: self ? m.vip : (d.vip || m.vip), eq: m.eq, hidden: m.hidden, pair: !!cp, fallback: d.levelFrame };
     var cam = self ? '<label class="sw-cam">📷<input type="file" accept="image/*" class="hidden" onchange="instantUploadMyAvatar(this)"></label>' : '';
     var html = '<div class="sw-cpw"' + (cp ? '' : ' style="margin-bottom:6px"') + '>' + slot(main, cam);
     if (cp) {
       var pm = meta(cp.id), heart = window.SAWAD_CP_HEART_IMG;
+      var cpVip = (pm.vip && pm.vip !== "VIP0") ? pm.vip : (cp.vipLabel || cp.vip || "");
       var safeId = String(cp.id || "").replace(/[^\w-]/g, "");
       html += '<div class="sw-mid">' + (heart ? '<img class="cp-heart-wing-beat" src="' + heart + '">' : '<span class="cp-heart-wing-beat" style="font-size:28px">❤️</span>') + '</div>'
-        + slot({ av: d.partnerAvatar, name: cp.name, vip: pm.vip || cp.vipLabel, eq: pm.eq, hidden: pm.hidden, pair: true }, '<span class="sw-cpbadge">CP</span>',
+        + slot({ av: d.partnerAvatar, name: cp.name, vip: cpVip, eq: pm.eq, hidden: pm.hidden, pair: true, forceVip: true }, '<span class="sw-cpbadge">CP</span>',
                safeId ? "openPublicProfile('" + safeId + "')" : (self ? "openCpPairModal()" : ""));
     } else if (self) {
       html += '<button onclick="openCpPairModal()" class="mr-1 px-2.5 py-1 rounded-full bg-black/60 border border-pink-400/50 text-[10px] font-black text-pink-200">+ ربط CP 💍</button>';
