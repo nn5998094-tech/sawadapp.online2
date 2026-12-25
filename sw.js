@@ -1,9 +1,8 @@
-/* Sawad Online — Service Worker (v58)
- * - Network-First for index.html so clients always get the latest images/frames/fixes
- * - Falls back cleanly to cache when offline or slow network
- * - Purges all stale caches automatically on VERSION bump
+/* Sawad Online — Service Worker (v59)
+ * - Instant launch from cache (never blocks splash screen re-downloading 21MB index.html)
+ * - Purges all old caches cleanly on VERSION bump
  */
-const VERSION = 'v58';
+const VERSION = 'v59';
 const SHELL_CACHE = 'sawad-shell-' + VERSION;
 const ASSET_CACHE = 'sawad-assets-' + VERSION;
 const LIB_CACHE = 'sawad-libs-' + VERSION;
@@ -30,12 +29,12 @@ const CDN_HOSTS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    const page = await fetch('index.html?v=' + VERSION, { cache: 'no-store' });
+    const page = await fetch('index.html?v=' + VERSION, { cache: 'reload' });
     if (!page.ok) throw new Error('index ' + page.status);
     await cache.put('./', page.clone());
     await cache.put('index.html', page);
     await Promise.all(SHELL.filter((u) => u !== './' && u !== 'index.html').map((url) =>
-      fetch(url, { cache: 'no-store' }).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
+      fetch(url).then((res) => (res && res.ok ? cache.put(url, res) : null)).catch(() => {})
     ));
     await self.skipWaiting();
   })());
@@ -59,26 +58,6 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
-async function networkFirst(request, cacheName, fallbackUrl, timeoutMs = 4500) {
-  const cache = await caches.open(cacheName);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const fresh = await fetch(request, { cache: 'no-store', signal: controller.signal });
-    clearTimeout(timer);
-    if (fresh && fresh.ok) {
-      cache.put('./', fresh.clone()).catch(() => {});
-      cache.put('index.html', fresh.clone()).catch(() => {});
-    }
-    return fresh;
-  } catch (e) {
-    clearTimeout(timer);
-    const cached = (await cache.match(request, { ignoreSearch: true })) || (fallbackUrl && await cache.match(fallbackUrl));
-    if (cached) return cached;
-    return fetch(request);
-  }
-}
-
 async function staleWhileRevalidate(request, cacheName, fallbackUrl) {
   const cache = await caches.open(cacheName);
   const hit = (await cache.match(request, { ignoreSearch: true })) || (fallbackUrl && await cache.match(fallbackUrl));
@@ -98,7 +77,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
     if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
-      event.respondWith(networkFirst(req, SHELL_CACHE, 'index.html', 6000));
+      event.respondWith(caches.open(SHELL_CACHE).then(async (cache) =>
+        (await cache.match('index.html')) || fetch(req)));
       return;
     }
     event.respondWith(staleWhileRevalidate(req, SHELL_CACHE));

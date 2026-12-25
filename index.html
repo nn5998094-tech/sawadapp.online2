@@ -3079,7 +3079,6 @@ try {
 
       try { if (typeof _mountVip9 === "function") _mountVip9(document); } catch (e) {}
       try { if (typeof _mountVip10 === "function") _mountVip10(document); } catch (e) {}
-      try { if (typeof polishAnimatedFrames === "function") polishAnimatedFrames(); } catch (e) {}
       if (typeof syncPersistentRoomBg === "function") syncPersistentRoomBg();
       if (typeof syncMinimizedRoomPill === "function") syncMinimizedRoomPill();
       if (typeof syncLuckyWinPortal === "function") syncLuckyWinPortal();
@@ -3888,7 +3887,12 @@ try {
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
-            ${filtered.map((room, idx) => {
+            ${!window.__sawadRoomsHydrated ? `
+              <div class="col-span-2 py-12 px-4 rounded-2xl border border-amber-300/25 bg-[#1b0c38]/80 flex flex-col items-center justify-center gap-3 text-center">
+                <div class="w-9 h-9 rounded-full border-2 border-amber-300/30 border-t-amber-300 animate-spin"></div>
+                <div class="text-xs font-black text-amber-200">جاري تحميل الغرف الصوتية بأحدث صورها...</div>
+              </div>
+            ` : filtered.map((room, idx) => {
               const isOff = Boolean(room.isOfficial || room.id === "r4");
               const _animImgCover = (room.customBgVideo && typeof isRoomAnimImageSrc === "function" && isRoomAnimImageSrc(room.customBgVideo)) ? room.customBgVideo : "";
               const cover = room.customCover || room.customBgPoster || _animImgCover || room.customBg || room.logo || (isOff ? ASSETS.roomBg : (room.ownerAvatar || coverImgs[idx % coverImgs.length]));
@@ -9809,28 +9813,28 @@ ${inviteUrl}`);
                       ? "linear-gradient(90deg, rgba(234,88,12,0.75), rgba(245,158,11,0.72))"
                       : "linear-gradient(90deg, rgba(126,34,206,0.58), rgba(88,28,135,0.48))"));
             return `
-            <div id="combo-live-wrap" class="absolute bottom-[74px] left-2.5 z-40 flex items-center gap-2 select-none" dir="ltr">
-              <button onclick="sendComboGift()" title="اضغط متكرر لإرسال هدايا ورا بعض" class="combo-btn-royal relative w-[68px] h-[68px] rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform" style="background:radial-gradient(circle at 35% 28%, rgba(233,213,255,0.55), rgba(126,34,206,0.68) 52%, rgba(30,10,56,0.82) 100%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,0.45);box-shadow:0 0 18px ${_ringCol}99, inset 0 1px 10px rgba(255,255,255,0.35);">
+            <div id="combo-glass-strip" class="pointer-events-none select-none" dir="ltr" style="position:absolute;top:52%;right:10px;transform:translateY(-50%);z-index:35;display:flex;align-items:center;gap:6px;padding:4px 12px 4px 5px;border-radius:999px;background:${_pillGrad};border:1px solid rgba(255,255,255,0.42);box-shadow:0 4px 14px rgba(0,0,0,0.38),0 0 12px ${_ringCol}55;transition:background 0.25s ease,box-shadow 0.25s ease;">
+              ${_myAvC ? `<img src="${_myAvC}" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover border border-white/70 shrink-0" />` : `<span class="w-7 h-7 rounded-full bg-purple-900/80 border border-white/70 flex items-center justify-center text-[11px] font-black text-amber-200 shrink-0">${_myNameC.charAt(0)}</span>`}
+              <div class="flex flex-col leading-tight min-w-0 max-w-[96px]" dir="rtl">
+                <span class="text-[10.5px] font-black text-white truncate drop-shadow">${_myNameC}</span>
+                <span class="text-[9px] font-bold text-amber-100/95 truncate">${_cg.name || 'هدية'}</span>
+              </div>
+              ${_cgImg ? `<img src="${_cgImg}" class="w-6 h-6 object-contain shrink-0 drop-shadow" />` : `<span class="text-[18px] leading-none shrink-0">${_cg.icon || '🎁'}</span>`}
+              <span id="combo-count-txt" style="font-size:17px;font-weight:900;font-style:italic;color:${_ringCol};text-shadow:0 2px 10px rgba(0,0,0,0.75),0 0 10px ${_ringCol};line-height:1;padding-left:2px;">×${_cc}</span>
+            </div>
+            <div id="combo-live-wrap" class="absolute bottom-[58px] left-2.5 z-40 select-none">
+              <button onclick="sendComboGift()" title="اضغط متكرر لإرسال هدايا ورا بعض" class="combo-btn-royal relative w-[56px] h-[56px] rounded-full flex items-center justify-center shrink-0 active:scale-90 transition-transform" style="background:radial-gradient(circle at 35% 28%, rgba(233,213,255,0.58), rgba(126,34,206,0.78) 54%, rgba(30,10,56,0.9) 100%);border:1.5px solid rgba(255,255,255,0.5);box-shadow:0 0 16px ${_ringCol}99, inset 0 1px 8px rgba(255,255,255,0.35);">
                 <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 76 76">
-                  <circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3.6" />
-                  <circle id="combo-ring-arc" cx="38" cy="38" r="34" fill="none" stroke="${_ringCol}" stroke-width="4.2" stroke-linecap="round"
+                  <circle cx="38" cy="38" r="34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4" />
+                  <circle id="combo-ring-arc" cx="38" cy="38" r="34" fill="none" stroke="${_ringCol}" stroke-width="4.5" stroke-linecap="round"
                     stroke-dasharray="213.63" stroke-dashoffset="${(213.63 * (1 - Math.min(5, Math.max(0, STATE.comboSecondsLeft || 0)) / 5)).toFixed(2)}"
                     style="transition:stroke-dashoffset 0.2s linear, stroke 0.25s ease;" />
                 </svg>
                 <div class="relative z-10 flex flex-col items-center justify-center">
-                  <span style="font-size:13px;font-weight:900;color:#fff;text-shadow:0 0 8px ${_ringCol};letter-spacing:0.3px;">Combo</span>
-                  <span id="combo-sec-txt" style="font-size:9px;font-weight:900;color:#fef08a;line-height:1.1;">${Math.ceil(STATE.comboSecondsLeft || 0)}ث</span>
+                  <span style="font-size:11px;font-weight:900;color:#fff;text-shadow:0 0 8px ${_ringCol};letter-spacing:0.2px;line-height:1.1;">Combo</span>
+                  <span id="combo-sec-txt" style="font-size:8.5px;font-weight:900;color:#fef08a;line-height:1;">${Math.ceil(STATE.comboSecondsLeft || 0)}ث</span>
                 </div>
               </button>
-              <div id="combo-glass-strip" style="display:flex;align-items:center;gap:6px;padding:4px 11px 4px 5px;border-radius:999px;background:${_pillGrad};backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.38);box-shadow:0 4px 16px rgba(0,0,0,0.38),0 0 12px ${_ringCol}55;transition:background 0.25s ease,box-shadow 0.25s ease;">
-                ${_myAvC ? `<img src="${_myAvC}" referrerpolicy="no-referrer" class="w-7 h-7 rounded-full object-cover border border-white/60 shrink-0" />` : `<span class="w-7 h-7 rounded-full bg-purple-900/80 border border-white/60 flex items-center justify-center text-[11px] font-black text-amber-200 shrink-0">${_myNameC.charAt(0)}</span>`}
-                <div class="flex flex-col leading-tight min-w-0 max-w-[100px]" dir="rtl">
-                  <span class="text-[10.5px] font-black text-white truncate drop-shadow">${_myNameC}</span>
-                  <span class="text-[9px] font-bold text-amber-100/90 truncate">${_cg.name || 'هدية'}</span>
-                </div>
-                ${_cgImg ? `<img src="${_cgImg}" class="w-7 h-7 object-contain shrink-0 drop-shadow" />` : `<span class="text-[20px] leading-none shrink-0">${_cg.icon || '🎁'}</span>`}
-                <span id="combo-count-txt" style="font-size:17px;font-weight:900;font-style:italic;color:${_ringCol};text-shadow:0 2px 10px rgba(0,0,0,0.75),0 0 10px ${_ringCol};line-height:1;padding-left:2px;">×${_cc}</span>
-              </div>
             </div>`;
           })() : ""}
 
@@ -10208,9 +10212,10 @@ ${inviteUrl}`);
             if (!_oldBadge) {
               const _b = document.createElement("span");
               _b.className = "mic-mute-badge";
-              _b.style.cssText = "position:absolute;bottom:-9px;right:-11px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
+              _b.style.cssText = "position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
               _b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
-              el.appendChild(_b);
+              const _avatarBox = el.querySelector(".vip-ring") || el.querySelector(".relative.flex.items-center.justify-center") || el.querySelector(".rounded-full") || el;
+              _avatarBox.appendChild(_b);
             }
           } else if (_oldBadge) {
             _oldBadge.remove();
@@ -10220,13 +10225,13 @@ ${inviteUrl}`);
         if (mySeat && mySeat.num != null) {
           const _snEl = document.querySelector(`[data-seat-num="${mySeat.num}"]`);
           if (_snEl && !_snEl.matches(`[data-seat-uid="${String(STATE.user.id || "")}"]`)) {
-            const _target = _snEl.querySelector(".relative") || _snEl;
+            const _target = _snEl.querySelector(".vip-ring") || _snEl.querySelector(".relative.flex.items-center.justify-center") || _snEl.querySelector(".rounded-full") || _snEl;
             const _ob = _snEl.querySelector(".mic-mute-badge");
             if (nextMuted) {
               if (!_ob) {
                 const _b2 = document.createElement("span");
                 _b2.className = "mic-mute-badge";
-                _b2.style.cssText = "position:absolute;bottom:-9px;right:-11px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
+                _b2.style.cssText = "position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:9999px;background:#e11d48;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:45;box-shadow:0 3px 10px rgba(0,0,0,0.75);pointer-events:none;";
                 _b2.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
                 _target.appendChild(_b2);
               }
@@ -19895,7 +19900,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         }
         try { if (typeof render === "function") render(); } catch (e) {}
       });
-    }, 220);
+    }, 450);
   }
 
   function getStoredConfig() {
@@ -21055,7 +21060,20 @@ window.SAWAD_FIREBASE_CONFIG = {
         }
       };
       try {
-        LIVE.db.ref("rooms").on("child_added", upsertMeta);
+        LIVE.db.ref("rooms").once("value").then(() => {
+        window.__sawadRoomsHydrated = true;
+        if (typeof safeRender === "function") safeRender();
+      }).catch(() => {
+        window.__sawadRoomsHydrated = true;
+        if (typeof safeRender === "function") safeRender();
+      });
+      setTimeout(() => {
+        if (!window.__sawadRoomsHydrated) {
+          window.__sawadRoomsHydrated = true;
+          if (typeof safeRender === "function") safeRender();
+        }
+      }, 6500);
+      LIVE.db.ref("rooms").on("child_added", upsertMeta);
         LIVE.db.ref("rooms").on("child_changed", upsertMeta);
       } catch (e) { roomsMetaWatching = false; }
     },
@@ -21505,7 +21523,7 @@ window.SAWAD_FIREBASE_CONFIG = {
     watchUserCommands() {
       if (!LIVE.db) return;
       const uid = myUid();
-      if (!window.__sawadCmdTimer) window.__sawadCmdTimer = setInterval(() => LIVE.watchUserCommands(), 600);
+      if (!window.__sawadCmdTimer) window.__sawadCmdTimer = setInterval(() => LIVE.watchUserCommands(), 2500);
       if (!uid || window.__sawadCmdUid === uid) return;
       try {
         if (window.__sawadCmdRef) window.__sawadCmdRef.off("child_added");
@@ -21830,9 +21848,15 @@ window.SAWAD_FIREBASE_CONFIG = {
         const _nextPresKeys = Object.keys(active).sort().join(",");
         const _presListChanged = (_prevPresKeys !== _nextPresKeys);
         LIVE.presence[roomId] = active;
-        // Connect WebRTC audio only with actively online peers
+        // Connect WebRTC ONLY with users actually seated on a mic (NOT silent listeners!) — massive multi-user speedup
+        const _rmMesh = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(roomId)) : null;
+        const _seatedIds = new Set((_rmMesh && Array.isArray(_rmMesh.seats) ? _rmMesh.seats : []).filter(s => s && s.occupied && s.userId).map(s => String(s.userId)));
+        const _iAmSeated = _seatedIds.has(String(uid));
         Object.keys(active).forEach(otherId => {
-          if (otherId && otherId !== uid && !peers[otherId] && active[otherId].isOnline !== false) {
+          if (!otherId || otherId === uid || active[otherId].isOnline === false) return;
+          const _otherSeated = _seatedIds.has(String(otherId));
+          if (!_iAmSeated && !_otherSeated) return; // both are listeners -> zero WebRTC needed!
+          if (!peers[otherId]) {
             const shouldOffer = String(uid) < String(otherId);
             getOrCreatePeer(roomId, otherId, shouldOffer);
           }
@@ -21841,7 +21865,11 @@ window.SAWAD_FIREBASE_CONFIG = {
         Object.keys(peers).forEach(pid => {
           if (!active[pid]) closePeer(pid);
         });
-        if (_presListChanged && typeof STATE !== "undefined" && STATE.activeRoomId === roomId) safeRender();
+        const _pCnt = Object.keys(active).length;
+        if (_presListChanged && window.__lastPresCnt !== _pCnt && typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
+          window.__lastPresCnt = _pCnt;
+          safeRender();
+        }
       };
       presListRef.on("value", onPresVal);
       roomListeners.push({ ref: presListRef, ev: "value", fn: onPresVal });
@@ -23295,7 +23323,7 @@ window.SAWAD_FIREBASE_CONFIG = {
         clearInterval(_dbWaitInt);
         if (statusEl) statusEl.textContent = "جاري الاتصال بالسيرفر وتحديث الغرف...";
         Promise.all([
-          window.SAWAD_LIVE.db.ref("rooms").once("value").catch(function(){ return null; }),
+          window.SAWAD_LIVE.db.ref("rooms").once("value").then(function(s){ window.__sawadRoomsHydrated = true; return s; }).catch(function(){ return null; }),
           window.SAWAD_LIVE.db.ref("users_dir").once("value").catch(function(){ return null; })
         ]).then(function(res){
           var roomsSnap = res && res[0];
@@ -26013,8 +26041,13 @@ setInterval(function () {
   }
   _mountVip10(document);
   try {
-    var _v10Obs = new MutationObserver(function () { _mountVip10(document); });
-    _v10Obs.observe(document.documentElement, { childList: true, subtree: true });
+    var _v10Deb = null;
+    var _v10Obs = new MutationObserver(function () {
+      if (window.__activeFlyGifts) return;
+      if (_v10Deb) return;
+      _v10Deb = setTimeout(function () { _v10Deb = null; _mountVip10(document); }, 180);
+    });
+    _v10Obs.observe(document.getElementById("app-root") || document.body, { childList: true, subtree: true });
   } catch (e) {
     setInterval(function () { if (!window.__activeFlyGifts) _mountVip10(document); }, 2500);
   }
@@ -27560,13 +27593,16 @@ img.sw-v22-anim-frame {
   };
 
   // 2. Ensure transparent animated VIP frames NEVER get masked by .sw-frame radial punch
+  var __cachedVipFrameSrcs = null;
   function polishAnimatedFrames() {
-    var frameSrcs = new Set();
-    if (typeof ASSETS !== "undefined") {
+    if (window.__activeFlyGifts) return;
+    if (!__cachedVipFrameSrcs && typeof ASSETS !== "undefined") {
+      __cachedVipFrameSrcs = new Set();
       for (var k = 1; k <= 7; k++) {
-        if (ASSETS["vipFrameAnim" + k]) frameSrcs.add(ASSETS["vipFrameAnim" + k]);
+        if (ASSETS["vipFrameAnim" + k]) __cachedVipFrameSrcs.add(ASSETS["vipFrameAnim" + k]);
       }
     }
+    var frameSrcs = __cachedVipFrameSrcs || new Set();
     document.querySelectorAll("img").forEach(function (im) {
       var s = im.getAttribute("src") || "";
       if (frameSrcs.has(s)) {
@@ -28302,7 +28338,11 @@ img {
   _mountVip9(document);
   var _v9Timer = null;
   try {
+    var _v9Deb = null;
     var _v9Obs = new MutationObserver(function () {
+      if (window.__activeFlyGifts || _v9Deb) return;
+      _v9Deb = setTimeout(function () { _v9Deb = null; _mountVip9(document); }, 200);
+      return;
       if (_v9Timer) return;
       _v9Timer = setTimeout(function () { _v9Timer = null; _mountVip9(document); }, 140);
     });
@@ -28773,5 +28813,116 @@ window.sawadUnlinkCp = function () {
   };
 })();
 </script>
+
+<script id="sawad-onboarding-guard">
+(function () {
+  var COUNTRIES = [
+    ["🇪🇬", "مصر"], ["🇸🇦", "السعودية"], ["🇦🇪", "الإمارات"], ["🇰🇼", "الكويت"],
+    ["🇶🇦", "قطر"], ["🇧🇭", "البحرين"], ["🇴🇲", "عُمان"], ["🇯🇴", "الأردن"],
+    ["🇵🇸", "فلسطين"], ["🇱🇧", "لبنان"], ["🇸🇾", "سوريا"], ["🇮🇶", "العراق"],
+    ["🇾🇪", "اليمن"], ["🇱🇾", "ليبيا"], ["🇹🇳", "تونس"], ["🇩🇿", "الجزائر"],
+    ["🇲🇦", "المغرب"], ["🇸🇩", "السودان"], ["🇲🇷", "موريتانيا"], ["🇸🇴", "الصومال"],
+    ["🇩🇯", "جيبوتي"], ["🇰🇲", "جزر القمر"], ["🇹🇷", "تركيا"], ["🌍", "دولة أخرى"]
+  ];
+
+  function needsOnboarding() {
+    if (typeof STATE === "undefined" || !STATE.user) return false;
+    if (STATE.authScreenOpen) return false;
+    var uid = String(STATE.user.id || "");
+    if (!uid) return false;
+    if (uid === "1") return false; // App owner already configured
+    try {
+      if (localStorage.getItem("sawad_profile_completed_" + uid) === "1") return false;
+    } catch (e) {}
+    if (STATE.user.profileCompleted === true) return false;
+    return true;
+  }
+
+  function showOnboardingModal() {
+    if (document.getElementById("sawad-onboarding-modal")) return;
+    if (!needsOnboarding()) return;
+    var ov = document.createElement("div");
+    ov.id = "sawad-onboarding-modal";
+    ov.dir = "rtl";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(8,3,18,0.92);display:flex;align-items:center;justify-content:center;padding:16px;";
+    var opts = COUNTRIES.map(function (c) {
+      return '<option value="' + c[0] + '|' + c[1] + '" style="background:#1b0c38;color:#fff;">' + c[0] + ' ' + c[1] + '</option>';
+    }).join("");
+    var curName = String((STATE.user && STATE.user.name) || "").replace(/"/g, "&quot;");
+    if (curName === "مستخدم" || curName === "عضو") curName = "";
+    ov.innerHTML = ''
+      + '<div style="width:100%;max-width:360px;background:linear-gradient(160deg,#26104a,#14072b);border:1.5px solid rgba(251,191,36,0.55);border-radius:24px;padding:22px 18px;box-shadow:0 20px 60px rgba(0,0,0,0.85);color:#fff;font-family:Cairo,sans-serif;">'
+      +   '<div style="text-align:center;margin-bottom:16px;">'
+      +     '<div style="font-size:32px;margin-bottom:6px;">👑</div>'
+      +     '<h2 style="font-size:17px;font-weight:900;color:#fde68a;margin:0;">أهلاً بك في سواد أونلاين</h2>'
+      +     '<p style="font-size:11.5px;color:#e9d5ff;margin:4px 0 0;">عرّف بنفسك قبل الدخول — اكتب اسمك واختر بلدك وجنسيتك</p>'
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:12px;">'
+      +     '<div>'
+      +       '<label style="display:block;font-size:11px;font-weight:800;color:#fde68a;margin-bottom:4px;">الاسم *</label>'
+      +       '<input id="sw-ob-name" type="text" maxlength="24" value="' + curName + '" placeholder="اكتب اسمك اللي هيظهر للجميع" style="width:100%;height:42px;border-radius:12px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.22);color:#fff;padding:0 12px;font-size:13px;font-weight:700;outline:none;" />'
+      +     '</div>'
+      +     '<div>'
+      +       '<label style="display:block;font-size:11px;font-weight:800;color:#fde68a;margin-bottom:4px;">البلد / الجنسية *</label>'
+      +       '<select id="sw-ob-country" style="width:100%;height:42px;border-radius:12px;background:#1b0c38;border:1px solid rgba(255,255,255,0.22);color:#fff;padding:0 10px;font-size:13px;font-weight:700;outline:none;">'
+      +         '<option value="">— اختر البلد / الجنسية —</option>' + opts
+      +       '</select>'
+      +     '</div>'
+      +     '<div id="sw-ob-err" style="display:none;color:#fda4af;font-size:11px;font-weight:800;text-align:center;"></div>'
+      +     '<button id="sw-ob-save" type="button" style="width:100%;height:44px;border-radius:14px;background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b);color:#14072b;font-size:14px;font-weight:900;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(245,158,11,0.45);">حفظ والدخول للبرنامج ✅</button>'
+      +   '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+
+    document.getElementById("sw-ob-save").onclick = function () {
+      var nameVal = (document.getElementById("sw-ob-name").value || "").trim();
+      var countryVal = (document.getElementById("sw-ob-country").value || "").trim();
+      var errEl = document.getElementById("sw-ob-err");
+      if (nameVal.length < 2) {
+        errEl.textContent = "من فضلك اكتب اسمك (حرفين على الأقل)";
+        errEl.style.display = "block";
+        return;
+      }
+      if (!countryVal) {
+        errEl.textContent = "من فضلك اختر البلد / الجنسية";
+        errEl.style.display = "block";
+        return;
+      }
+      var parts = countryVal.split("|");
+      var flag = parts[0] || "🇪🇬";
+      var cname = parts[1] || "مصر";
+      var uid = String(STATE.user.id || "");
+      STATE.user.name = nameVal;
+      STATE.user.country = flag;
+      STATE.user.countryName = cname;
+      STATE.user.profileCompleted = true;
+      STATE.user._metaTs = Date.now();
+      try { localStorage.setItem("sawad_profile_completed_" + uid, "1"); } catch (e) {}
+      if (typeof saveUserProfilePersist === "function") saveUserProfilePersist();
+      if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && uid) {
+        window.SAWAD_LIVE.db.ref("users_dir/" + uid).update({
+          name: nameVal,
+          country: flag,
+          countryName: cname,
+          profileCompleted: true,
+          _metaTs: STATE.user._metaTs,
+          ts: Date.now()
+        }).catch(function () {});
+      }
+      ov.remove();
+      if (typeof showToast === "function") showToast("تم حفظ بياناتك بنجاح — أهلاً يا " + nameVal + " " + flag, "success");
+      if (typeof render === "function") render();
+    };
+  }
+
+  window.__checkSawadOnboarding = showOnboardingModal;
+  setInterval(function () {
+    if (!document.getElementById("sawad-onboarding-modal") && needsOnboarding()) {
+      showOnboardingModal();
+    }
+  }, 2000);
+})();
+</script>
+
 </body>
 </html>
