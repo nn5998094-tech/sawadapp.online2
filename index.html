@@ -5774,9 +5774,9 @@ try {
             <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="star" class="w-4 h-4 text-purple-300"></i> مستواي <span class="text-[11px] text-amber-300">Lv${STATE.user.level}</span></div>
             <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i>
           </button>
-          <button onclick="openMyAgencyModal()" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
-            <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> دخلي والوكالة</div>
-            <div class="flex items-center gap-1.5 text-[11px] text-emerald-300">${myAgency ? myAgency.name : 'غير منضم'} <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i></div>
+          <button onclick="sawadAgencyOpen()" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
+            <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i> الوكالة</div>
+            <div class="flex items-center gap-1.5 text-[11px] text-emerald-300">${STATE.user.isHostAgency ? 'وكيل' : ''} <i data-lucide="chevron-left" class="w-4 h-4 text-purple-300/70"></i></div>
           </button>
           <button onclick="STATE.vipPreviewLevel=STATE.user.vipLabel; openSubPage('vip_page')" class="w-full px-3.5 py-2 flex items-center justify-between hover:bg-white/5 transition">
             <div class="flex items-center gap-3 text-sm font-bold text-white"><i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> شارة وإطار الـ VIP</div>
@@ -10147,7 +10147,7 @@ ${inviteUrl}`);
         return { label: "المالك", icon: "👑", bg: "linear-gradient(90deg,#92400e 0%,#f59e0b 45%,#fef08a 55%,#b45309 100%)", text: "#1f1202" };
       }
       if (isHost) {
-        return { label: "مضيف", icon: "🎙️", bg: "linear-gradient(90deg,#713f12 0%,#eab308 55%,#fef08a 100%)", text: "#1f1202" };
+        return { label: "وكيل", icon: "🎙️", bg: "linear-gradient(90deg,#713f12 0%,#eab308 55%,#fef08a 100%)", text: "#1f1202" };
       }
       if (room && Array.isArray(room.adminIds) && room.adminIds.includes(userId)) {
         return { label: "أدمن", icon: "🛡️", bg: "linear-gradient(90deg,#1e3a8a 0%,#3b82f6 55%,#bfdbfe 100%)", text: "#fff" };
@@ -10602,7 +10602,7 @@ ${inviteUrl}`);
         pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-slate-950 border border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.65)] shrink-0" style="background:linear-gradient(90deg,#f59e0b,#fef08a,#d97706);">⚡ وكيل شحن</span>`);
       }
       if (isHostAg) {
-        pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-sky-200/80 shadow-[0_0_8px_rgba(14,165,233,0.6)] shrink-0" style="background:linear-gradient(90deg,#0369a1,#0ea5e9,#38bdf8);">🎙️ وكيل مضيفين</span>`);
+        pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-sky-200/80 shadow-[0_0_8px_rgba(14,165,233,0.6)] shrink-0" style="background:linear-gradient(90deg,#0369a1,#0ea5e9,#38bdf8);">🎙️ وكيل</span>`);
       }
       if (pw.canActivateAgencies) {
         pills.push(`<span class="inline-flex items-center gap-0.5 ${pad} rounded-full font-black text-white border border-purple-300/75 shadow-[0_0_8px_rgba(147,51,234,0.55)] shrink-0" style="background:linear-gradient(90deg,#4c1d95,#7c3aed);">🏢 وكالات وآيديهات</span>`);
@@ -25506,6 +25506,25 @@ setInterval(function () {
   _sawadDownSince = Date.now();
   try { L.db.goOffline(); L.db.goOnline(); } catch (e) {}
 }, 3000);
+/* اختبار حقيقي للاتصال: أبعت إشارة صغيرة ولو السيرفر ما ردّش في 8 ثواني أعيد الاتصال */
+(function () {
+  let waiting = false;
+  function ping() {
+    const L = window.SAWAD_LIVE;
+    if (waiting || !L || !L.db || !L.connected || navigator.onLine === false || typeof STATE === "undefined" || !STATE.user) return;
+    const rid = String(STATE.activeRoomId || STATE.minimizedRoomId || ""), uid = String(STATE.user.id || "");
+    if (!rid || !uid) return;
+    waiting = true;
+    const timer = setTimeout(function () {
+      waiting = false;
+      if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("ping");
+    }, 8000);
+    const answered = function () { clearTimeout(timer); waiting = false; };
+    try { L.db.ref("rooms/" + rid + "/ping/" + uid).set(Date.now()).then(answered, answered); } catch (e) { answered(); }
+  }
+  setInterval(ping, 10000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") ping(); });
+})();
 window.addEventListener("online", function () {
   try {
     if (typeof window.__sawadRecoverNetwork === "function") window.__sawadRecoverNetwork("online2");
@@ -26946,6 +26965,214 @@ img.sw-v22-anim-frame {
     var b = document.getElementById("minimized-room-bubble");
     if (b) attachSmoothDrag(b);
   }, 600);
+})();
+</script>
+<script id="sawad-agency">
+/* ===== نظام الوكالة (وكيل + مضيفين) ===== */
+(function () {
+  const ROOT = "sawad_agency", MILLION = 1000000, VALID_MIN = 60;
+  const HOST_PAY = 10, AGENT_PAY = 2; // دولار عن كل مليون ماس للمضيف الواحد في الأسبوع
+  const usd = n => num(n) + "$";
+  const $db = () => window.SAWAD_LIVE && window.SAWAD_LIVE.db;
+  const ref = p => $db().ref(ROOT + "/" + p);
+  const me = () => String((STATE.user && STATE.user.id) || "");
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  const num = n => Number(n || 0).toLocaleString("en-US");
+  const toast = (m, t) => { if (typeof showToast === "function") showToast(m, t || "info"); };
+
+  /* ---- التاريخ بتوقيت القاهرة ---- */
+  const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
+  const addDays = (k, n) => { const d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const weekStart = k => addDays(k, -((new Date(k + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const weekDays = s => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(s, i));
+  const md = k => k.slice(5, 7) + "." + k.slice(8, 10);
+  const sum = (days, keys) => keys.reduce((a, k) => { const x = (days || {})[k]; if (x) { a.d += Number(x.d || 0); a.m += Number(x.m || 0); if (Number(x.m || 0) >= VALID_MIN) a.v++; } return a; }, { d: 0, m: 0, v: 0 });
+  const monthKeys = days => Object.keys(days || {}).filter(k => k.slice(0, 7) === dayKey().slice(0, 7));
+  const hm = m => Math.floor(m / 60) + "h" + (m % 60) + "min";
+
+  /* ---- الصلاحيات ---- */
+  const isOwner = () => typeof isMainAppOwner === "function" && isMainAppOwner();
+  const canActivate = () => { if (isOwner()) return true; const p = typeof getUserExclusivePowers === "function" ? getUserExclusivePowers(me()) : {}; return !!(p.isSuperAdmin || p.isBD); };
+
+  /* ---- تسجيل ماس الهدايا للمستلم ---- */
+  function addStat(uid, field, amount) {
+    if (!$db() || !uid || !(amount > 0)) return;
+    const inc = firebase.database.ServerValue.increment(amount);
+    ref("stats/" + uid + "/" + dayKey() + "/" + field).set(inc).catch(() => {});
+  }
+  const sendGiftOriginal = window.triggerGiftExecution;
+  if (typeof sendGiftOriginal === "function") {
+    window.triggerGiftExecution = function (gift, qty, seatNum) {
+      const room = STATE.rooms.find(r => r.id === STATE.activeRoomId);
+      const seats = room ? room.seats.filter(s => s.occupied) : [];
+      const all = STATE.giftTargetMode === "all_mics";
+      const target = seats.find(s => s.num === seatNum) || seats[0];
+      const each = gift ? Number(gift.price || 0) * Number(qty || 0) : 0;
+      const cost = each * (all ? Math.max(1, seats.length) : 1);
+      const enough = Number(STATE.user.coins || 0) >= cost;
+      const to = (all ? seats : target ? [target] : []).map(s => String(s.userId)).filter(u => u && u !== me());
+      const out = sendGiftOriginal.apply(this, arguments);
+      if (room && enough) to.forEach(u => addStat(u, "d", each));
+      return out;
+    };
+  }
+  /* ---- وقت العمل: دقيقة لكل دقيقة على المايك ---- */
+  setInterval(function () {
+    try {
+      const room = STATE.rooms.find(r => String(r.id) === String(STATE.activeRoomId || STATE.minimizedRoomId || ""));
+      if (!room || !room.seats.some(s => s.occupied && String(s.userId) === me() && !s.muted)) return;
+      addStat(me(), "m", 1);
+    } catch (e) {}
+  }, 60000);
+
+  /* ---- البيانات ---- */
+  const get = async p => (await ref(p).once("value")).val();
+  async function load() {
+    const uid = me();
+    const [agencies, members, myStats] = await Promise.all([get("agencies"), get("members"), get("stats/" + uid)]);
+    const list = agencies || {}, mem = members || {};
+    const mine = Object.values(list).find(a => String(a.ownerId) === uid || (a.admins || {})[uid]) || null;
+    const joined = mem[uid] ? list[mem[uid].agencyId] : null;
+    const data = { list, mem, myStats: myStats || {}, mine, joined, stats: {}, requests: {} };
+    if (mine) {
+      const ids = Object.keys(mem).filter(u => mem[u].agencyId === mine.id);
+      data.memberIds = ids;
+      await Promise.all(ids.map(async u => { data.stats[u] = (await get("stats/" + u)) || {}; }));
+      data.requests = (await get("requests/" + mine.id)) || {};
+    }
+    return data;
+  }
+  const userInfo = id => {
+    const u = String(id) === me() ? STATE.user : (STATE.usersDb || []).find(x => String(x.id) === String(id)) || {};
+    const av = String(String(id) === me() && typeof getMyAvatarSrc === "function" ? getMyAvatarSrc() : u.avatar || "");
+    return { name: u.name || "عضو " + id, av: /^(data:image\/|https:)/.test(av) ? av : "" };
+  };
+  const avatar = (id, size) => { const u = userInfo(id), st = `width:${size}px;height:${size}px;border-radius:50%;flex:none;border:2px solid #7c22d8;background:#241238;`; return u.av ? `<img src="${esc(u.av)}" style="${st}object-fit:cover">` : `<div style="${st}display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">${esc(u.name[0])}</div>`; };
+
+  /* ---- العرض ---- */
+  let view = "personal", week = "", D = null, box = null, reqType = "join";
+  const btn = (act, text, style, arg) => `<button data-a="${act}" data-v="${esc(arg || "")}" style="border:0;cursor:pointer;font:inherit;font-weight:800;${style}">${text}</button>`;
+  const card = (html, style) => `<div style="background:#f1e8fd;border-radius:14px;padding:12px;margin-top:10px;${style || ""}">${html}</div>`;
+  const cell = (v, l) => `<div style="flex:1;background:#ded0f8;border-radius:10px;padding:12px 4px;text-align:center"><div style="font-size:18px;font-weight:700">${v}</div><div style="font-size:11px;color:#777">${l}</div></div>`;
+  const row = (...c) => `<div style="display:flex;gap:8px;margin-top:8px">${c.join("")}</div>`;
+  const wide = "display:block;width:100%;margin-top:10px;padding:12px;border-radius:10px;background:#fff;color:#7c22d8;border:1.5px solid #7c22d8;";
+  const solid = "display:block;width:100%;margin-top:8px;padding:11px;border-radius:22px;background:#fff;color:#222;";
+  const title = t => `<div style="font-weight:800;margin-top:12px;border-inline-start:4px solid #7c22d8;padding-inline-start:8px">${t}</div>`;
+  const input = (id, ph) => `<input id="${id}" placeholder="${ph}" style="width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border-radius:10px;border:1px solid #cbb6ee;font:inherit;background:#fff;color:#222">`;
+
+  function personal() {
+    const today = sum(D.myStats, [dayKey()]), w = sum(D.myStats, weekDays(weekStart(dayKey()))), m = sum(D.myStats, monthKeys(D.myStats));
+    const total = sum(D.myStats, Object.keys(D.myStats)).d;
+    let h = `<div style="background:#9333ea;color:#fff;border-radius:16px;padding:16px;text-align:center"><div style="font-size:52px">💎</div><div>رصيد الماس:${num(total)}</div>${btn("withdraw", "سحب", solid)}</div>`;
+    h += btn("salary", "حساب راتبي", "display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;background:#d9c21c;color:#222;");
+    h += card(`<div style="text-align:center;font-weight:800">بياناتي الشخصية</div>${title("بيانات اليوم(" + md(dayKey()) + ")")}${row(cell(hm(today.m), "وقت العمل"), cell(num(today.d), "بيانات الماس"))}${title("بيانات هذا الأسبوع")}${row(cell(w.v, "الأيام الصلاحية"), cell(hm(w.m), "وقت العمل"), cell(num(w.d), "بيانات الماس"))}${title("بيانات هذا الشهر")}${row(cell(m.v, "الأيام الصلاحية"), cell(hm(m.m), "وقت العمل"), cell(num(m.d), "بيانات الماس"))}`);
+    if (D.joined) h += card(`أنت مضيف في وكالة <b>${esc(D.joined.name)}</b> (${esc(D.joined.id)})${btn("leave", "طلب مغادرة الوكالة", wide)}`);
+    else if (!D.mine) h += card(`<b>الانضمام لوكالة</b>${input("ag-join", "اي دي الوكالة")}${btn("join", "إرسال طلب انضمام", wide)}`);
+    return h;
+  }
+  function totals(keys) { return (D.memberIds || []).reduce((a, u) => { const s = sum(D.stats[u], typeof keys === "function" ? keys(D.stats[u]) : keys); a.d += s.d; a.lv += Math.floor(s.d / MILLION); return a; }, { d: 0, lv: 0 }); }
+  function agencyTab() {
+    const a = D.mine;
+    let h = "";
+    if (a) {
+      const boss = String(a.ownerId) === me(), w = totals(weekDays(weekStart(dayKey()))), m = totals(monthKeys), admins = Object.keys(a.admins || {});
+      const slots = [0, 1, 2].map(i => admins[i] ? (boss ? btn("delAdmin", avatar(admins[i], 38), "background:none;padding:0;", admins[i]) : avatar(admins[i], 38)) : boss ? btn("addAdmin", "+", "width:38px;height:38px;border-radius:50%;background:#fff;color:#c99a1d;border:2px solid #e8bc45;font-size:20px;") : "").join("");
+      h += `<div style="background:#8b24e0;color:#fff;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center">${avatar(a.ownerId, 64)}<div style="flex:1"><b>${esc(a.name)}</b><div style="font-size:12px">اي دي الوكالة ${esc(a.id)}</div><div style="font-size:12px">👤 ${D.memberIds.length}</div></div>${boss ? btn("rename", "✎", "background:none;color:#fff;font-size:22px;") : ""}</div>`;
+      h += `<div style="display:flex;gap:8px;margin-top:10px"><div style="flex:1;background:#fdf0bd;border-radius:14px;padding:10px"><b>وكيل</b><div style="display:flex;gap:8px;align-items:center;margin-top:8px">${avatar(a.ownerId, 38)}<div style="font-size:11px">${esc(userInfo(a.ownerId).name)}<br>ID: ${esc(a.ownerId)}</div></div></div><div style="flex:1;background:#fbdcf2;border-radius:14px;padding:10px"><b>أدمن</b><div style="display:flex;gap:6px;margin-top:8px">${slots}</div></div></div>`;
+      h += card(`<b>بيانات وكالتي(${md(weekStart(dayKey()))}-${md(addDays(weekStart(dayKey()), 6))})</b><div style="margin-top:8px">رواتب المضيفين:${usd(w.lv * HOST_PAY)}</div><div>راتب الوكيل:${usd(w.lv * AGENT_PAY)}</div><div style="font-weight:800">الراتب الإجمالي للوكيل:${usd(w.lv * (HOST_PAY + AGENT_PAY))}</div><hr style="border:0;border-top:1px solid #d6c5f3"><div>عضو الوكالة:${D.memberIds.length}</div><div>الماس الوكالة:${num(w.d)}</div>`);
+      h += card(`<b>بيانات وكالتي (هذا الشهر)</b><div style="background:#ded0f8;border-radius:10px;padding:10px;margin-top:8px">الماس الوكالة:${num(m.d)}</div>`);
+      h += btn("go", "بيانات أعضاء الوكالة", wide, "members") + btn("go", "طلب عضوية الوكالة" + (Object.keys(D.requests).length ? " (" + Object.keys(D.requests).length + ")" : ""), wide, "requests");
+    } else h += card("حسابك مش وكيل. تفعيل الوكالة بيتم من الإدارة.", "text-align:center");
+    if (canActivate()) {
+      h += card(`<b>تفعيل وكيل جديد (للإدارة)</b>${input("ag-new-id", "ID الحساب")}${input("ag-new-name", "اسم الوكالة")}${btn("activate", "تفعيل وكيل", wide)}`);
+      const all = Object.values(D.list);
+      if (all.length) h += card("<b>الوكالات</b>" + all.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span>${esc(x.name)} • ${esc(x.id)}<br><small>وكيل ID: ${esc(x.ownerId)}</small></span>${btn("revoke", "إلغاء", "background:#e11d48;color:#fff;border-radius:8px;padding:6px 12px;", x.id)}</div>`).join(""));
+    }
+    return h;
+  }
+  function membersView() {
+    const weeks = [3, 2, 1, 0].map(i => addDays(weekStart(dayKey()), -7 * i));
+    let h = `<div style="display:flex;justify-content:space-between;gap:4px">${weeks.map(s => btn("week", md(s) + "-" + md(addDays(s, 6)), "font-size:11px;padding:5px;border-radius:8px;background:" + (s === week ? "#7c22d8;color:#fff" : "#eee;color:#444"), s)).join("")}</div>`;
+    h += (D.memberIds || []).map(u => {
+      const s = sum(D.stats[u], weekDays(week)), lv = Math.floor(s.d / MILLION);
+      return `<div style="border:1px solid #eee;border-radius:14px;padding:10px;margin-top:10px"><div style="display:flex;gap:10px;align-items:center">${avatar(u, 46)}<div><b>${esc(userInfo(u).name)}</b><div style="font-size:11px;color:#888">ID: ${esc(u)} • ${hm(s.m)}</div></div></div>${card(`<div>مستوى راتب الوكيل:Lv.${lv}</div><div>راتب المضيف:${usd(lv * HOST_PAY)}</div><div>راتب الوكيل:${usd(lv * AGENT_PAY)}</div><div style="font-weight:800">الإجمالي للوكيل:${usd(lv * (HOST_PAY + AGENT_PAY))}</div><hr style="border:0;border-top:1px solid #d6c5f3"><div>دخل الماس المضيف:${num(s.d)}</div><div style="height:5px;background:#d9ccf2;border-radius:5px;margin:6px 0"><div style="height:5px;border-radius:5px;background:#7c22d8;width:${(s.d % MILLION) / MILLION * 100}%"></div></div><div>المستوى التالي المطلوب:${num((lv + 1) * MILLION)}</div>`)}</div>`;
+    }).join("") || card("لسه مفيش أعضاء", "text-align:center");
+    return h;
+  }
+  function requestsView() {
+    const tab = (k, t) => btn("reqType", t, "flex:1;padding:9px;border-radius:20px;" + (reqType === k ? "background:#8b24e0;color:#fff" : "background:#eee;color:#777"), k);
+    return row(tab("join", "طلب الانضمام إلى الوكالة"), tab("leave", "طلب مغادرة الوكالة")) + Object.entries(D.requests).filter(e => e[1].type === reqType).map(([u]) => card(`<div style="display:flex;gap:8px;align-items:center">${avatar(u, 40)}<div style="flex:1"><b>${esc(userInfo(u).name)}</b><br><small>ID: ${esc(u)}</small></div>${btn("accept", "قبول", "background:#16a34a;color:#fff;border-radius:8px;padding:7px 12px;", u)}${btn("reject", "رفض", "background:#e11d48;color:#fff;border-radius:8px;padding:7px 12px;", u)}</div>`)).join("");
+  }
+  function paint() {
+    if (!box || !D) return;
+    const tabs = view === "personal" || view === "agency";
+    const tab = (k, t) => btn("go", t, "background:none;padding:6px 18px;border-bottom:3px solid " + (view === k ? "#7c22d8;color:#111" : "transparent;color:#aaa"), k);
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px">${btn("back", "›", "background:none;font-size:28px;color:#222;")}<div style="flex:1;display:flex;justify-content:center;font-weight:800">${tabs ? tab("agency", "وكالة") + tab("personal", "شخصي") : view === "members" ? "بيانات أعضاء الوكالة" : "طلب عضوية الوكالة"}</div><span style="width:20px"></span></div><div style="padding:0 12px 40px">${view === "personal" ? personal() : view === "agency" ? agencyTab() : view === "members" ? membersView() : requestsView()}</div>`;
+  }
+  const fail = e => { const denied = /permission/i.test(String(e && (e.message || e.code))); toast(denied ? "قواعد Firebase مانعة نظام الوكالة (sawad_agency)" : "حصلت مشكلة في الاتصال، جرّب تاني", "error"); };
+  async function refresh() { D = await load(); paint(); }
+
+  async function act(a, v) {
+    const val = id => ((box.querySelector("#" + id) || {}).value || "").trim();
+    const validId = s => /^[A-Za-z0-9_-]{1,40}$/.test(s);
+    if (a === "back") { if (view === "members" || view === "requests") { view = "agency"; return paint(); } box.remove(); box = null; return; }
+    if (a === "go") { view = v; return paint(); }
+    if (a === "week") { week = v; return paint(); }
+    if (a === "reqType") { reqType = v; return paint(); }
+    const mine = D.mine;
+    if (a === "salary") { const w = sum(D.myStats, weekDays(weekStart(dayKey()))); return alert("ماس الأسبوع: " + num(w.d) + "\nالمستوى: Lv." + Math.floor(w.d / MILLION) + "\nراتبك: " + usd(Math.floor(w.d / MILLION) * HOST_PAY) + "\nالباقي للمليون الجاي: " + num(MILLION - (w.d % MILLION))); }
+    if (a === "withdraw") {
+      if (!confirm("تبعت طلب سحب للإدارة؟")) return;
+      await ref("withdrawals/" + me()).set({ uid: me(), diamonds: sum(D.myStats, Object.keys(D.myStats)).d, ts: Date.now() }); toast("طلب السحب اتبعت للإدارة", "success"); return;
+    }
+    if (a === "join") {
+      const id = val("ag-join"); if (!D.list[id]) return toast("اي دي الوكالة غير صحيح", "error");
+      await ref("requests/" + id + "/" + me()).set({ type: "join", ts: Date.now() }); return toast("الطلب اتبعت للوكيل", "success");
+    }
+    if (a === "leave") { await ref("requests/" + D.joined.id + "/" + me()).set({ type: "leave", ts: Date.now() }); return toast("طلب المغادرة اتبعت", "success"); }
+    if (a === "accept" || a === "reject") {
+      if (a === "accept") {
+        if (D.requests[v].type === "join") { if (D.mem[v]) toast("العضو ده في وكالة بالفعل", "error"); else await ref("members/" + v).set({ agencyId: mine.id, ts: Date.now() }); }
+        else await ref("members/" + v).remove();
+      }
+      await ref("requests/" + mine.id + "/" + v).remove();
+    }
+    if (a === "addAdmin") { const id = (prompt("ID الأدمن") || "").trim(); if (!validId(id) || id === String(mine.ownerId)) return; await ref("agencies/" + mine.id + "/admins/" + id).set(true); }
+    if (a === "delAdmin") { if (!confirm("تشيل الأدمن " + v + "؟")) return; await ref("agencies/" + mine.id + "/admins/" + v).remove(); }
+    if (a === "rename") { const n = (prompt("اسم الوكالة", mine.name) || "").trim().slice(0, 30); if (!n) return; await ref("agencies/" + mine.id + "/name").set(n); }
+    if (a === "activate") {
+      if (!canActivate()) return;
+      const id = val("ag-new-id"), name = val("ag-new-name").slice(0, 30);
+      if (!validId(id)) return toast("اكتب ID صحيح", "error");
+      if (Object.values(D.list).some(x => String(x.ownerId) === id)) return toast("الحساب ده وكيل بالفعل", "error");
+      let aid; do { aid = String(10000 + Math.floor(Math.random() * 90000)); } while (D.list[aid]);
+      await ref("agencies/" + aid).set({ id: aid, ownerId: id, name: name || "وكالة " + userInfo(id).name, by: me(), ts: Date.now() });
+      await $db().ref("users_dir/" + id).update({ id: id, isHostAgency: true });
+      toast("تم تفعيل الوكيل ✅", "success");
+    }
+    if (a === "revoke") {
+      if (!canActivate() || !confirm("تلغي الوكالة دي؟")) return;
+      const owner = D.list[v].ownerId;
+      await Promise.all(Object.keys(D.mem).filter(u => D.mem[u].agencyId === v).map(u => ref("members/" + u).remove()));
+      await ref("requests/" + v).remove(); await ref("agencies/" + v).remove();
+      await $db().ref("users_dir/" + owner).update({ isHostAgency: false });
+      const u = (STATE.usersDb || []).find(x => String(x.id) === String(owner)); if (u) u.isHostAgency = false;
+      if (String(owner) === me()) STATE.user.isHostAgency = false;
+    }
+    await refresh();
+  }
+
+  window.sawadAgencyOpen = async function () {
+    if (!$db()) return toast("لسه بيتصل، جرّب بعد ثانيتين", "error");
+    if (box) box.remove();
+    box = document.createElement("div"); box.dir = "rtl";
+    box.style.cssText = "position:fixed;inset:0;z-index:9000;background:#fff;color:#222;overflow-y:auto;max-width:520px;margin:auto;font-size:14px";
+    box.innerHTML = '<div style="text-align:center;padding:40vh 0">تحميل...</div>';
+    box.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && D) act(b.dataset.a, b.dataset.v).catch(fail); });
+    document.body.appendChild(box);
+    view = "personal"; week = weekStart(dayKey()); D = null;
+    try { await refresh(); } catch (e) { fail(e); if (box) { box.remove(); box = null; } }
+  };
 })();
 </script>
 </body>
