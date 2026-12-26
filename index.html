@@ -14373,6 +14373,201 @@ ${inviteUrl}`);
       render();
     }
 
+
+    // === v99: Automatic client-side Video -> Animated GIF (up to 10s, 9:16 vertical, zero external libs) ===
+    window.__sawadConvertVideoToGif = function (file, opts) {
+      opts = opts || {};
+      const maxDur = Math.min(10, Number(opts.maxDuration) || 10);
+      const outW = Number(opts.width) || 216;
+      const outH = Number(opts.height) || 384;
+
+      function encodeGif89a(w, h, frames, delayCs) {
+        const bytes = [];
+        const writeStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
+        const writeU16 = (v) => { bytes.push(v & 255, (v >> 8) & 255); };
+
+        // Header + Logical Screen Descriptor (256-color global palette: 216 RGB cube + 40 grays)
+        writeStr("GIF89a");
+        writeU16(w); writeU16(h);
+        bytes.push(0xF7, 0x00, 0x00); // GCT flag=1, color res=7, sort=0, size=7 (256 entries)
+
+        // Global Color Table: 0..215 = 6x6x6 cube, 216..255 = grayscale ramp
+        for (let r = 0; r < 6; r++)
+          for (let g = 0; g < 6; g++)
+            for (let b = 0; b < 6; b++)
+              bytes.push(Math.round(r * 51), Math.round(g * 51), Math.round(b * 51));
+        for (let i = 0; i < 40; i++) {
+          const v = Math.round(i * 255 / 39);
+          bytes.push(v, v, v);
+        }
+
+        // Netscape 2.0 Application Extension for infinite loop
+        bytes.push(0x21, 0xFF, 0x0B);
+        writeStr("NETSCAPE2.0");
+        bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+        // Precompute fast LUT quantizer (4x4x4 = 16 steps? No: 32x32x32 = 32768 tiny table, instant!)
+        const lut = new Uint8Array(32768);
+        for (let r = 0; r < 32; r++) {
+          const R = Math.round((r * 5) / 31);
+          for (let g = 0; g < 32; g++) {
+            const G = Math.round((g * 5) / 31);
+            for (let b = 0; b < 32; b++) {
+              const B = Math.round((b * 5) / 31);
+              lut[(r << 10) | (g << 5) | b] = R * 36 + G * 6 + B;
+            }
+          }
+        }
+
+        function lzwEncode(indices) {
+          const minCodeSize = 8;
+          const clearCode = 256;
+          const endCode = 257;
+          const out = [minCodeSize];
+          let sub = [];
+          const flushSub = () => {
+            if (!sub.length) return;
+            out.push(sub.length);
+            for (let i = 0; i < sub.length; i++) out.push(sub[i]);
+            sub = [];
+          };
+          let bitBuf = 0, bitCount = 0;
+          const writeBits = (code, size) => {
+            bitBuf |= (code << bitCount);
+            bitCount += size;
+            while (bitCount >= 8) {
+              sub.push(bitBuf & 255);
+              if (sub.length === 255) flushSub();
+              bitBuf >>= 8;
+              bitCount -= 8;
+            }
+          };
+          let dict = new Map();
+          let nextCode = 258;
+          let codeSize = 9;
+          const resetDict = () => {
+            dict = new Map();
+            nextCode = 258;
+            codeSize = 9;
+          };
+          writeBits(clearCode, codeSize);
+          let prefix = indices[0];
+          for (let i = 1; i < indices.length; i++) {
+            const c = indices[i];
+            const key = (prefix << 8) | c;
+            const found = dict.get(key);
+            if (found !== undefined) {
+              prefix = found;
+            } else {
+              writeBits(prefix, codeSize);
+              if (nextCode < 4096) {
+                dict.set(key, nextCode++);
+                if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+              } else {
+                writeBits(clearCode, codeSize);
+                resetDict();
+              }
+              prefix = c;
+            }
+          }
+          writeBits(prefix, codeSize);
+          writeBits(endCode, codeSize);
+          if (bitCount > 0) sub.push(bitBuf & 255);
+          flushSub();
+          out.push(0x00); // Block terminator
+          return out;
+        }
+
+        const nPix = w * h;
+        const idxBuf = new Uint8Array(nPix);
+        for (let fi = 0; fi < frames.length; fi++) {
+          const rgba = frames[fi];
+          for (let p = 0, q = 0; p < nPix; p++, q += 4) {
+            const r5 = rgba[q] >> 3;
+            const g5 = rgba[q + 1] >> 3;
+            const b5 = rgba[q + 2] >> 3;
+            idxBuf[p] = lut[(r5 << 10) | (g5 << 5) | b5];
+          }
+          // Graphic Control Extension
+          bytes.push(0x21, 0xF9, 0x04, 0x04); // disposal=1 (keep), no transparency
+          writeU16(delayCs);
+          bytes.push(0x00, 0x00);
+          // Image Descriptor
+          bytes.push(0x2C);
+          writeU16(0); writeU16(0); writeU16(w); writeU16(h);
+          bytes.push(0x00); // No local color table
+          const lzw = lzwEncode(idxBuf);
+          for (let i = 0; i < lzw.length; i++) bytes.push(lzw[i]);
+        }
+        bytes.push(0x3B); // GIF Trailer
+        return new Uint8Array(bytes);
+      }
+
+      return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = "auto";
+        video.src = objUrl;
+
+        const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
+        const failTimer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 30000);
+
+        video.addEventListener("error", () => {
+          clearTimeout(failTimer); cleanup(); reject(new Error("video_decode_error"));
+        }, { once: true });
+
+        video.addEventListener("loadedmetadata", async () => {
+          try {
+            const dur = Math.min(maxDur, Math.max(0.5, Number(video.duration) || 4));
+            const fps = dur <= 5 ? 7 : (dur <= 8 ? 5 : 4);
+            const totalFrames = Math.max(2, Math.min(42, Math.floor(dur * fps)));
+            const delayCs = Math.max(6, Math.round(100 / fps));
+
+            const cv = document.createElement("canvas");
+            cv.width = outW; cv.height = outH;
+            const ctx = cv.getContext("2d", { willReadFrequently: true });
+
+            const vw = video.videoWidth || outW;
+            const vh = video.videoHeight || outH;
+            const scale = Math.max(outW / vw, outH / vh);
+            const sw = vw * scale, sh = vh * scale;
+            const sx = (outW - sw) / 2, sy = (outH - sh) / 2;
+
+            const frames = [];
+            let posterDataUrl = "";
+            for (let i = 0; i < totalFrames; i++) {
+              const t = Math.min(dur - 0.05, (i / totalFrames) * dur);
+              await new Promise((res) => {
+                const onSeek = () => { video.removeEventListener("seeked", onSeek); res(); };
+                video.addEventListener("seeked", onSeek);
+                video.currentTime = Math.max(0, t);
+              });
+              ctx.drawImage(video, sx, sy, sw, sh);
+              if (i === 0) {
+                try { posterDataUrl = cv.toDataURL("image/jpeg", 0.72); } catch (e) {}
+              }
+              frames.push(ctx.getImageData(0, 0, outW, outH).data);
+              // Yield briefly so UI never freezes during conversion
+              if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+            }
+            const gifBytes = encodeGif89a(outW, outH, frames, delayCs);
+            const blob = new Blob([gifBytes], { type: "image/gif" });
+            const reader = new FileReader();
+            reader.onload = () => {
+              clearTimeout(failTimer); cleanup();
+              resolve({ gifDataUrl: String(reader.result || ""), posterDataUrl: posterDataUrl, duration: dur, frames: frames.length, size: gifBytes.length });
+            };
+            reader.onerror = () => { clearTimeout(failTimer); cleanup(); reject(new Error("read_error")); };
+            reader.readAsDataURL(blob);
+          } catch (err) {
+            clearTimeout(failTimer); cleanup(); reject(err);
+          }
+        }, { once: true });
+      });
+    };
+
     function uploadCustomRoomBgVideo(input) {
       const file = input && input.files && input.files[0];
       if (!file) return;
@@ -14424,8 +14619,39 @@ ${inviteUrl}`);
           }
           render();
         };
-        if (file.type && file.type.startsWith("video/")) {
-          captureVideoPosterFrame(dataUrl, finalizeAnim);
+        if (file.type && file.type.startsWith("video/") && typeof window.__sawadConvertVideoToGif === "function") {
+          showToast("⏳ جاري تحويل الفيديو تلقائيًا إلى GIF متحرك (حتى 10 ثواني)...", "info");
+          window.__sawadConvertVideoToGif(file, { maxDuration: 10, width: 216, height: 384 }).then((res) => {
+            if (res && res.gifDataUrl && res.gifDataUrl.startsWith("data:image/gif")) {
+              room.customBg = "";
+              room.customAnimPreset = "";
+              room.customBgVideo = res.gifDataUrl;
+              room.customBgPoster = res.posterDataUrl || "";
+              room.animBgDisabled = false;
+              addSavedRoomCustomBg(room.id, {
+                kind: "anim",
+                src: res.gifDataUrl,
+                poster: res.posterDataUrl || "",
+                label: "خلفية GIF متحركة (" + Math.round(res.duration) + "ث)"
+              });
+              saveRoomMetaLocal(room);
+              STATE.roomBgFolderOpen = true;
+              STATE.roomSettingsOpen = true;
+              if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && res.gifDataUrl.length < 3000000) {
+                try {
+                  window.SAWAD_LIVE.db.ref(`rooms/${room.id}/meta`).update({
+                    customBg: "", customBgVideo: res.gifDataUrl, customBgPoster: res.posterDataUrl || "", animBgDisabled: false, ts: Date.now()
+                  });
+                } catch (e) {}
+              }
+              showToast(`✨ تم تحويل الفيديو إلى GIF متحرك (${Math.round(res.duration)}ث) وحفظه للجميع!`, "success");
+              render();
+            } else {
+              captureVideoPosterFrame(dataUrl, finalizeAnim);
+            }
+          }).catch(() => {
+            captureVideoPosterFrame(dataUrl, finalizeAnim);
+          });
         } else {
           finalizeAnim("");
         }
@@ -15203,7 +15429,7 @@ ${inviteUrl}`);
               <div class="p-2 rounded-xl bg-purple-950/60 border border-fuchsia-400/30 text-[8.8px] leading-[1.6] text-purple-100/95 space-y-0.5">
                 <div class="font-black text-amber-200 flex items-center gap-1">📏 مواصفات الخلفية المتحركة (عشان تشتغل وتظهر للكل)</div>
                 <div class="flex flex-wrap gap-x-2.5 gap-y-0.5">
-                  <span>• <b class="text-white">النوع:</b> GIF • WebP متحرك • MP4 • WebM</span>
+                  <span>• <b class="text-white">النوع:</b> GIF • WebP • فيديو MP4/WebM (يتحول تلقائيًا لـ GIF!)</span>
                   <span>• <b class="text-white">المقاس:</b> 720×1280 (عمودي 9:16)</span>
                 </div>
                 <div class="flex flex-wrap gap-x-2.5 gap-y-0.5">
@@ -20342,11 +20568,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       }
     } catch (e) {}
     if (Date.now() < Number(window.__sawadForceOfferUntil || 0)) shouldOffer = true;
-    const _isCellData = (function(){ try { var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return !!(c && (c.type === "cellular" || c.effectiveType === "3g" || c.effectiveType === "2g")); } catch (e) { return false; } })();
-    const _pcCfg = (_isCellData && window.__sawadForceRelayPeers && window.__sawadForceRelayPeers[remoteUid])
-      ? Object.assign({}, ICE_CFG, { iceTransportPolicy: "relay" })
-      : ICE_CFG;
-    const pc = new RTCPeerConnection(_pcCfg);
+    const pc = new RTCPeerConnection(ICE_CFG);
     pc.__createdAt = Date.now();
     peers[remoteUid] = pc;
 
@@ -22961,18 +23183,22 @@ window.SAWAD_FIREBASE_CONFIG = {
       const vRid = getVoiceRoomId();
       if (vRid) _rememberMySeatIfOnMic(vRid);
       if (LIVE.db) {
-        try { LIVE.db.goOffline(); } catch (e) {}
-        setTimeout(() => {
+        if (!LIVE.connected) {
+          try { LIVE.db.goOffline(); } catch (e) {}
+          setTimeout(() => {
+            try { LIVE.db.goOnline(); } catch (e) {}
+          }, 120);
+        } else {
+          try { LIVE.db.goOnline(); } catch (e) {}
+        }
+        if (vRid) {
+          try { LIVE.writeMyPresence(vRid); } catch (e) {}
           try {
-            LIVE.db.goOnline();
-            if (vRid) {
-              LIVE.writeMyPresence(vRid);
-              const _rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(vRid)) : null;
-              const _ms = (_rm && Array.isArray(_rm.seats)) ? _rm.seats.find(s => s && s.occupied && String(s.userId) === String((STATE.user && STATE.user.id) || "")) : null;
-              if (_ms && typeof LIVE.syncSeat === "function") LIVE.syncSeat(vRid, _ms);
-            }
+            const _rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(vRid)) : null;
+            const _ms = (_rm && Array.isArray(_rm.seats)) ? _rm.seats.find(s => s && s.occupied && String(s.userId) === String((STATE.user && STATE.user.id) || "")) : null;
+            if (_ms && typeof LIVE.syncSeat === "function") LIVE.syncSeat(vRid, _ms);
           } catch (e) {}
-        }, 120);
+        }
       } else if (getStoredConfig()) {
         try { LIVE.init(); } catch (e) {}
       }
@@ -22989,14 +23215,7 @@ window.SAWAD_FIREBASE_CONFIG = {
       try { if (typeof window.__resumeSawadSpeakCtx === "function") window.__resumeSawadSpeakCtx(); } catch (e) {}
       // === v95: Sub-second Wi-Fi <-> Mobile Data voice handoff (no leave/re-enter needed) ===
       try {
-        const _c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        const _onCell = !!(_c && (_c.type === "cellular" || _c.effectiveType === "3g" || _c.effectiveType === "2g"));
-        if (_onCell) {
-          window.__sawadForceRelayPeers = window.__sawadForceRelayPeers || {};
-          if (typeof peers === "object" && peers) Object.keys(peers).forEach(pid => { window.__sawadForceRelayPeers[pid] = true; });
-        } else {
-          window.__sawadForceRelayPeers = {};
-        }
+        window.__sawadForceRelayPeers = {};
         if (typeof LIVE !== "undefined" && LIVE.db) {
           try { LIVE.db.goOnline(); } catch (e) {}
         }
