@@ -34,6 +34,32 @@
   stroke-dasharray: 16 8;
   animation: cpPulseFlow 1.5s linear infinite;
 }
+
+  /* v77: Shimmering golden fireflies around VIP crest (zero squares!) */
+  @keyframes sawadSparkleRise {
+    0% { transform: translateY(10px) scale(0.4); opacity: 0; }
+    25% { opacity: 1; }
+    65% { opacity: 0.85; transform: translateY(-18px) scale(1.15); }
+    100% { transform: translateY(-42px) scale(0.2); opacity: 0; }
+  }
+  .sw-vip-sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .sw-vip-sparkles i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #fef9c3 0%, #fbbf24 55%, rgba(251,191,36,0) 100%);
+    box-shadow: 0 0 10px #fde047, 0 0 18px rgba(245,158,11,0.8);
+    animation: sawadSparkleRise 2.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
 </style>
 <script>
 try {
@@ -860,7 +886,7 @@ try {
         { id: "vip_crest_5", cat: "إشارة", name: "إشارة VIP V", price: 250000, imgKey: "vipBadge5", days: 30, owned: false },
         { id: "vip_crest_6", cat: "إشارة", name: "إشارة VIP VI", price: 300000, imgKey: "vipBadge6", days: 30, owned: false },
         { id: "vip_crest_7", cat: "إشارة", name: "إشارة VIP VII", price: 350000, imgKey: "vipBadge7", days: 30, owned: false },
-        { id: "vip_crest_8", cat: "إشارة", name: "إشارة VIP VIII", price: 400000, imgKey: "vipBadge8", days: 30, owned: true },
+        { id: "vip_crest_8", cat: "إشارة", name: "إشارة VIP VIII", price: 400000, imgKey: "vipBadge8", days: 30, owned: false },
         { id: "vip_crest_9", cat: "إشارة", name: "إشارة VIP IX", price: 450000, imgKey: "vipBadge9", days: 30, owned: false },
         { id: "vip_crest_10", cat: "إشارة", name: "إشارة VIP X", price: 500000, imgKey: "vipBadge10", days: 30, owned: false },
         { id: "vip_crest_11", cat: "إشارة", name: "إشارة VIP XI", price: 550000, imgKey: "vipBadge11", days: 30, owned: false },
@@ -885,26 +911,26 @@ try {
         { id: "st_sf_svip1", name: "SVIP1 الملكي", cat: "إطارة", price: 3600000, days: 7, tag: "جديد", icon: "👑", color: "border-amber-400", owned: false, imgKey: "sf_svip1" },
         { id: "st_sf_svip2", name: "SVIP2 الإمبراطوري", cat: "إطارة", price: 4050000, days: 7, tag: "جديد", icon: "👑", color: "border-amber-400", owned: false, imgKey: "sf_svip2" },
         // إطارة (أفاتار)
-        { id: "st_f1", name: "VIP1 الذهبي", cat: "إطارة", price: 450000, days: 7, tag: "محدود", icon: "👑", color: "border-amber-400", owned: true },
+        { id: "st_f1", name: "VIP1 الذهبي", cat: "إطارة", price: 450000, days: 7, tag: "محدود", icon: "👑", color: "border-amber-400", owned: false },
         { id: "st_f2", name: "VIP2 الزمردي", cat: "إطارة", price: 495000, days: 7, tag: "محدود", icon: "💚", color: "border-emerald-400", owned: false },
-        { id: "st_f3", name: "VIP3 الأزرق", cat: "إطارة", price: 900000, days: 7, tag: "محدود", icon: "💎", color: "border-sky-400", owned: true },
-        { id: "st_f4", name: "VIP4 الأرجواني", cat: "إطارة", price: 1350000, days: 7, tag: "محدود", icon: "⚡", color: "border-purple-400", owned: true },
+        { id: "st_f3", name: "VIP3 الأزرق", cat: "إطارة", price: 900000, days: 7, tag: "محدود", icon: "💎", color: "border-sky-400", owned: false },
+        { id: "st_f4", name: "VIP4 الأرجواني", cat: "إطارة", price: 1350000, days: 7, tag: "محدود", icon: "⚡", color: "border-purple-400", owned: false },
         { id: "st_f5", name: "VIP5 اللهب", cat: "إطارة", price: 1800000, days: 7, tag: "محدود", icon: "🔥", color: "border-rose-500", owned: false },
         { id: "st_f6", name: "SVIP1 الفينيق الناري", cat: "إطارة", price: 3600000, days: 7, tag: "جديد", icon: "🔥", color: "border-rose-400", owned: false },
-        { id: "st_f7", name: "SVIP2 التاج الملكي الإمبراطوري", cat: "إطارة", price: 5800000, days: 15, tag: "ملكي", icon: "👑", color: "border-purple-300", owned: true },
+        { id: "st_f7", name: "SVIP2 التاج الملكي الإمبراطوري", cat: "إطارة", price: 5800000, days: 15, tag: "ملكي", icon: "👑", color: "border-purple-300", owned: false },
         // سيارة (دخوليات)
-        { id: "st_c1", name: "الذهبي السريع", cat: "سيارة", price: 720000, days: 7, tag: "جديد", icon: "🏎️", color: "border-amber-400", owned: true },
+        { id: "st_c1", name: "الذهبي السريع", cat: "سيارة", price: 720000, days: 7, tag: "جديد", icon: "🏎️", color: "border-amber-400", owned: false },
         { id: "st_c2", name: "SVIP2 الفارس والذئب", cat: "سيارة", price: 4950000, days: 7, tag: "محدود", icon: "🐺", color: "border-sky-400", owned: false },
-        { id: "st_c3", name: "Scarlet Wake", cat: "سيارة", price: 450000, days: 7, tag: "جديد", icon: "🚘", color: "border-rose-500", owned: true },
+        { id: "st_c3", name: "Scarlet Wake", cat: "سيارة", price: 450000, days: 7, tag: "جديد", icon: "🚘", color: "border-rose-500", owned: false },
         { id: "st_c4", name: "حصان الغابة", cat: "سيارة", price: 360000, days: 7, tag: "خاص", icon: "🐎", color: "border-emerald-400", owned: false },
-                { id: "st_vf1", name: "إطار VIP1 الجليدي", cat: "إطارة", price: 150000, days: 30, tag: "متحرك", icon: "❄️", vipKey: "VIP1", color: "border-cyan-400", owned: true },
-        { id: "st_vf2", name: "إطار VIP2 البرونزي", cat: "إطارة", price: 350000, days: 30, tag: "متحرك", icon: "🛡️", vipKey: "VIP2", color: "border-amber-400", owned: true },
-        { id: "st_vf3", name: "إطار VIP3 الزمردي", cat: "إطارة", price: 750000, days: 30, tag: "متحرك", icon: "🦅", vipKey: "VIP3", color: "border-emerald-400", owned: true },
-        { id: "st_vf4", name: "إطار VIP4 الياقوتي", cat: "إطارة", price: 1500000, days: 30, tag: "متحرك", icon: "💎", vipKey: "VIP4", color: "border-blue-400", owned: true },
-        { id: "st_vf5", name: "إطار VIP5 البنفسجي", cat: "إطارة", price: 3000000, days: 30, tag: "متحرك", icon: "👑", vipKey: "VIP5", color: "border-purple-400", owned: true },
-        { id: "st_vf6", name: "إطار VIP6 الأرجواني", cat: "إطارة", price: 6000000, days: 30, tag: "متحرك", icon: "🦁", vipKey: "VIP6", color: "border-fuchsia-400", owned: true },
-        { id: "st_vf7", name: "إطار VIP7 الناري", cat: "إطارة", price: 12000000, days: 30, tag: "متحرك", icon: "🔥", vipKey: "VIP7", color: "border-orange-400", owned: true },
-        { id: "st_vf8", name: "إطار VIP8 الشمسي", cat: "إطارة", price: 25000000, days: 30, tag: "أسطوري", icon: "☀️", vipKey: "VIP8", color: "border-yellow-300", owned: true },
+                { id: "st_vf1", name: "إطار VIP1 الجليدي", cat: "إطارة", price: 150000, days: 30, tag: "متحرك", icon: "❄️", vipKey: "VIP1", color: "border-cyan-400", owned: false },
+        { id: "st_vf2", name: "إطار VIP2 البرونزي", cat: "إطارة", price: 350000, days: 30, tag: "متحرك", icon: "🛡️", vipKey: "VIP2", color: "border-amber-400", owned: false },
+        { id: "st_vf3", name: "إطار VIP3 الزمردي", cat: "إطارة", price: 750000, days: 30, tag: "متحرك", icon: "🦅", vipKey: "VIP3", color: "border-emerald-400", owned: false },
+        { id: "st_vf4", name: "إطار VIP4 الياقوتي", cat: "إطارة", price: 1500000, days: 30, tag: "متحرك", icon: "💎", vipKey: "VIP4", color: "border-blue-400", owned: false },
+        { id: "st_vf5", name: "إطار VIP5 البنفسجي", cat: "إطارة", price: 3000000, days: 30, tag: "متحرك", icon: "👑", vipKey: "VIP5", color: "border-purple-400", owned: false },
+        { id: "st_vf6", name: "إطار VIP6 الأرجواني", cat: "إطارة", price: 6000000, days: 30, tag: "متحرك", icon: "🦁", vipKey: "VIP6", color: "border-fuchsia-400", owned: false },
+        { id: "st_vf7", name: "إطار VIP7 الناري", cat: "إطارة", price: 12000000, days: 30, tag: "متحرك", icon: "🔥", vipKey: "VIP7", color: "border-orange-400", owned: false },
+        { id: "st_vf8", name: "إطار VIP8 الشمسي", cat: "إطارة", price: 25000000, days: 30, tag: "أسطوري", icon: "☀️", vipKey: "VIP8", color: "border-yellow-300", owned: false },
         { id: "st_vp1", name: "باقة VIP1", cat: "VIP", price: 150000, days: 30, tag: "VIP1", icon: "❄️", vipKey: "VIP1", color: "border-cyan-400", owned: false },
         { id: "st_vp2", name: "باقة VIP2", cat: "VIP", price: 350000, days: 30, tag: "VIP2", icon: "🛡️", vipKey: "VIP2", color: "border-amber-400", owned: false },
         { id: "st_vp3", name: "باقة VIP3", cat: "VIP", price: 750000, days: 30, tag: "VIP3", icon: "🦅", vipKey: "VIP3", color: "border-emerald-400", owned: false },
@@ -912,11 +938,11 @@ try {
         { id: "st_vp5", name: "باقة VIP5", cat: "VIP", price: 3000000, days: 30, tag: "VIP5", icon: "👑", vipKey: "VIP5", color: "border-purple-400", owned: false },
         { id: "st_vp6", name: "باقة VIP6", cat: "VIP", price: 6000000, days: 30, tag: "VIP6", icon: "🦁", vipKey: "VIP6", color: "border-fuchsia-400", owned: false },
         { id: "st_vp7", name: "باقة VIP7", cat: "VIP", price: 12000000, days: 30, tag: "VIP7", icon: "🔥", vipKey: "VIP7", color: "border-orange-400", owned: false },
-        { id: "st_vp8", name: "باقة VIP8", cat: "VIP", price: 25000000, days: 30, tag: "VIP8", icon: "☀️", vipKey: "VIP8", color: "border-yellow-300", owned: true },
-        { id: "st_vp9", name: "باقة VIP9 • سلطان المجرة", cat: "VIP", price: 40000000, days: 30, tag: "VIP9", icon: "🌌", vipKey: "VIP9", color: "border-indigo-300", owned: true },
-        { id: "st_vp10", name: "باقة VIP10 • أسطورة سواد", cat: "VIP", price: 60000000, days: 30, tag: "VIP10", icon: "🐉", vipKey: "VIP10", color: "border-amber-300", owned: true },
-        { id: "st_g_hawk", name: "صراع الصقر والطور الملكي", cat: "هدايا", price: 500000, days: 30, tag: "حصري • صوت", icon: "🦅", imgKey: "giftHawkBullPoster", isVideo: true, color: "border-yellow-300", owned: true },
-        { id: "st_g_lion", name: "هدية الأسد الناري", cat: "هدايا", price: 350000, days: 30, tag: "حصري • صوت", icon: "🦁", imgKey: "giftFireLionPoster", isVideo: true, color: "border-orange-400", owned: true },
+        { id: "st_vp8", name: "باقة VIP8", cat: "VIP", price: 25000000, days: 30, tag: "VIP8", icon: "☀️", vipKey: "VIP8", color: "border-yellow-300", owned: false },
+        { id: "st_vp9", name: "باقة VIP9 • سلطان المجرة", cat: "VIP", price: 40000000, days: 30, tag: "VIP9", icon: "🌌", vipKey: "VIP9", color: "border-indigo-300", owned: false },
+        { id: "st_vp10", name: "باقة VIP10 • أسطورة سواد", cat: "VIP", price: 60000000, days: 30, tag: "VIP10", icon: "🐉", vipKey: "VIP10", color: "border-amber-300", owned: false },
+        { id: "st_g_hawk", name: "صراع الصقر والطور الملكي", cat: "هدايا", price: 500000, days: 30, tag: "حصري • صوت", icon: "🦅", imgKey: "giftHawkBullPoster", isVideo: true, color: "border-yellow-300", owned: false },
+        { id: "st_g_lion", name: "هدية الأسد الناري", cat: "هدايا", price: 350000, days: 30, tag: "حصري • صوت", icon: "🦁", imgKey: "giftFireLionPoster", isVideo: true, color: "border-orange-400", owned: false },
                         { id: "st_c17", name: "دخولية الأميرة والأسد الوردي", cat: "سيارة", price: 2200000, days: 30, tag: "جديد • فيديو 10ث", stars: 5, icon: "🦁", color: "border-pink-300", owned: false, imgKey: "entPinkLionPoster", isVideo: true, videoKey: "entPinkLionVideo" },
         { id: "st_c18", name: "دخولية قصر الكريستال الجليدي", cat: "سيارة", price: 2400000, days: 30, tag: "جديد • فيديو 10ث", stars: 5, icon: "🏰", color: "border-cyan-200", owned: false, imgKey: "entIcePalacePoster", isVideo: true, videoKey: "entIcePalaceVideo" },
         { id: "st_c12", name: "دخولية أميرة تنين الجليد", cat: "سيارة", price: 1200000, days: 30, tag: "جديد • فيديو", stars: 5, icon: "❄️", color: "border-cyan-300", owned: false, imgKey: "entIceDragonPoster", isVideo: true, videoKey: "entIceDragonVideo" },
@@ -924,15 +950,15 @@ try {
         { id: "st_c14", name: "دخولية ملكة النار والأسد", cat: "سيارة", price: 1800000, days: 30, tag: "أسطوري • فيديو", stars: 5, icon: "🔥", color: "border-orange-400", owned: false, imgKey: "entFireQueenPoster", isVideo: true, videoKey: "entFireQueenVideo" },
         { id: "st_c15", name: "دخولية ملاك النار والعنقاء", cat: "سيارة", price: 2000000, days: 30, tag: "أسطوري • فيديو", stars: 5, icon: "🦅", color: "border-amber-300", owned: false, imgKey: "entPhoenixAngelPoster", isVideo: true, videoKey: "entPhoenixAngelVideo" },
         { id: "st_c16", name: "دخولية الملاك الذهبي", cat: "سيارة", price: 1600000, days: 30, tag: "ملكي • فيديو", stars: 5, icon: "🕊️", color: "border-yellow-200", owned: false, imgKey: "entSkyAngelPoster", isVideo: true, videoKey: "entSkyAngelVideo" },
-        { id: "st_c11", name: "دخولية تنين البرق والنار", cat: "سيارة", price: 1000000, days: 30, tag: "حصري • فيديو", icon: "⚡", color: "border-purple-400", owned: true, imgKey: "entLightningDragonPoster", isVideo: true, videoKey: "entLightningDragonVideo" },
-        { id: "st_c8",  name: "دخولية تنين البركان",     cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🌋", color: "border-orange-400", owned: true, imgKey: "entVolcanoDragonPoster", isVideo: true, videoKey: "entVolcanoDragonVideo" },
-        { id: "st_c9",  name: "دخولية فارس الظل والذئب", cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🐺", color: "border-slate-300",  owned: true, imgKey: "entWolfKnightPoster",    isVideo: true, videoKey: "entWolfKnightVideo" },
-        { id: "st_c10", name: "دخولية الأميرة الساحرة",   cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🏹", color: "border-pink-400",   owned: true, imgKey: "entPrincessPoster",      isVideo: true, videoKey: "entPrincessVideo" },
-        { id: "st_c7", name: "دخولية المحارب وتنين النار", cat: "سيارة", price: 6000000, days: 30, tag: "حصري • فيديو", icon: "🔥", color: "border-rose-400", owned: true, imgKey: "entranceVideoPoster", isVideo: true, videoKey: "entranceVideoUrl" },
-        { id: "st_c5", name: "دخولية التنين الذهبي", cat: "سيارة", price: 3500000, days: 15, tag: "أسطوري", icon: "🐉", color: "border-amber-300", owned: true, imgKey: "entranceDragonImg" },
+        { id: "st_c11", name: "دخولية تنين البرق والنار", cat: "سيارة", price: 1000000, days: 30, tag: "حصري • فيديو", icon: "⚡", color: "border-purple-400", owned: false, imgKey: "entLightningDragonPoster", isVideo: true, videoKey: "entLightningDragonVideo" },
+        { id: "st_c8",  name: "دخولية تنين البركان",     cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🌋", color: "border-orange-400", owned: false, imgKey: "entVolcanoDragonPoster", isVideo: true, videoKey: "entVolcanoDragonVideo" },
+        { id: "st_c9",  name: "دخولية فارس الظل والذئب", cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🐺", color: "border-slate-300",  owned: false, imgKey: "entWolfKnightPoster",    isVideo: true, videoKey: "entWolfKnightVideo" },
+        { id: "st_c10", name: "دخولية الأميرة الساحرة",   cat: "سيارة", price: 700000, days: 30, tag: "فيديو • صوت", icon: "🏹", color: "border-pink-400",   owned: false, imgKey: "entPrincessPoster",      isVideo: true, videoKey: "entPrincessVideo" },
+        { id: "st_c7", name: "دخولية المحارب وتنين النار", cat: "سيارة", price: 6000000, days: 30, tag: "حصري • فيديو", icon: "🔥", color: "border-rose-400", owned: false, imgKey: "entranceVideoPoster", isVideo: true, videoKey: "entranceVideoUrl" },
+        { id: "st_c5", name: "دخولية التنين الذهبي", cat: "سيارة", price: 3500000, days: 15, tag: "أسطوري", icon: "🐉", color: "border-amber-300", owned: false, imgKey: "entranceDragonImg" },
         { id: "st_c6", name: "دخولية الحصان الملكي المجنح", cat: "سيارة", price: 2800000, days: 15, tag: "ملكي", icon: "🦄", color: "border-purple-300", owned: false, imgKey: "entranceHorseImg" },
         // فقاعة
-        { id: "st_b1", name: "فقاعة VIP4", cat: "فقاعة", price: 630000, days: 7, tag: "خاصة", icon: "💬", color: "border-purple-400", owned: true },
+        { id: "st_b1", name: "فقاعة VIP4", cat: "فقاعة", price: 630000, days: 7, tag: "خاصة", icon: "💬", color: "border-purple-400", owned: false },
         { id: "st_b2", name: "فقاعة SVIP2", cat: "فقاعة", price: 6750000, days: 7, tag: "خاصة", icon: "🟦", color: "border-sky-400", owned: false },
         { id: "st_b3", name: "فقاعة المسجد", cat: "فقاعة", price: 450000, days: 7, tag: "جديد", icon: "🕌", color: "border-amber-400", owned: false },
         // السمة
@@ -2607,6 +2633,7 @@ try {
           localStorage.removeItem("sawad_minimized_room_v1");
         } catch (e) {}
         window.__pendingRestoreRoomId = null;
+          localStorage.removeItem("sawad_top_header_frame_v1");
       }
       STATE.authScreenOpen = true;
       if (!STATE.authTab) STATE.authTab = "login";
@@ -6175,14 +6202,27 @@ try {
 
           <!-- Scrollable Content -->
           <div class="flex-1 overflow-y-auto pb-28">
-            <!-- Hero Starry Crest Spotlight -->
-            <div class="relative pt-6 pb-3 px-4 flex flex-col items-center text-center">
-              <img src="${badgeSrc}" alt="${lvl}" class="w-36 h-36 object-contain drop-shadow-[0_0_32px_rgba(251,191,36,0.95)]" />
+            <!-- Hero Starry Crest Spotlight with Golden Sparkle Fireflies -->
+            <div class="relative pt-6 pb-3 px-4 flex flex-col items-center text-center overflow-hidden">
+              <div class="sw-vip-sparkles" aria-hidden="true">
+                <i style="left:16%;top:62%;animation-delay:0s;animation-duration:2.4s;"></i>
+                <i style="left:24%;top:30%;animation-delay:0.5s;animation-duration:2.9s;"></i>
+                <i style="left:33%;top:74%;animation-delay:1.1s;animation-duration:2.2s;"></i>
+                <i style="left:41%;top:18%;animation-delay:0.3s;animation-duration:2.7s;"></i>
+                <i style="left:48%;top:80%;animation-delay:1.4s;animation-duration:2.5s;"></i>
+                <i style="left:57%;top:20%;animation-delay:0.8s;animation-duration:2.6s;"></i>
+                <i style="left:65%;top:72%;animation-delay:0.2s;animation-duration:3.0s;"></i>
+                <i style="left:74%;top:34%;animation-delay:1.2s;animation-duration:2.3s;"></i>
+                <i style="left:82%;top:64%;animation-delay:0.6s;animation-duration:2.8s;"></i>
+                <i style="left:28%;top:48%;animation-delay:1.6s;animation-duration:2.5s;width:4px;height:4px;"></i>
+                <i style="left:70%;top:50%;animation-delay:0.9s;animation-duration:2.4s;width:4px;height:4px;"></i>
+                <i style="left:52%;top:42%;animation-delay:1.8s;animation-duration:2.2s;width:3px;height:3px;"></i>
+              </div>
+              <img src="${badgeSrc}" alt="${lvl}" class="relative z-10 vip-crest-only-anim w-36 h-36 object-contain drop-shadow-[0_0_32px_rgba(251,191,36,0.95)]" />
 
-              <!-- Winged Ribbon Divider with Roman Numeral Pill -->
+              <!-- Clean Golden Crown + Wings (no pink pill) -->
               <div class="relative w-full max-w-[360px] flex items-center justify-center -mt-2">
-                <img src="${ASSETS.vipWingsDivider}" alt="wings" class="w-full h-auto object-contain pointer-events-none opacity-95" />
-                <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-gradient-to-b from-rose-400 to-pink-700 border border-white/80 text-[10px] font-black text-white shadow">${roman}</span>
+                <img src="${ASSETS.vipWingsDivider}" alt="wings" class="w-full h-auto object-contain pointer-events-none opacity-95 drop-shadow-[0_0_16px_rgba(251,191,36,0.5)]" />
               </div>
             </div>
 
@@ -6435,18 +6475,31 @@ try {
     }
 
     function renderFullStorePage() {
-      const tabs = ["إطارة", "سيارة", "VIP", "إطار علوي", "إشارة", "هدايا", "فقاعة"];
+      const tabs = ["إطارة", "سيارة", "فقاعة", "إطار علوي", "VIP", "إشارة", "هدايا"];
       const tabLabels = {
-        "إطارة": "🖼️ إطارات",
-        "سيارة": "🎬 دخوليات",
-        "VIP": "👑 VIP",
-        "إطار علوي": "✨ إطار علوي",
-        "إشارة": "🏅 إشارات",
-        "هدايا": "🎁 هدايا",
-        "فقاعة": "💬 فقاعات"
+        "إطارة": "إطارة",
+        "سيارة": "سيارة",
+        "فقاعة": "فقاعة",
+        "إطار علوي": "إطار علوي",
+        "VIP": "VIP",
+        "إشارة": "إشارة",
+        "هدايا": "هدايا"
+      };
+      const unequipCatMap = {
+        "إطارة": "frame",
+        "سيارة": "car",
+        "فقاعة": "bubble",
+        "إطار علوي": "top"
       };
       if (isCurrentUserAdmin()) (STATE.storeItems || []).forEach(x => { x.owned = true; });
       const allTabItems = (STATE.storeItems || []).filter(it => it.enabled !== false && it.cat === STATE.storeTab && (!STATE.storeMyOnly || it.owned));
+      if (STATE.storeTab === "VIP") {
+        allTabItems.sort((a, b) => {
+          const na = parseInt(String(a.vipKey || a.tag || a.name || "").replace(/\D/g, ""), 10) || 0;
+          const nb = parseInt(String(b.vipKey || b.tag || b.name || "").replace(/\D/g, ""), 10) || 0;
+          return na - nb;
+        });
+      }
       const items = allTabItems;
       const selected = (STATE.storeItems || []).find(it => it.id === STATE.selectedStoreItemId && it.cat === STATE.storeTab) || items[0] || STATE.storeItems[0];
       if (selected && STATE.selectedStoreItemId !== selected.id) STATE.selectedStoreItemId = selected.id;
@@ -6454,87 +6507,62 @@ try {
       const isNoFrame = !!(window.sawadIsNoFrame && window.sawadIsNoFrame());
       const myAvatar = (STATE.user && STATE.user.avatar) || (ASSETS && ASSETS.ownerAvatar) || "";
       const myName = (STATE.user && STATE.user.name) || "مستخدم";
-      const totalCatalog = (STATE.storeItems || []).filter(it => it.enabled !== false).length;
+      const curUnequipKey = unequipCatMap[STATE.storeTab] || null;
+      const isNoneEquipped = (() => {
+        if (STATE.storeTab === "إطارة") return !!(STATE.user.hideAvatarFrame || !STATE.user.equippedFrameId);
+        if (STATE.storeTab === "سيارة") return !STATE.user.equippedCarId;
+        if (STATE.storeTab === "فقاعة") return !STATE.user.equippedBubbleId;
+        if (STATE.storeTab === "إطار علوي") return !STATE.user.topHeaderFrameId || STATE.user.topHeaderFrameId === "none";
+        return false;
+      })();
 
       return `
-        <!-- Luxury Store Header (with right spacer for global back arrow) -->
-        <div class="pl-3 pr-14 py-2.5 border-b border-amber-400/30 bg-gradient-to-l from-[#1a0736] via-[#2c1057] to-[#17062e] shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
+        <!-- Video-Style Store / My Cosmetics Header on Royal Golden Dragon Throne -->
+        <div class="pl-3 pr-14 py-2.5 border-b border-amber-400/30" style="background:linear-gradient(180deg, rgba(20,5,10,0.58) 0%, rgba(20,5,10,0.28) 100%);">
           <div class="flex items-center justify-between gap-2">
-            <button onclick="STATE.storeMyOnly=!STATE.storeMyOnly; render()" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-[10.5px] font-black transition ${STATE.storeMyOnly ? 'gold-gradient text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.45)]' : 'bg-white/10 hover:bg-white/20 border border-amber-300/35 text-amber-100'}">
-              ${STATE.storeMyOnly ? '🛍️ الكل' : '✨ زينتي'}
+            <button onclick="STATE.storeMyOnly=!STATE.storeMyOnly; render()" class="shrink-0 whitespace-nowrap px-3.5 py-1 rounded-full text-[11px] font-black transition border ${STATE.storeMyOnly ? 'gold-gradient text-slate-950 border-amber-200 shadow-[0_0_12px_rgba(251,191,36,0.45)]' : 'bg-black/35 border-amber-300/45 text-amber-200 hover:bg-black/50'}">
+              ${STATE.storeMyOnly ? 'متجر' : 'زينتي'}
             </button>
-            <div class="text-center leading-tight min-w-0 flex-1">
-              <h2 class="text-[14px] font-black gold-text drop-shadow truncate">متجر سواد أونلاين</h2>
-              <div class="text-[9px] font-bold text-purple-200/80 truncate">${totalCatalog} منتج • اضغط للتجربة</div>
-            </div>
-            <div class="px-2.5 py-1 rounded-full bg-black/45 border border-amber-400/45 text-[10px] font-black text-amber-300 flex items-center gap-1 shrink-0">
+            <h2 class="text-[16px] font-black text-amber-100 drop-shadow truncate text-center flex-1">${STATE.storeMyOnly ? 'زينتي' : 'متجر'}</h2>
+            <div class="px-2.5 py-1 rounded-full bg-black/45 border border-amber-400/40 text-[10px] font-black text-amber-300 flex items-center gap-1 shrink-0">
               <span>🪙</span><span>${fmtNum(STATE.user.coins)}</span>
             </div>
           </div>
         </div>
 
-        <!-- Store categories -->
-        <div class="sw-tabs">
-            ${tabs.map(t => `
-              <button onclick="STATE.storeTab='${t}'; STATE.selectedStoreItemId=null; render()" class="sw-tab ${STATE.storeTab === t ? 'on' : ''}"><i>${tabLabels[t].split(' ')[0]}</i>${tabLabels[t].split(' ').slice(1).join(' ')}</button>
-            `).join("")}
+        <!-- Clean Video-Style Category Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto px-3 py-2 border-b border-amber-400/20 no-scrollbar" style="background:rgba(16,4,8,0.28);-webkit-overflow-scrolling:touch;" dir="rtl">
+          ${tabs.map(t => `
+            <button onclick="STATE.storeTab='${t}'; STATE.selectedStoreItemId=null; render()" class="shrink-0 px-3 py-1 rounded-full text-[11.5px] font-black transition ${STATE.storeTab === t ? 'bg-gradient-to-r from-amber-500/85 to-yellow-600/85 text-slate-950 border border-amber-200 shadow-[0_0_10px_rgba(251,191,36,0.35)]' : 'bg-transparent text-amber-100/75 border border-transparent hover:text-amber-100'}">${tabLabels[t]}</button>
+          `).join("")}
         </div>
-
-        ${STATE.storeMyOnly ? `
-        <div class="mx-3 mt-2 p-2.5 rounded-2xl border border-amber-400/40 bg-[#1a0936]/90 space-y-2" dir="rtl">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-black text-amber-200">✨ إدارة زينتي (إزالة أي عنصر)</span>
-            <button onclick="window.sawadUnequipItem('all')" class="px-2.5 py-0.5 rounded-lg bg-rose-600/80 text-white text-[9.5px] font-black">إزالة الكل</button>
-          </div>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button onclick="window.sawadUnequipItem('frame')" class="py-1.5 rounded-xl border text-[9px] font-black transition ${(!STATE.user.hideAvatarFrame && (STATE.user.equippedFrameId || (STATE.user.vipLabel && STATE.user.vipLabel !== 'VIP0'))) ? 'bg-emerald-500/25 border-emerald-300 text-emerald-100 shadow-[0_0_8px_rgba(52,211,153,0.4)]' : 'bg-black/35 border-white/10 text-purple-200/55'}">${(!STATE.user.hideAvatarFrame && (STATE.user.equippedFrameId || (STATE.user.vipLabel && STATE.user.vipLabel !== 'VIP0'))) ? 'إطار: مفعّل' : 'إطار: مطفي'}</button>
-            <button onclick="window.sawadUnequipItem('car')" class="py-1.5 rounded-xl border text-[9px] font-black transition ${STATE.user.equippedCarId ? 'bg-emerald-500/25 border-emerald-300 text-emerald-100 shadow-[0_0_8px_rgba(52,211,153,0.4)]' : 'bg-black/35 border-white/10 text-purple-200/55'}">${STATE.user.equippedCarId ? 'دخولية: مفعّلة' : 'دخولية: مطفية'}</button>
-            <button onclick="window.sawadUnequipItem('top')" class="py-1.5 rounded-xl border text-[9px] font-black transition ${(STATE.user.topHeaderFrameId && STATE.user.topHeaderFrameId !== 'none') ? 'bg-emerald-500/25 border-emerald-300 text-emerald-100 shadow-[0_0_8px_rgba(52,211,153,0.4)]' : 'bg-black/35 border-white/10 text-purple-200/55'}">${(STATE.user.topHeaderFrameId && STATE.user.topHeaderFrameId !== 'none') ? 'علوي: مفعّل' : 'علوي: مطفي'}</button>
-            <button onclick="window.sawadUnequipItem('bubble')" class="py-1.5 rounded-xl border text-[9px] font-black transition ${STATE.user.equippedBubbleId ? 'bg-emerald-500/25 border-emerald-300 text-emerald-100 shadow-[0_0_8px_rgba(52,211,153,0.4)]' : 'bg-black/35 border-white/10 text-purple-200/55'}">${STATE.user.equippedBubbleId ? 'فقاعة: مفعّلة' : 'فقاعة: مطفية'}</button>
-          </div>
-        </div>` : ""}
-
-        ${STATE.storeTab === "إطارة" ? `
-        <div class="mx-3 mt-2 px-3 py-1.5 rounded-2xl border border-amber-400/35 bg-black/40 flex items-center justify-between gap-2" dir="rtl">
-          <div class="text-[10.5px] font-black text-amber-100">${isNoFrame ? 'وضع بدون إطار مفعّل (صورة أكبر) ✓' : 'تريد تقعد من غير إطار؟'}</div>
-          <button onclick="window.toggleSawadNoFrame(${!isNoFrame})" class="px-3 py-1 rounded-xl text-[10px] font-black shrink-0 ${isNoFrame ? 'bg-emerald-500/25 border border-emerald-300 text-emerald-200' : 'gold-gradient text-slate-950'}">
-            ${isNoFrame ? 'إرجاع الإطار' : 'إزالة الإطار'}
-          </button>
-        </div>` : ""}
 
         ${STATE.storeTab === "إطار علوي" && window.renderTopHeaderFrameStoreSection ? window.renderTopHeaderFrameStoreSection() : `
-        ${(STATE.storeMyOnly || STATE.storeTab === "VIP") ? "" : `
-        <!-- Live Interactive Experience Stage ("تجربة حية") -->
-        <div class="m-3 mb-2 rounded-3xl overflow-hidden border ${selected.cat === 'VIP' ? 'sw-vip-cosmic-stage border-amber-400/55 p-3 shadow-[0_12px_36px_rgba(0,0,0,0.78)]' : 'bg-[radial-gradient(circle_at_50%_30%,#431775_0%,#15072b_78%)] border-amber-400/40 p-3.5 min-h-[148px] shadow-[0_8px_24px_rgba(0,0,0,0.5),inset_0_0_22px_rgba(168,85,247,0.18)]'} flex flex-col items-center justify-center relative">
-          ${selected.cat === 'VIP' ? '' : `
-            <div class="w-full flex items-center justify-between gap-2 mb-1.5 z-10">
-              <span class="px-2.5 py-0.5 rounded-full bg-black/55 border border-amber-400/45 text-[9.5px] font-black text-amber-200 truncate">${selected.name}</span>
-              <span class="px-2 py-0.5 rounded-full ${selected.owned ? 'bg-emerald-600/85 text-white' : 'bg-gradient-to-l from-amber-500 to-fuchsia-600 text-white'} text-[8.5px] font-black shrink-0">${selected.owned ? 'مملوك ✓' : (selected.tag || 'تجربة')}</span>
+        <!-- Live Preview Stage (shown in BOTH متجر and زينتي like the video!) -->
+        <div class="mx-3 mt-2.5 mb-2 rounded-2xl overflow-hidden border border-amber-300/45 p-3 flex flex-col items-center justify-center relative shadow-xl" style="background:radial-gradient(ellipse at 50% 40%, rgba(120,28,36,0.28) 0%, rgba(16,4,8,0.36) 75%);min-height:118px;">
+          ${selected && STATE.storeTab === "فقاعة" ? `
+            <div class="px-6 py-2.5 rounded-2xl border border-amber-300/65 text-[13px] font-black text-amber-100 shadow-lg" style="background:rgba(20,6,10,0.45);">أهلاً وسهلاً!</div>
+          ` : (selected ? getStoreItemVisual(selected, true) : `
+            <div class="text-xs font-bold text-amber-100/70">اختر عنصر للمعاينة</div>
+          `)}
+          ${selected && isSelectedVideo ? `
+            <button type="button" onclick="previewEntranceItem('${selected.id}')" class="mt-2 px-3.5 py-1 rounded-full text-[10px] font-black text-slate-950 gold-gradient shadow">▶ تجربة الدخولية</button>
+          ` : (selected && selected.cat === 'إطارة' && !isNoFrame && myAvatar ? `
+            <div class="mt-1 text-[9.5px] font-bold text-amber-100/80">${myName}</div>
+          ` : '')}
+        </div>
+
+        <!-- 3-Column Compact Transparent Glass Grid (matches video 1001503295.mp4!) -->
+        <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-4 pt-1 grid grid-cols-3 gap-2 content-start" style="-webkit-overflow-scrolling:touch;" dir="rtl">
+          ${STATE.storeMyOnly && curUnequipKey ? `
+            <div onclick="window.sawadUnequipItem('${curUnequipKey}');" class="sawad-glass-card cursor-pointer rounded-2xl border p-2 flex flex-col items-center justify-center gap-2 text-center transition ${isNoneEquipped ? 'border-amber-300 ring-1 ring-amber-300/70 shadow-[0_0_14px_rgba(251,191,36,0.35)]' : 'border-amber-300/30 hover:border-amber-300/60'}" style="background:rgba(20,6,10,0.36);min-height:132px;">
+              <div class="w-12 h-12 rounded-full border-2 border-amber-200/55 flex items-center justify-center text-amber-200/85 text-2xl font-black">⊘</div>
+              <div class="text-[10px] font-black text-amber-100">عدم الاستخدام</div>
             </div>
-          `}
-          <div class="w-full flex flex-col items-center justify-center relative">
-            ${getStoreItemVisual(selected, true)}
-            ${isSelectedVideo ? `
-              <button type="button" onclick="previewEntranceItem('${selected.id}')" class="mt-2.5 px-4 py-1.5 rounded-full text-[11px] font-black text-slate-950 gold-gradient shadow-[0_4px_18px_rgba(251,191,36,0.55)] flex items-center gap-1.5 active:scale-95 transition">
-                <span>▶</span><span>تجربة الدخولية بالصوت</span>
-              </button>
-            ` : (selected.cat === 'إطارة' && !isNoFrame && myAvatar ? `
-              <div class="mt-1.5 text-[9.5px] font-bold text-purple-200/85">معاينة حية على صورتك الشخصية (${myName}) ✨</div>
-            ` : '')}
-          </div>
-        </div>
+          ` : ''}
 
-        `}
+          ${items.length === 0 ? `<div class="col-span-3 text-center text-xs text-amber-200/80 py-10">لا توجد مقتنيات مملوكة في هذا القسم بعد.</div>` : ""}
 
-        <!-- Section Header -->
-        <div class="px-3.5 pb-1.5 flex items-center justify-between text-[10.5px] font-black text-amber-200/90">
-          <span>${tabLabels[STATE.storeTab] || STATE.storeTab} (${items.length})</span>
-          <span class="text-[9.5px] font-bold text-emerald-200/85">${STATE.storeMyOnly ? "اضغط للتفعيل أو الإيقاف ✓" : "اضغط على أي عنصر للتجربة"}</span>
-        </div>
-
-        <!-- Luxury Product Grid -->
-        <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-5 pt-1 grid grid-cols-2 gap-3 content-start" style="-webkit-overflow-scrolling:touch;">
-          ${items.length === 0 ? `<div class="col-span-3 text-center text-xs text-purple-300 py-10">لا توجد مقتنيات مملوكة في هذا القسم بعد.</div>` : ""}
           ${items.map(it => {
             const isVid = !!(it.isVideo && it.videoKey && ASSETS[it.videoKey]);
             const isSel = STATE.selectedStoreItemId === it.id;
@@ -6543,45 +6571,46 @@ try {
               ? `STATE.selectedStoreItemId='${it.id}'; window.sawadToggleEquipOwnedItem('${it.id}');`
               : `STATE.selectedStoreItemId='${it.id}'; render();`;
             const cardStyle = STATE.storeMyOnly
-              ? (isEq ? 'border-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.48)] ring-1 ring-emerald-300/70 opacity-100' : 'border-white/10 opacity-60 grayscale-[25%]')
-              : (isSel ? 'border-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.42)] ring-1 ring-amber-300/60' : 'border-white/12 hover:border-amber-400/50');
-            const badgeText = STATE.storeMyOnly ? (isEq ? 'مفعّل ✓' : 'مطفي') : (it.owned ? (isEq ? 'مفعّل ✓' : 'مملوك') : it.tag);
-            const badgeCls = STATE.storeMyOnly
-              ? (isEq ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700/90 text-slate-200')
-              : (it.owned ? (isEq ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-700/90 text-white') : (isVid ? 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white' : 'bg-purple-700/90 text-purple-100'));
+              ? (isEq ? 'border-amber-300 ring-1 ring-amber-300/80 shadow-[0_0_14px_rgba(251,191,36,0.42)]' : 'border-amber-400/25 hover:border-amber-300/55')
+              : (isSel ? 'border-amber-300 ring-1 ring-amber-300/75 shadow-[0_0_14px_rgba(251,191,36,0.40)]' : 'border-amber-400/25 hover:border-amber-300/55');
+            const badgeText = STATE.storeMyOnly ? (isEq ? 'مفعّل ✓' : (it.tag || 'مملوك')) : (it.owned ? (isEq ? 'مفعّل ✓' : 'مملوك') : (it.tag || 'جديد'));
+            const badgeCls = isEq
+              ? 'bg-emerald-500 text-slate-950'
+              : (STATE.storeMyOnly ? 'bg-amber-500/80 text-slate-950' : (isVid ? 'bg-gradient-to-r from-amber-500 to-rose-600 text-white' : 'bg-amber-600/85 text-white'));
             return `
-            <div onclick="if(window.__storeLongPressFired){window.__storeLongPressFired=false;return;}${clickAct}" onpointerdown="window.__storeLongPressStart && window.__storeLongPressStart('${it.id}')" onpointerup="window.__storeLongPressCancel && window.__storeLongPressCancel()" onpointerleave="window.__storeLongPressCancel && window.__storeLongPressCancel()" onpointercancel="window.__storeLongPressCancel && window.__storeLongPressCancel()" oncontextmenu="if(window.__isSawadStoreOwner && window.__isSawadStoreOwner()){event.preventDefault();window.openAdminEditStoreItemModal('${it.id}');}" class="cursor-pointer select-none rounded-2xl p-2 bg-gradient-to-b from-[#26114d]/95 to-[#15082d]/98 border ${cardStyle} flex flex-col items-center text-center gap-1 relative transition active:scale-[0.97]">
-              <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full ${badgeCls} text-[7.5px] font-black z-10 shadow">${badgeText}</span>
-              ${isVid ? `<button type="button" onclick="event.stopPropagation(); STATE.selectedStoreItemId='${it.id}'; previewEntranceItem('${it.id}');" title="تجربة بالصوت" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black flex items-center justify-center z-20 shadow-[0_0_10px_rgba(251,191,36,0.75)]">▶</button>` : ''}
-              <div class="w-full h-24 flex items-center justify-center mt-4 overflow-hidden rounded-2xl" style="background:radial-gradient(circle,rgba(168,85,247,.28),rgba(0,0,0,.28) 75%)">
+            <div onclick="if(window.__storeLongPressFired){window.__storeLongPressFired=false;return;}${clickAct}" onpointerdown="window.__storeLongPressStart && window.__storeLongPressStart('${it.id}')" onpointerup="window.__storeLongPressCancel && window.__storeLongPressCancel()" onpointerleave="window.__storeLongPressCancel && window.__storeLongPressCancel()" class="sawad-glass-card relative cursor-pointer rounded-2xl border p-1.5 flex flex-col items-center text-center transition ${cardStyle}" style="background:rgba(20,6,10,0.36);min-height:132px;">
+              <span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full ${badgeCls} text-[7px] font-black z-10 shadow leading-none">${badgeText}</span>
+              ${isVid ? `<button type="button" onclick="event.stopPropagation(); STATE.selectedStoreItemId='${it.id}'; previewEntranceItem('${it.id}');" title="تجربة بالصوت" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/55 border border-amber-300/50 text-amber-200 text-[8px] flex items-center justify-center z-10">▶</button>` : ''}
+              <div class="w-full h-[76px] flex items-center justify-center mt-2 overflow-hidden rounded-xl" style="background:radial-gradient(circle, rgba(251,191,36,0.12), rgba(10,3,6,0.22));">
                 ${getStoreItemVisual(it, false)}
               </div>
-              <div class="text-[10px] font-extrabold text-white truncate w-full mt-1">${it.name}</div>
-              <div class="text-[8px] text-yellow-300 leading-none">${"⭐".repeat(Math.max(1, Math.min(5, it.stars || 4)))}</div>
-              <div class="text-[9.5px] text-amber-300 font-black mt-0.5">${fmtNum(it.price)} 🪙</div>
-              <div class="text-[8px] text-purple-200/70 font-bold leading-none">/${it.days} يوم</div>
+              <div class="text-[9.5px] font-extrabold text-amber-50 truncate w-full mt-1 leading-tight">${it.name}</div>
+              ${STATE.storeMyOnly
+                ? `<div class="text-[8px] font-bold mt-0.5 ${isEq ? 'text-emerald-300' : 'text-amber-200/75'}">${isEq ? 'مستخدم الآن' : 'اضغط للاستخدام'}</div>`
+                : `<div class="text-[8.5px] text-amber-300 font-black mt-0.5 leading-tight">${it.days || 7}أيام / ${fmtNum(it.price)}</div>`
+              }
             </div>`;
           }).join("")}
         </div>
 
-        <!-- Bottom Purchase Action Bar -->
-        <div class="p-3 bg-gradient-to-t from-[#130529] to-[#1e0b3d] border-t border-amber-400/35 flex items-center justify-between gap-2 shadow-[0_-6px_22px_rgba(0,0,0,0.45)]">
-          <div class="text-xs min-w-0">
-            <div class="font-black text-amber-300 truncate">${selected.name}</div>
-            <div class="text-[10px] text-purple-200/90 font-bold">${fmtNum(selected.price)} 🪙 / ${selected.days} يوم • رصيدك: ${fmtNum(STATE.user.coins)}</div>
+        ${!STATE.storeMyOnly && selected ? `
+        <!-- Bottom Sticky Purchase Action Bar (matches video!) -->
+        <div class="px-3 py-2.5 border-t border-amber-400/45 flex items-center justify-between gap-2 shadow-[0_-6px_22px_rgba(0,0,0,0.65)]" style="background:linear-gradient(180deg, rgba(44,10,18,0.88) 0%, rgba(16,4,8,0.96) 100%);" dir="rtl">
+          <div class="min-w-0 leading-tight">
+            <div class="text-[11px] font-black text-amber-300 flex items-center gap-1"><span>🪙</span><span>${selected.days || 7}أيام / ${fmtNum(selected.price)}</span></div>
+            <div class="text-[9px] text-amber-100/75 font-bold truncate">رصيدك: ${fmtNum(STATE.user.coins)}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${isSelectedVideo ? `<button onclick="previewEntranceItem('${selected.id}')" class="px-3 py-2 rounded-full bg-white/10 border border-amber-300/50 text-amber-200 text-[11px] font-black">▶ تجربة</button>` : ''}
-            <button onclick="openGiftStoreModal('${selected.id}')" class="px-3.5 py-2 rounded-full purple-btn text-[11px] font-black">إهداء</button>
-            <button onclick="${selected.owned ? `window.sawadToggleEquipOwnedItem('${selected.id}')` : `buyOrEquipStoreItem('${selected.id}')`}" class="px-4 py-2 rounded-full font-black text-[11px] shadow-lg ${(selected.owned && window.sawadIsItemEquipped && window.sawadIsItemEquipped(selected)) ? 'bg-rose-600/90 border border-rose-300/70 text-white' : ((!selected.owned && STATE.user.coins < selected.price) ? 'bg-rose-900/85 border border-rose-400/60 text-rose-100' : 'gold-gradient text-slate-950')}">
-              ${selected.owned ? ((window.sawadIsItemEquipped && window.sawadIsItemEquipped(selected)) ? 'إطفاء / إزالة' : 'تفعيل / لبس ✓') : (STATE.user.coins < selected.price ? '🔒 اشحن' : 'شراء')}
+            <button onclick="openGiftStoreModal('${selected.id}')" class="px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-300/60 text-amber-200 text-[11px] font-black hover:bg-amber-500/30 transition">يعطي</button>
+            <button onclick="${selected.owned ? `window.sawadToggleEquipOwnedItem('${selected.id}')` : `buyOrEquipStoreItem('${selected.id}')`}" class="px-5 py-1.5 rounded-full gold-gradient text-slate-950 text-[11px] font-black shadow-lg hover:brightness-110 transition">
+              ${selected.owned ? ((window.sawadIsItemEquipped && window.sawadIsItemEquipped(selected)) ? 'إزالة' : 'استخدام') : (STATE.user.coins < selected.price ? 'شراء' : 'شراء')}
             </button>
           </div>
         </div>
+        ` : ''}
         `}
       `;
     }
-
     function showPurchaseCelebrationModal({ title, subtitle, visualHtml, priceText, primaryLabel = "تم • دخول الغرفة", onPrimary = "closeModal(); enterRoom(STATE.rooms[0].id);" }) {
       try { confetti({ particleCount: 90, spread: 80, origin: { y: 0.52 } }); } catch (e) {}
       openModal("✨ مبروك! تم الشراء بنجاح", `
@@ -26427,18 +26456,24 @@ window.addEventListener("online", function () {
   window.getSawadTopHeaderFrame = function (uid) {
     try {
       const myId = (typeof STATE !== "undefined" && STATE.user) ? String(STATE.user.id || "") : "";
+      const targetId = uid ? String(uid) : myId;
+      const isTargetOwner = targetId === "1";
       if (!uid || String(uid) === myId) {
         if (typeof STATE !== "undefined" && STATE.user && STATE.user.topHeaderFrameId) {
           return String(STATE.user.topHeaderFrameId);
         }
-        return localStorage.getItem("sawad_top_header_frame_v1") || "default";
+        if (isTargetOwner) {
+          return localStorage.getItem("sawad_top_header_frame_v1") || "default";
+        }
+        return "none";
       }
       if (typeof STATE !== "undefined" && Array.isArray(STATE.usersDb)) {
         const u = STATE.usersDb.find(x => x && String(x.id) === String(uid));
         if (u && u.topHeaderFrameId) return String(u.topHeaderFrameId);
       }
+      if (isTargetOwner) return "default";
     } catch (e) {}
-    return "default";
+    return "none";
   };
 
   window.setSawadTopHeaderFrame = function (frameId) {
@@ -26502,7 +26537,7 @@ window.addEventListener("online", function () {
         </div>
       `;
     }
-    if ((isOwner || vipNum >= 1) && typeof ASSETS !== "undefined" && ASSETS.seatCrownWingsAnim) {
+    if (chosen === "default" && (isOwner || vipNum >= 1) && typeof ASSETS !== "undefined" && ASSETS.seatCrownWingsAnim) {
       return `<img src="${ASSETS.seatCrownWingsAnim}" alt="crown banner" class="pointer-events-none absolute top-[64px] left-1/2 -translate-x-1/2 w-[108%] max-w-[440px] h-auto object-contain z-20 drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]" />`;
     }
     return "";
@@ -27689,12 +27724,12 @@ window.sawadToggleEquipOwnedItem = function (id) {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(115deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0) 100%),
+    
     radial-gradient(circle, rgba(255,255,255,0.85) 0 1.2px, transparent 1.6px),
     radial-gradient(circle, rgba(226,232,240,0.65) 0 0.9px, transparent 1.3px);
   background-size: 220px 220px, 110px 140px, 150px 190px;
   opacity: 0.42;
-  animation: sawadSnowFallA 10s linear infinite;
+  animation: none;
 }
 .sw-vip-cosmic-stage > *,
 .vip-star-sky > * {
@@ -29226,6 +29261,39 @@ body.sw-combo #lucky-win-portal *,body.sw-combo #repeat-gift-fx-layer *,body.sw-
   #active-room-shell {
     background-image: none;
   }
+
+  /* v76: Remove ugly moving tiled squares behind ALL VIP crests & keep ONLY the crest gently animated */
+  @keyframes sawadVipCrestFloat {
+    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 12px rgba(251,191,36,0.55)); }
+    50% { transform: translateY(-6px) scale(1.035); filter: drop-shadow(0 0 22px rgba(253,224,71,0.85)); }
+  }
+  .sw-vip-cosmic-stage,
+  .vip-star-sky {
+    background: transparent !important;
+    background-image: none !important;
+  }
+  .sw-vip-cosmic-stage::before,
+  .vip-star-sky::before,
+  .sw-vip-cosmic-stage::after,
+  .vip-star-sky::after {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+    animation: none !important;
+  }
+  /* Make VIP top bar match crimson-obsidian royal theme */
+  .vip-star-sky > div:first-child {
+    background: linear-gradient(180deg, rgba(20,5,10,0.58) 0%, rgba(20,5,10,0.28) 100%) !important;
+    border-bottom: 1px solid rgba(251,191,36,0.30) !important;
+  }
+  /* Gently animate the VIP crest/badge image itself only */
+  .vip-star-sky img[src*="vipBadge"],
+  .vip-star-sky img[alt*="VIP"],
+  .sw-vip-cosmic-stage img[alt*="VIP"],
+  .vip-crest-only-anim {
+    animation: sawadVipCrestFloat 3.4s ease-in-out infinite !important;
+    will-change: transform, filter;
+  }
 </style>
 
 
@@ -29291,6 +29359,52 @@ body.sw-combo #lucky-win-portal *,body.sw-combo #repeat-gift-fx-layer *,body.sw-
     if (typeof _prevStop === "function") { try { _prevStop(); } catch (e) {} }
     window.sawadKillAllRoomMedia({ hideBubble: true });
   };
+})();
+</script>
+
+
+<script id="sawad-auto-daily-checkin-guard">
+(function() {
+  function tryAutoOpenDailyCheckIn() {
+    try {
+      if (typeof STATE === "undefined" || !STATE || !STATE.user) return false;
+      if (STATE.authScreenOpen || !STATE.isRegistered) return false;
+      if (STATE.activeRoomId) return false;
+      var uid = String(STATE.user.id || "");
+      if (!uid || uid === "guest") return false;
+      var mb = document.getElementById("modal-backdrop");
+      if (mb && !mb.classList.contains("hidden")) return false;
+      var ob = document.getElementById("sawad-onboarding-guard");
+      if (ob && ob.style.display !== "none" && ob.offsetParent !== null) return false;
+      if (typeof getCheckInState !== "function" || typeof openDailyCheckInModal !== "function") return false;
+      var st = getCheckInState();
+      if (!st || st.doneToday) return true; // already claimed today
+      var popKey = "sawad_checkin_autopop_" + st.uid + "_" + st.todayKey;
+      try {
+        if (sessionStorage.getItem(popKey) === "1") return true;
+        sessionStorage.setItem(popKey, "1");
+      } catch (e) {}
+      openDailyCheckInModal();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var attempts = 0;
+  var timer = setInterval(function() {
+    attempts++;
+    if (tryAutoOpenDailyCheckIn() || attempts >= 20) {
+      clearInterval(timer);
+    }
+  }, 1500);
+
+  // Also trigger after fresh login/page visibility return on a new day
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden) {
+      setTimeout(tryAutoOpenDailyCheckIn, 800);
+    }
+  });
 })();
 </script>
 
