@@ -9793,7 +9793,7 @@ ${inviteUrl}`);
                   })()}
                 </div>
                 ${showCharisma ? `
-                <div class="px-1 rounded-full bg-black/45 border border-white/10 font-bold leading-tight ${seat.occupied && seat.charisma > 0 ? 'text-pink-300' : 'text-purple-200/65'}" style="font-size:${g.badgeFont}px;">
+                <div class="px-1 rounded-full bg-black/45 border border-white/10 font-bold leading-tight ${seat.occupied && seat.charisma > 0 ? 'text-pink-300' : 'text-purple-200/65'}" data-seat-charisma="${seat.num}" style="font-size:${g.badgeFont}px;">
                   ${fmtNum(seat.occupied ? seat.charisma : 0)} 💗
                 </div>
                 ` : ""}
@@ -11296,7 +11296,7 @@ ${inviteUrl}`);
       if (!gift) return;
       const forceAll = !!(opts && opts.forceAll);
       window.__activeFlyGifts = window.__activeFlyGifts || 0;
-      const maxFly = forceAll ? 7 : 5;
+      const maxFly = forceAll ? 12 : 9;
       if (window.__activeFlyGifts >= maxFly) return;
       window.__activeFlyGifts += 1;
       setTimeout(() => { window.__activeFlyGifts = Math.max(0, (window.__activeFlyGifts || 1) - 1); }, 340);
@@ -19057,7 +19057,12 @@ ${inviteUrl}`);
       const myName = (STATE.user && STATE.user.name) || "مستخدم";
       const myId = String((STATE.user && STATE.user.id) || "");
       const myAv = (typeof getMyAvatarSrc === "function") ? getMyAvatarSrc() : "";
-      if (!opts.isRestore) {
+      const _alreadyOnMicHere = Array.isArray(rm.seats) && rm.seats.some(s => s && s.occupied && String(s.userId) === myId);
+      const _recentEntKey = "sawad_ent_cd_" + String(rm.id) + "_" + myId;
+      const _lastEntTs = Number(window[_recentEntKey] || 0);
+      const _suppressEnt = _alreadyOnMicHere || (_lastEntTs && (Date.now() - _lastEntTs) < 180000);
+      if (!opts.isRestore && !_suppressEnt) {
+        window[_recentEntKey] = Date.now();
         const _entMsg = {
           id: "ent_" + Date.now(),
           type: "enter",
@@ -22130,7 +22135,8 @@ window.SAWAD_FIREBASE_CONFIG = {
           const sNum = Number(rs.num || k);
           const ls = rm.seats.find(s => Number(s.num) === sNum);
           if (!ls) return;
-          const _prevSig = `${ls.occupied?1:0}|${ls.userId||""}|${ls.name||""}|${ls.vipLabel||""}|${ls.level||0}|${ls.charisma||0}|${ls.muted?1:0}|${ls.emoji||""}|${(ls.avatar||"").slice(0,48)}`;
+          const _prevCh = Number(ls.charisma || 0);
+          const _prevSig = `${ls.occupied?1:0}|${ls.userId||""}|${ls.name||""}|${ls.vipLabel||""}|${ls.level||0}|${ls.muted?1:0}|${ls.emoji||""}|${(ls.avatar||"").slice(0,48)}`;
           const isDup = rs.occupied && rs.userId && newestByUser[String(rs.userId)] && newestByUser[String(rs.userId)].num !== sNum;
           if (isDup) {
             ls.occupied = false; ls.userId = null; ls.name = null; ls.avatar = null; ls.emoji = ""; ls.muted = false; ls.charisma = 0;
@@ -22160,8 +22166,15 @@ window.SAWAD_FIREBASE_CONFIG = {
             ls.muted = !!rs.muted;
             ls.emoji = rs.emoji || "";
           }
-          const _nextSig = `${ls.occupied?1:0}|${ls.userId||""}|${ls.name||""}|${ls.vipLabel||""}|${ls.level||0}|${ls.charisma||0}|${ls.muted?1:0}|${ls.emoji||""}|${(ls.avatar||"").slice(0,48)}`;
-          if (_prevSig !== _nextSig) changed = true;
+          const _nextSig = `${ls.occupied?1:0}|${ls.userId||""}|${ls.name||""}|${ls.vipLabel||""}|${ls.level||0}|${ls.muted?1:0}|${ls.emoji||""}|${(ls.avatar||"").slice(0,48)}`;
+          if (_prevSig !== _nextSig) {
+            changed = true;
+          } else if (Number(ls.charisma || 0) !== _prevCh && typeof STATE !== "undefined" && String(STATE.activeRoomId) === String(roomId)) {
+            const _chEl = document.querySelector(`[data-seat-charisma="${ls.num}"]`);
+            if (_chEl && typeof fmtNum === "function") {
+              _chEl.textContent = `${fmtNum(ls.occupied ? ls.charisma : 0)} 💗`;
+            }
+          }
         });
         if (getVoiceRoomId() === String(roomId)) {
           const _myLiveSeat = (rm.seats || []).find(s => s && s.occupied && String(s.userId) === myUid());
@@ -22276,6 +22289,12 @@ window.SAWAD_FIREBASE_CONFIG = {
         if (!Array.isArray(rm.messages)) rm.messages = [];
         const mid = msg.id || snap.key;
         if (rm.messages.some(m => m && m.id === mid)) return;
+        if (msg.type === "enter" && msg.userId) {
+          const _entUid = String(msg.userId);
+          const _isOnMic = Array.isArray(rm.seats) && rm.seats.some(s => s && s.occupied && String(s.userId) === _entUid);
+          const _hasRecentEnt = rm.messages.some(m => m && m.type === "enter" && String(m.userId) === _entUid && (Date.now() - Number(m.ts || 0)) < 180000);
+          if (_isOnMic || _hasRecentEnt) return;
+        }
         rm.messages.push({ ...msg, id: mid });
         if (rm.messages.length > 60) rm.messages = rm.messages.slice(-60);
         if (typeof STATE !== "undefined" && STATE.activeRoomId === roomId) {
@@ -22291,8 +22310,12 @@ window.SAWAD_FIREBASE_CONFIG = {
                 while (sc.children.length > 65) sc.removeChild(sc.firstElementChild);
               }
               if (!_isUserUp) {
-                sc.scrollTop = sc.scrollHeight;
-                window.__roomChatSavedTop = sc.scrollTop;
+                requestAnimationFrame(() => {
+                  if (!window.__roomChatUserScrolledUp) {
+                    sc.scrollTop = sc.scrollHeight;
+                    window.__roomChatSavedTop = sc.scrollTop;
+                  }
+                });
               }
             } catch (e) {
               if (!_isUserUp) {
@@ -27753,10 +27776,13 @@ window.sawadToggleEquipOwnedItem = function (id) {
   function clearFx() { const el = document.getElementById("sawad-cp-bridge-svg"); if (el) el.remove(); lastKey = ""; }
   setInterval(function() {
     try {
-      if (window.__activeFlyGifts > 0 || document.body.classList.contains("sw-combo")) return;
-      const hidden = typeof STATE === "undefined" || !STATE.activeRoomId || STATE.userSubPage || document.getElementById("modal-backdrop") ||
+      const _mb = document.getElementById("modal-backdrop");
+      const _mbOpen = !!(_mb && !_mb.classList.contains("hidden"));
+      const hidden = typeof STATE === "undefined" || !STATE.activeRoomId || STATE.userSubPage || _mbOpen ||
         STATE.roomSettingsOpen || STATE.giftsDrawerOpen || STATE.emojiDrawerOpen || STATE.roomCupOpen || STATE.rocketOpen ||
         STATE.activityCenterOpen || STATE.micQueueDrawerOpen || STATE.selectedSeatProfile || STATE.viewingChatProfile || STATE.selectedEmptySeat;
+      if (hidden) return clearFx();
+      if (window.__activeFlyGifts > 0 && document.getElementById("sawad-cp-bridge-svg")) return;
       const rm = hidden ? null : (STATE.rooms || []).find(r => String(r.id) === String(STATE.activeRoomId));
       if (!rm || !Array.isArray(rm.seats)) return clearFx();
       const occ = rm.seats.filter(s => s && s.occupied && s.userId);
@@ -27768,11 +27794,18 @@ window.sawadToggleEquipOwnedItem = function (id) {
         if (uid === myUidCp && STATE.user && STATE.user.cpPartner && STATE.user.cpPartner.id) return STATE.user.cpPartner;
         return null;
       };
-      occ.forEach(s1 => {
+      const domOcc = [];
+      document.querySelectorAll("[data-seat-num][data-seat-uid]").forEach(el => {
+        const uid = String(el.getAttribute("data-seat-uid") || "").trim();
+        const num = el.getAttribute("data-seat-num");
+        if (uid && num) domOcc.push({ num: num, userId: uid });
+      });
+      const activeOcc = domOcc.length ? domOcc : occ;
+      activeOcc.forEach(s1 => {
         const u1 = String(s1.userId);
         const cp = getCpPartnerForSeat(u1);
         if (!cp) return;
-        const s2 = occ.find(x => String(x.userId) === String(cp.id));
+        const s2 = activeOcc.find(x => String(x.userId) === String(cp.id));
         const key = s2 && [u1, String(s2.userId)].sort().join("_");
         if (!s2 || seen.has(key)) return;
         seen.add(key);
