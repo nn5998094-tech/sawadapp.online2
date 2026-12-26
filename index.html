@@ -19798,45 +19798,40 @@ window.SAWAD_FIREBASE_CONFIG = {
   if (window.SAWAD_LIVE && window.SAWAD_LIVE.__ready) return;
 
   const ICE_CFG = {
-    iceCandidatePoolSize: 10,
+    iceCandidatePoolSize: 6,
     bundlePolicy: "max-bundle",
     rtcpMuxPolicy: "require",
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
-      { urls: "stun:stun3.l.google.com:19302" },
-      { urls: "stun:stun4.l.google.com:19302" },
       { urls: "stun:stun.cloudflare.com:3478" },
-      { urls: "stun:global.stun.twilio.com:3478" },
-      { urls: "stun:stun.relay.metered.ca:80" },
       {
-        urls: "turn:global.relay.metered.ca:80",
+        urls: [
+          "turns:global.relay.metered.ca:443?transport=tcp",
+          "turn:global.relay.metered.ca:443?transport=tcp",
+          "turn:global.relay.metered.ca:443",
+          "turn:global.relay.metered.ca:80?transport=tcp",
+          "turn:global.relay.metered.ca:80"
+        ],
         username: "34c55e931a61d06cb2520618",
         credential: "zFo7R1wgJCKE8UFN"
       },
       {
-        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+        urls: [
+          "turns:standard.relay.metered.ca:443?transport=tcp",
+          "turn:standard.relay.metered.ca:443"
+        ],
         username: "34c55e931a61d06cb2520618",
         credential: "zFo7R1wgJCKE8UFN"
       },
       {
-        urls: "turn:global.relay.metered.ca:443",
-        username: "34c55e931a61d06cb2520618",
-        credential: "zFo7R1wgJCKE8UFN"
-      },
-      {
-        urls: "turns:global.relay.metered.ca:443?transport=tcp",
-        username: "34c55e931a61d06cb2520618",
-        credential: "zFo7R1wgJCKE8UFN"
-      },
-      { urls: "turn:standard.relay.metered.ca:80", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
-      { urls: "turn:standard.relay.metered.ca:80?transport=tcp", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
-      { urls: "turn:standard.relay.metered.ca:443", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
-      { urls: "turns:standard.relay.metered.ca:443?transport=tcp", username: "34c55e931a61d06cb2520618", credential: "zFo7R1wgJCKE8UFN" },
-      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+        urls: [
+          "turns:openrelay.metered.ca:443?transport=tcp",
+          "turn:openrelay.metered.ca:443",
+          "turn:openrelay.metered.ca:80"
+        ],
+        username: "openrelayproject",
+        credential: "openrelayproject"
+      }
     ]
   };
 
@@ -20312,7 +20307,11 @@ window.SAWAD_FIREBASE_CONFIG = {
     if (!remoteUid || String(remoteUid) === myUid()) return null;
     if (peers[remoteUid]) return peers[remoteUid];
     if (Date.now() < Number(window.__sawadForceOfferUntil || 0)) shouldOffer = true;
-    const pc = new RTCPeerConnection(ICE_CFG);
+    const _isCellData = (function(){ try { var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return !!(c && (c.type === "cellular" || c.effectiveType === "3g" || c.effectiveType === "2g")); } catch (e) { return false; } })();
+    const _pcCfg = (_isCellData && window.__sawadForceRelayPeers && window.__sawadForceRelayPeers[remoteUid])
+      ? Object.assign({}, ICE_CFG, { iceTransportPolicy: "relay" })
+      : ICE_CFG;
+    const pc = new RTCPeerConnection(_pcCfg);
     pc.__createdAt = Date.now();
     peers[remoteUid] = pc;
 
@@ -20371,6 +20370,8 @@ window.SAWAD_FIREBASE_CONFIG = {
         }
       } else if (pc.iceConnectionState === "failed") {
         if (pc.__discTimer) { clearTimeout(pc.__discTimer); pc.__discTimer = null; }
+        window.__sawadForceRelayPeers = window.__sawadForceRelayPeers || {};
+        window.__sawadForceRelayPeers[remoteUid] = true;
         tryIceRestart().then(ok => { if (!ok) closePeer(remoteUid); });
       }
     };
