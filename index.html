@@ -22963,8 +22963,16 @@ window.SAWAD_FIREBASE_CONFIG = {
       if (LIVE.db) {
         try { LIVE.db.goOffline(); } catch (e) {}
         setTimeout(() => {
-          try { LIVE.db.goOnline(); } catch (e) {}
-        }, 250);
+          try {
+            LIVE.db.goOnline();
+            if (vRid) {
+              LIVE.writeMyPresence(vRid);
+              const _rm = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(vRid)) : null;
+              const _ms = (_rm && Array.isArray(_rm.seats)) ? _rm.seats.find(s => s && s.occupied && String(s.userId) === String((STATE.user && STATE.user.id) || "")) : null;
+              if (_ms && typeof LIVE.syncSeat === "function") LIVE.syncSeat(vRid, _ms);
+            }
+          } catch (e) {}
+        }, 120);
       } else if (getStoredConfig()) {
         try { LIVE.init(); } catch (e) {}
       }
@@ -22989,8 +22997,8 @@ window.SAWAD_FIREBASE_CONFIG = {
         } else {
           window.__sawadForceRelayPeers = {};
         }
-        if (window.SAWAD_LIVE && window.SAWAD_LIVE.db && typeof firebase !== "undefined" && firebase.database) {
-          try { firebase.database.goOnline(); } catch (e) {}
+        if (typeof LIVE !== "undefined" && LIVE.db) {
+          try { LIVE.db.goOnline(); } catch (e) {}
         }
         if (typeof LIVE !== "undefined" && typeof LIVE.unlockAllAudio === "function") {
           try { LIVE.unlockAllAudio(); } catch (e) {}
@@ -23007,9 +23015,22 @@ window.SAWAD_FIREBASE_CONFIG = {
               }
             });
           }
-          if (typeof _rebuildVoiceOnReconnect === "function") {
-            const _curRoom = getVoiceRoomId();
-            if (_curRoom) _rebuildVoiceOnReconnect(_curRoom);
+          const _curRoom = getVoiceRoomId();
+          if (_curRoom && typeof LIVE !== "undefined" && LIVE.db) {
+            try { LIVE.db.goOnline(); } catch (e) {}
+            try { LIVE.writeMyPresence(_curRoom); } catch (e) {}
+            try {
+              const _rmObj = (typeof STATE !== "undefined" && Array.isArray(STATE.rooms)) ? STATE.rooms.find(r => String(r.id) === String(_curRoom)) : null;
+              const _mySt = (_rmObj && Array.isArray(_rmObj.seats)) ? _rmObj.seats.find(s => s && s.occupied && String(s.userId) === String((STATE.user && STATE.user.id) || "")) : null;
+              if (_mySt && typeof LIVE.syncSeat === "function") LIVE.syncSeat(_curRoom, _mySt);
+            } catch (e) {}
+            try {
+              // Force fresh one-shot seats sync so moved mics appear immediately on BOTH phones!
+              LIVE.db.ref(`rooms/${_curRoom}/seats`).once("value").then(() => {}).catch(() => {});
+            } catch (e) {}
+          }
+          if (typeof _rebuildVoiceOnReconnect === "function" && _curRoom) {
+            _rebuildVoiceOnReconnect(_curRoom);
           }
           if (typeof LIVE !== "undefined" && typeof LIVE.unlockAllAudio === "function") {
             try { LIVE.unlockAllAudio(); } catch (e) {}
